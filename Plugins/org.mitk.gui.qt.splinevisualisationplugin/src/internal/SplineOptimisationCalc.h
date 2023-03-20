@@ -1,8 +1,12 @@
-#ifndef SplineOptimisationCalc
-#define SplineOptimisationCalc
+#ifndef SplineOptimisationCalc_h
+#define SplineOptimisationCalc_h
 
 #include<vector>
 #include<mitkVector.h>
+#include <QmitkAbstractView.h>
+#include <mitkIRenderWindowPartListener.h>
+#include <ui_SplineVisualisationTPMeasurmentsControls.h>
+#include <ep/include/ITK-5.2/itksys/SystemTools.hxx>
 
 enum Node_e
 {
@@ -10,45 +14,34 @@ enum Node_e
   eOPEN_UNIFORM ///< Connected to the first and last control points
 };
 using namespace std;
-using namespace mitk;
-class Calc
+class SplineOptimisationCalc 
 {
 
   public:
+  struct point
+  {
+    double x;
+    double y;
+    double z;
+  };
+
   std::vector<std::vector<double>> data_src; // 
   std::size_t n;                             // 
+  Ui::SplineVisualisationTPMeasurmentsControls m_Controls; 
 
-  bool calc_a(std::vector<double> &,
-              std::vector<double> &); // a 
-  bool calc_b(std::vector<double> &,
-              std::vector<double> &); //  b 
-  bool calc_c(std::vector<double> &,
-              std::vector<double> &); //  c 
-  bool calc_d(std::vector<double> &,
-              std::vector<double> &); //  d 
-  bool calc_h(std::vector<std::vector<double>> &,
-              std::vector<double> &); //  h 
-  bool calc_v(std::vector<std::vector<double>> &,
-              std::vector<double> &); //  v 
-  bool calc_w(std::vector<std::vector<double>> &, std::vector<double> &,
-              std::vector<double> &); //  w 
-  bool gen_mtx(std::vector<double> &, std::vector<double> &,
-               std::vector<std::vector<double>> &); // 
-  bool solve_gauss_jordan(std::vector<std::vector<double>> &,
-                          std::vector<double> &); // Gauss-Jordan 
-  unsigned int search_i(double);                  // 
-
-  Calc(std::vector<std::vector<double>> &data_src) : data_src(data_src), n(get_size()) {} 
-  ~Calc();
+  SplineOptimisationCalc(); 
+  virtual ~SplineOptimisationCalc();
 
   unsigned int get_size();
 
+  unsigned int set_size();
 
-  bool interpolate_spline(std::vector<std::vector<double>> &,
-                          std::vector<std::vector<double>> &); 
 
-  bool bspline_optimisation(std::vector<std::vector<double>> &data_src, 
-                            std::vector<std::vector<double>> &data_res);
+  bool interpolate_spline(std::vector<std::vector<double>> &, std::vector<std::vector<double>> &);
+ 
+
+  std::vector<point> bspline_optimisation(std::vector<point> &data_src, 
+                                          std::vector<point> &data_res);
 
   mitk::Vector3D lerp_mitk(mitk::Vector3D a, mitk::Vector3D b, float t);
 
@@ -68,4 +61,4 @@ class Calc
 
 
 
-#endif
+#endif SplineOptimisationCalc_h

@@ -18,16 +18,20 @@ See LICENSE.txt or http://www.mitk.org for details.
 #include "org_mitk_gui_qt_splinevisualisationplugin_Activator.h"
 
 #include "SplineVisualisationTPMeasurments.h"
-#include "SplineOptimisationCalc.h"
-#include "SplineLiveInteractionEditor.h"
+// #include "SplineOptimisationCalc.h"
+// #include "SplineLiveInteractionEditor.h"
 
 
 namespace mitk
 {
+  ctkPluginContext *org_mitk_gui_qt_splinevisualisationplugin_Activator::m_Context = nullptr;
+
   void org_mitk_gui_qt_splinevisualisationplugin_Activator::start(ctkPluginContext *context)
   {
+    m_Context = context;
 
-    BERRY_REGISTER_EXTENSION_CLASS(SplineVisualisationTPMeasurments, context)
+    BERRY_REGISTER_EXTENSION_CLASS( SplineVisualisationTPMeasurments, context)
+    //BERRY_REGISTER_EXTENSION_CLASS(QmitkMITKIGTTrackingToolboxView, context)
     // BERRY_REGISTER_EXTENSION_CLASS(Calc, context)
     // BERRY_REGISTER_EXTENSION_CLASS(LiveInteractionEditor, context)
 
@@ -36,4 +40,5 @@ namespace mitk
   void org_mitk_gui_qt_splinevisualisationplugin_Activator::stop(ctkPluginContext *context) { 
       Q_UNUSED(context) 
   }
+  ctkPluginContext *org_mitk_gui_qt_splinevisualisationplugin_Activator::GetContext() { return m_Context; }
 }

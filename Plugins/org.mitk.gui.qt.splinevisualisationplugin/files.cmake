@@ -5,6 +5,8 @@ set(SRC_CPP_FILES
 set(INTERNAL_CPP_FILES
   org_mitk_gui_qt_splinevisualisationplugin_Activator.cpp
   SplineVisualisationTPMeasurments.cpp
+  #CustomQmitkMITKIGTTrackingToolboxView.cpp
+  #mitkFiberBundle.cpp
   #SplineLiveInteractionEditor.cpp
   #SplineOptimisationCalc.cpp
   #SplineTubeVisualization.cpp
@@ -12,15 +14,18 @@ set(INTERNAL_CPP_FILES
 
 set(UI_FILES
   src/internal/SplineVisualisationTPMeasurmentsControls.ui
+  #src/internal/CustomQmitkMITKIGTTrackingToolboxViewControls.ui
 )
 
 set(MOC_H_FILES
   src/internal/org_mitk_gui_qt_splinevisualisationplugin_Activator.h
   src/internal/SplineVisualisationTPMeasurments.h
+  # src/internal/QmitkMITKIGTTrackingToolboxViewWorker.h
+  #src/internal/CustomQmitkMITKIGTTrackingToolboxView.h
+  #src/internal/mitkFiberBundle.h
   #src/internal/SplineLiveInteractionEditor.h
   #src/internal/SplineOptimisationCalc.h
   #src/internal/SplineTubeVisualization.h
-  
 )
 
 # list of resource files which can be used by the plug-in

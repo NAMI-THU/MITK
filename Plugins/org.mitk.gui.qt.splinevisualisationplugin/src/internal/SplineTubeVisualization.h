@@ -24,11 +24,18 @@ class TubeVisualization
 
 public:
 
+     struct point
+  {
+    double x;
+    double y;
+    double z;
+  };
+
 	TubeVisualization();
 
 	~TubeVisualization();
 
-	static SplineOptimisationCalc::Calc splineOptimisationCalc;
+	SplineOptimisationCalc splineOptimisationCalc;
 
 	mitk::Vector3D BezierCurveEvaluateCubic(
     mitk::Vector3D vector1, mitk::Vector3D vector2, mitk::Vector3D vector3, mitk::Vector3D vector4, float time);
@@ -40,11 +47,11 @@ public:
 
      void Path(mitk::Vector3D centre);
 
-      template <typename T>
+     template <typename T>
      double vectorDistance(mitk::Vector3D first, mitk::Vector3D last, bool euclidean);
 
      template <typename T>
-      list<mitk::Vector3D> CalculateGeneratedAnchorPoints(list<mitk::Vector3D> points,
+     vector<mitk::Vector3D> CalculateGeneratedAnchorPoints(vector<mitk::Vector3D> points,
                                                           double spacing,
                                                           double resolution = 1);
 

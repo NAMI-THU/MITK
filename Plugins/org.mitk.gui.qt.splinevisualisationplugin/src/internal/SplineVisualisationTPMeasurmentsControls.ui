@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>739</width>
-    <height>695</height>
+    <width>804</width>
+    <height>948</height>
    </rect>
   </property>
   <property name="minimumSize">
@@ -63,8 +63,8 @@ p, li { white-space: pre-wrap; }
         <widget class="QPushButton" name="ShowPointSet">
          <property name="geometry">
           <rect>
-           <x>20</x>
-           <y>520</y>
+           <x>10</x>
+           <y>710</y>
            <width>141</width>
            <height>41</height>
           </rect>
@@ -101,8 +101,8 @@ p, li { white-space: pre-wrap; }
         <widget class="QPushButton" name="StopPointSet">
          <property name="geometry">
           <rect>
-           <x>280</x>
-           <y>520</y>
+           <x>270</x>
+           <y>710</y>
            <width>141</width>
            <height>41</height>
           </rect>
@@ -114,8 +114,8 @@ p, li { white-space: pre-wrap; }
         <widget class="QLabel" name="PointsetReaderLabel">
          <property name="geometry">
           <rect>
-           <x>20</x>
-           <y>470</y>
+           <x>10</x>
+           <y>660</y>
            <width>661</width>
            <height>41</height>
           </rect>
@@ -133,7 +133,7 @@ p, li { white-space: pre-wrap; }
          <property name="geometry">
           <rect>
            <x>540</x>
-           <y>520</y>
+           <y>710</y>
            <width>141</width>
            <height>41</height>
           </rect>
@@ -146,7 +146,7 @@ p, li { white-space: pre-wrap; }
          <property name="geometry">
           <rect>
            <x>540</x>
-           <y>590</y>
+           <y>790</y>
            <width>141</width>
            <height>41</height>
           </rect>
@@ -194,11 +194,80 @@ p, li { white-space: pre-wrap; }
           </item>
          </layout>
         </widget>
-       </widget>
-       <widget class="QWidget" name="twoDGeneration">
-        <attribute name="title">
-         <string>2D Spline Generation (Pointset)</string>
-        </attribute>
+        <widget class="QLabel" name="PointsetReaderLabel_2">
+         <property name="geometry">
+          <rect>
+           <x>40</x>
+           <y>560</y>
+           <width>661</width>
+           <height>41</height>
+          </rect>
+         </property>
+         <property name="font">
+          <font>
+           <pointsize>11</pointsize>
+          </font>
+         </property>
+         <property name="text">
+          <string>Select the Visualisation Method</string>
+         </property>
+        </widget>
+        <widget class="QComboBox" name="VisMethodcomboBox">
+         <property name="geometry">
+          <rect>
+           <x>350</x>
+           <y>570</y>
+           <width>271</width>
+           <height>22</height>
+          </rect>
+         </property>
+        </widget>
+        <widget class="QLabel" name="PointsetReaderLabel_3">
+         <property name="geometry">
+          <rect>
+           <x>40</x>
+           <y>610</y>
+           <width>661</width>
+           <height>41</height>
+          </rect>
+         </property>
+         <property name="font">
+          <font>
+           <pointsize>11</pointsize>
+          </font>
+         </property>
+         <property name="text">
+          <string>Select the number of EM Tracking Sensors</string>
+         </property>
+        </widget>
+        <widget class="QComboBox" name="NumEMTrackSensorCombobox">
+         <property name="geometry">
+          <rect>
+           <x>350</x>
+           <y>620</y>
+           <width>271</width>
+           <height>22</height>
+          </rect>
+         </property>
+        </widget>
+        <widget class="QLabel" name="PointsetReaderLabel_4">
+         <property name="geometry">
+          <rect>
+           <x>10</x>
+           <y>500</y>
+           <width>661</width>
+           <height>41</height>
+          </rect>
+         </property>
+         <property name="font">
+          <font>
+           <pointsize>11</pointsize>
+          </font>
+         </property>
+         <property name="text">
+          <string>Visualisation Selection Configuration</string>
+         </property>
+        </widget>
        </widget>
        <widget class="QWidget" name="twoDIGTMeasurement">
         <attribute name="title">
@@ -209,7 +278,7 @@ p, li { white-space: pre-wrap; }
           <rect>
            <x>0</x>
            <y>0</y>
-           <width>591</width>
+           <width>771</width>
            <height>16</height>
           </rect>
          </property>
@@ -217,32 +286,13 @@ p, li { white-space: pre-wrap; }
           <enum>Qt::Horizontal</enum>
          </property>
         </widget>
-        <widget class="QLabel" name="ChooseTrackingPointer">
-         <property name="geometry">
-          <rect>
-           <x>10</x>
-           <y>40</y>
-           <width>281</width>
-           <height>21</height>
-          </rect>
-         </property>
-         <property name="font">
-          <font>
-           <weight>75</weight>
-           <bold>true</bold>
-          </font>
-         </property>
-         <property name="text">
-          <string>Choose Tracking Pointer</string>
-         </property>
-        </widget>
         <widget class="QGroupBox" name="Configuration">
          <property name="geometry">
           <rect>
            <x>0</x>
-           <y>20</y>
-           <width>701</width>
-           <height>101</height>
+           <y>10</y>
+           <width>761</width>
+           <height>71</height>
           </rect>
          </property>
          <property name="title">
@@ -251,358 +301,382 @@ p, li { white-space: pre-wrap; }
          <widget class="QComboBox" name="m_TrackingPointerSelectionBox">
           <property name="geometry">
            <rect>
-            <x>340</x>
-            <y>50</y>
+            <x>360</x>
+            <y>30</y>
             <width>308</width>
             <height>20</height>
            </rect>
           </property>
          </widget>
+         <widget class="QLabel" name="SplineVisConfigIGTLabel">
+          <property name="geometry">
+           <rect>
+            <x>10</x>
+            <y>30</y>
+            <width>201</width>
+            <height>21</height>
+           </rect>
+          </property>
+          <property name="font">
+           <font>
+            <weight>75</weight>
+            <bold>true</bold>
+           </font>
+          </property>
+          <property name="text">
+           <string>Choose Spline Visualisation: </string>
+          </property>
+         </widget>
         </widget>
-        <widget class="QGroupBox" name="TrackingTools">
+        <widget class="QFrame" name="m_TrackingToolsFrame">
          <property name="geometry">
           <rect>
-           <x>0</x>
-           <y>140</y>
-           <width>711</width>
-           <height>501</height>
+           <x>110</x>
+           <y>270</y>
+           <width>551</width>
+           <height>301</height>
           </rect>
          </property>
-         <property name="font">
-          <font>
-           <pointsize>14</pointsize>
-           <weight>75</weight>
-           <bold>true</bold>
-          </font>
+         <property name="frameShape">
+          <enum>QFrame::NoFrame</enum>
          </property>
-         <property name="title">
-          <string>Tracking Tools</string>
+         <property name="frameShadow">
+          <enum>QFrame::Raised</enum>
          </property>
-         <widget class="QFrame" name="m_ConfigurationWidgetFrame">
-          <property name="geometry">
-           <rect>
-            <x>0</x>
-            <y>40</y>
-            <width>691</width>
-            <height>41</height>
-           </rect>
-          </property>
-          <property name="frameShape">
-           <enum>QFrame::NoFrame</enum>
-          </property>
-          <property name="frameShadow">
-           <enum>QFrame::Raised</enum>
-          </property>
-          <layout class="QGridLayout" name="gridLayout">
-           <item row="0" column="0">
-            <layout class="QHBoxLayout" name="horizontalLayout_3">
-             <item>
-              <widget class="QLabel" name="m_ToolStorageLabel">
-               <property name="text">
-                <string>ToolStorage:</string>
-               </property>
-              </widget>
-             </item>
-             <item>
-              <widget class="QLabel" name="m_ToolLabel">
-               <property name="text">
-                <string>&lt;none&gt;</string>
-               </property>
-              </widget>
-             </item>
-             <item>
-              <spacer name="horizontalSpacer">
-               <property name="orientation">
-                <enum>Qt::Horizontal</enum>
-               </property>
-               <property name="sizeHint" stdset="0">
-                <size>
-                 <width>40</width>
-                 <height>20</height>
-                </size>
-               </property>
-              </spacer>
-             </item>
-            </layout>
-           </item>
-          </layout>
-         </widget>
-         <widget class="QmitkTrackingDeviceConfigurationWidget" name="m_ConfigurationWidget" native="true">
-          <property name="geometry">
-           <rect>
-            <x>0</x>
-            <y>130</y>
-            <width>701</width>
-            <height>181</height>
-           </rect>
-          </property>
-          <property name="sizePolicy">
-           <sizepolicy hsizetype="Preferred" vsizetype="MinimumExpanding">
-            <horstretch>0</horstretch>
-            <verstretch>0</verstretch>
-           </sizepolicy>
-          </property>
-         </widget>
-         <widget class="QWidget" name="layoutWidget">
-          <property name="geometry">
-           <rect>
-            <x>0</x>
-            <y>80</y>
-            <width>683</width>
-            <height>146</height>
-           </rect>
-          </property>
-          <layout class="QHBoxLayout" name="horizontalLayout_9">
-           <item>
-            <spacer name="horizontalSpacer_7">
-             <property name="orientation">
-              <enum>Qt::Horizontal</enum>
-             </property>
-             <property name="sizeHint" stdset="0">
-              <size>
-               <width>13</width>
-               <height>49</height>
-              </size>
-             </property>
-            </spacer>
-           </item>
-           <item>
-            <layout class="QVBoxLayout" name="verticalLayout_2">
-             <item>
-              <widget class="QPushButton" name="m_AutoDetectTools">
-               <property name="minimumSize">
-                <size>
-                 <width>120</width>
-                 <height>0</height>
-                </size>
-               </property>
-               <property name="text">
-                <string>Auto Detection</string>
-               </property>
-              </widget>
-             </item>
-             <item>
-              <widget class="QPushButton" name="m_AddSingleTool">
-               <property name="minimumSize">
-                <size>
-                 <width>120</width>
-                 <height>0</height>
-                </size>
-               </property>
-               <property name="text">
-                <string>Add Single Tool</string>
-               </property>
-              </widget>
-             </item>
-             <item>
-              <widget class="QPushButton" name="m_LoadTools">
-               <property name="minimumSize">
-                <size>
-                 <width>120</width>
-                 <height>0</height>
-                </size>
-               </property>
-               <property name="text">
-                <string>Load Tool Storage</string>
-               </property>
-              </widget>
-             </item>
-             <item>
-              <widget class="QPushButton" name="m_ResetTools">
-               <property name="minimumSize">
-                <size>
-                 <width>120</width>
-                 <height>0</height>
-                </size>
-               </property>
-               <property name="text">
-                <string>Reset</string>
-               </property>
-              </widget>
-             </item>
-            </layout>
-           </item>
-          </layout>
-         </widget>
-         <widget class="QStackedWidget" name="m_TrackingToolsWidget">
-          <property name="geometry">
-           <rect>
-            <x>0</x>
-            <y>230</y>
-            <width>701</width>
-            <height>281</height>
-           </rect>
-          </property>
-          <property name="lineWidth">
-           <number>0</number>
-          </property>
-          <property name="currentIndex">
-           <number>0</number>
-          </property>
-          <widget class="QWidget" name="page">
-           <layout class="QVBoxLayout" name="verticalLayout_11">
-            <item>
-             <widget class="QmitkToolTrackingStatusWidget" name="m_TrackingToolsStatusWidget" native="true">
-              <property name="sizePolicy">
-               <sizepolicy hsizetype="Preferred" vsizetype="Minimum">
-                <horstretch>0</horstretch>
-                <verstretch>0</verstretch>
-               </sizepolicy>
-              </property>
-              <widget class="QFrame" name="m_TrackingControlsFrame">
-               <property name="geometry">
-                <rect>
-                 <x>-10</x>
-                 <y>80</y>
-                 <width>701</width>
-                 <height>181</height>
-                </rect>
-               </property>
-               <property name="frameShape">
-                <enum>QFrame::NoFrame</enum>
-               </property>
-               <property name="frameShadow">
-                <enum>QFrame::Raised</enum>
-               </property>
-               <layout class="QVBoxLayout" name="verticalLayout_3">
+         <layout class="QVBoxLayout" name="verticalLayout_2">
+          <item>
+           <widget class="QLabel" name="label_3">
+            <property name="font">
+             <font>
+              <pointsize>10</pointsize>
+              <weight>75</weight>
+              <bold>true</bold>
+              <kerning>true</kerning>
+             </font>
+            </property>
+            <property name="text">
+             <string>Tracking Tools</string>
+            </property>
+            <property name="alignment">
+             <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignTop</set>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QStackedWidget" name="m_TrackingToolsWidget">
+            <property name="lineWidth">
+             <number>0</number>
+            </property>
+            <property name="currentIndex">
+             <number>0</number>
+            </property>
+            <widget class="QWidget" name="page">
+             <layout class="QVBoxLayout" name="verticalLayout_11">
+              <item>
+               <layout class="QHBoxLayout" name="horizontalLayout_3">
                 <item>
-                 <widget class="QLabel" name="label_3">
-                  <property name="font">
-                   <font>
-                    <pointsize>10</pointsize>
-                    <weight>75</weight>
-                    <bold>true</bold>
-                   </font>
-                  </property>
+                 <widget class="QLabel" name="label_4">
                   <property name="text">
-                   <string>Tracking Control</string>
-                  </property>
-                  <property name="alignment">
-                   <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignTop</set>
+                   <string>ToolStorage:</string>
                   </property>
                  </widget>
                 </item>
                 <item>
-                 <widget class="QLabel" name="m_TrackingControlLabel">
+                 <widget class="QLabel" name="m_ToolLabel">
                   <property name="text">
-                   <string>Status: disconnected</string>
+                   <string>&lt;none&gt;</string>
                   </property>
                  </widget>
                 </item>
                 <item>
-                 <layout class="QHBoxLayout" name="horizontalLayout">
-                  <item>
-                   <spacer name="horizontalSpacer_11">
-                    <property name="orientation">
-                     <enum>Qt::Horizontal</enum>
-                    </property>
-                    <property name="sizeHint" stdset="0">
-                     <size>
-                      <width>40</width>
-                      <height>20</height>
-                     </size>
-                    </property>
-                   </spacer>
-                  </item>
-                  <item>
-                   <widget class="QPushButton" name="m_ConnectDisconnectButton">
-                    <property name="minimumSize">
-                     <size>
-                      <width>142</width>
-                      <height>0</height>
-                     </size>
-                    </property>
-                    <property name="text">
-                     <string>Connect</string>
-                    </property>
-                   </widget>
-                  </item>
-                 </layout>
+                 <spacer name="horizontalSpacer">
+                  <property name="orientation">
+                   <enum>Qt::Horizontal</enum>
+                  </property>
+                  <property name="sizeHint" stdset="0">
+                   <size>
+                    <width>40</width>
+                    <height>20</height>
+                   </size>
+                  </property>
+                 </spacer>
+                </item>
+               </layout>
+              </item>
+              <item>
+               <widget class="QmitkToolTrackingStatusWidget" name="m_TrackingToolsStatusWidget" native="true">
+                <property name="sizePolicy">
+                 <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
+                  <horstretch>0</horstretch>
+                  <verstretch>0</verstretch>
+                 </sizepolicy>
+                </property>
+                <property name="baseSize">
+                 <size>
+                  <width>15</width>
+                  <height>15</height>
+                 </size>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <layout class="QHBoxLayout" name="horizontalLayout_9" stretch="1,0">
+                <item>
+                 <spacer name="horizontalSpacer_7">
+                  <property name="orientation">
+                   <enum>Qt::Horizontal</enum>
+                  </property>
+                  <property name="sizeHint" stdset="0">
+                   <size>
+                    <width>13</width>
+                    <height>55</height>
+                   </size>
+                  </property>
+                 </spacer>
                 </item>
                 <item>
-                 <layout class="QHBoxLayout" name="horizontalLayout_2">
+                 <layout class="QVBoxLayout" name="verticalLayout_3">
+                  <property name="spacing">
+                   <number>10</number>
+                  </property>
                   <item>
-                   <spacer name="horizontalSpacer_2">
-                    <property name="orientation">
-                     <enum>Qt::Horizontal</enum>
-                    </property>
-                    <property name="sizeHint" stdset="0">
-                     <size>
-                      <width>40</width>
-                      <height>20</height>
-                     </size>
-                    </property>
-                   </spacer>
-                  </item>
-                  <item>
-                   <widget class="QPushButton" name="m_StartStopTrackingButton">
+                   <widget class="QPushButton" name="m_SpAutoDetectTools">
                     <property name="minimumSize">
                      <size>
-                      <width>142</width>
+                      <width>120</width>
                       <height>0</height>
                      </size>
                     </property>
                     <property name="text">
-                     <string>Start Tracking</string>
-                    </property>
-                   </widget>
-                  </item>
-                 </layout>
-                </item>
-                <item>
-                 <layout class="QHBoxLayout" name="horizontalLayout_11">
-                  <item>
-                   <spacer name="horizontalSpacer_9">
-                    <property name="orientation">
-                     <enum>Qt::Horizontal</enum>
-                    </property>
-                    <property name="sizeHint" stdset="0">
-                     <size>
-                      <width>40</width>
-                      <height>20</height>
-                     </size>
-                    </property>
-                   </spacer>
-                  </item>
-                  <item>
-                   <widget class="QLabel" name="m_TrackingFrozenLabel">
-                    <property name="text">
-                     <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; color:#ff0000;&quot;&gt;Tracking Frozen!&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+                     <string>Auto Detection</string>
                     </property>
                    </widget>
                   </item>
                   <item>
-                   <widget class="QPushButton" name="m_FreezeUnfreezeTrackingButton">
-                    <property name="enabled">
-                     <bool>true</bool>
-                    </property>
+                   <widget class="QPushButton" name="m_SpAddSingleTool">
                     <property name="minimumSize">
                      <size>
-                      <width>142</width>
+                      <width>120</width>
                       <height>0</height>
                      </size>
                     </property>
                     <property name="text">
-                     <string>Freeze Tracking</string>
+                     <string>Add Single Tool</string>
+                    </property>
+                   </widget>
+                  </item>
+                  <item>
+                   <widget class="QPushButton" name="m_SpLoadTools">
+                    <property name="minimumSize">
+                     <size>
+                      <width>120</width>
+                      <height>0</height>
+                     </size>
+                    </property>
+                    <property name="text">
+                     <string>Load Tool Storage</string>
+                    </property>
+                   </widget>
+                  </item>
+                  <item>
+                   <widget class="QPushButton" name="m_SpResetTools">
+                    <property name="minimumSize">
+                     <size>
+                      <width>120</width>
+                      <height>0</height>
+                     </size>
+                    </property>
+                    <property name="text">
+                     <string>Reset</string>
                     </property>
                    </widget>
                   </item>
                  </layout>
                 </item>
                </layout>
-              </widget>
+              </item>
+             </layout>
+            </widget>
+            <widget class="QWidget" name="page_2">
+             <layout class="QVBoxLayout" name="verticalLayout_10">
+              <item>
+               <widget class="QmitkNavigationToolCreationWidget" name="m_NavigationToolCreationWidget" native="true"/>
+              </item>
+             </layout>
+            </widget>
+           </widget>
+          </item>
+         </layout>
+        </widget>
+        <widget class="QFrame" name="m_ConfigurationWidgetFrame">
+         <property name="geometry">
+          <rect>
+           <x>37</x>
+           <y>101</y>
+           <width>681</width>
+           <height>171</height>
+          </rect>
+         </property>
+         <property name="frameShape">
+          <enum>QFrame::NoFrame</enum>
+         </property>
+         <property name="frameShadow">
+          <enum>QFrame::Raised</enum>
+         </property>
+         <layout class="QGridLayout" name="gridLayout">
+          <item row="0" column="0">
+           <widget class="QmitkTrackingDeviceConfigurationWidget" name="m_ConfigurationWidget" native="true">
+            <property name="sizePolicy">
+             <sizepolicy hsizetype="Preferred" vsizetype="MinimumExpanding">
+              <horstretch>0</horstretch>
+              <verstretch>0</verstretch>
+             </sizepolicy>
+            </property>
+           </widget>
+          </item>
+         </layout>
+        </widget>
+        <widget class="QFrame" name="m_TrackingControlsFrame">
+         <property name="geometry">
+          <rect>
+           <x>127</x>
+           <y>565</y>
+           <width>511</width>
+           <height>261</height>
+          </rect>
+         </property>
+         <property name="frameShape">
+          <enum>QFrame::NoFrame</enum>
+         </property>
+         <property name="frameShadow">
+          <enum>QFrame::Raised</enum>
+         </property>
+         <layout class="QVBoxLayout" name="verticalLayout_5">
+          <item>
+           <widget class="QLabel" name="label_8">
+            <property name="font">
+             <font>
+              <pointsize>10</pointsize>
+              <weight>75</weight>
+              <bold>true</bold>
+             </font>
+            </property>
+            <property name="text">
+             <string>Tracking Control</string>
+            </property>
+            <property name="alignment">
+             <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignTop</set>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QLabel" name="m_TrackingControlLabel">
+            <property name="text">
+             <string>Status: disconnected</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <layout class="QHBoxLayout" name="horizontalLayout">
+            <item>
+             <spacer name="horizontalSpacer_11">
+              <property name="orientation">
+               <enum>Qt::Horizontal</enum>
+              </property>
+              <property name="sizeHint" stdset="0">
+               <size>
+                <width>40</width>
+                <height>20</height>
+               </size>
+              </property>
+             </spacer>
+            </item>
+            <item>
+             <widget class="QPushButton" name="m_SpConnectDisconnectButton">
+              <property name="minimumSize">
+               <size>
+                <width>142</width>
+                <height>0</height>
+               </size>
+              </property>
+              <property name="text">
+               <string>Connect</string>
+              </property>
              </widget>
             </item>
            </layout>
-          </widget>
-          <widget class="QWidget" name="page_2">
-           <layout class="QVBoxLayout" name="verticalLayout_10">
+          </item>
+          <item>
+           <layout class="QHBoxLayout" name="horizontalLayout_2">
             <item>
-             <widget class="QmitkNavigationToolCreationWidget" name="m_NavigationToolCreationWidget" native="true"/>
+             <spacer name="horizontalSpacer_2">
+              <property name="orientation">
+               <enum>Qt::Horizontal</enum>
+              </property>
+              <property name="sizeHint" stdset="0">
+               <size>
+                <width>40</width>
+                <height>20</height>
+               </size>
+              </property>
+             </spacer>
+            </item>
+            <item>
+             <widget class="QPushButton" name="m_SpStartStopTrackingButton">
+              <property name="minimumSize">
+               <size>
+                <width>142</width>
+                <height>0</height>
+               </size>
+              </property>
+              <property name="text">
+               <string>Start Tracking</string>
+              </property>
+             </widget>
             </item>
            </layout>
-          </widget>
-         </widget>
+          </item>
+          <item>
+           <layout class="QHBoxLayout" name="horizontalLayout_11">
+            <item>
+             <spacer name="horizontalSpacer_9">
+              <property name="orientation">
+               <enum>Qt::Horizontal</enum>
+              </property>
+              <property name="sizeHint" stdset="0">
+               <size>
+                <width>40</width>
+                <height>20</height>
+               </size>
+              </property>
+             </spacer>
+            </item>
+            <item>
+             <widget class="QLabel" name="m_SpTrackingFrozenLabel">
+              <property name="text">
+               <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; color:#ff0000;&quot;&gt;Tracking Frozen!&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QPushButton" name="m_SpFreezeUnfreezeTrackingButton">
+              <property name="enabled">
+               <bool>true</bool>
+              </property>
+              <property name="minimumSize">
+               <size>
+                <width>142</width>
+                <height>0</height>
+               </size>
+              </property>
+              <property name="text">
+               <string>Freeze Tracking</string>
+              </property>
+             </widget>
+            </item>
+           </layout>
+          </item>
+         </layout>
         </widget>
        </widget>
        <widget class="QWidget" name="Logging">
@@ -619,7 +693,7 @@ p, li { white-space: pre-wrap; }
           </rect>
          </property>
         </widget>
-        <widget class="QRadioButton" name="m_CsvFormat">
+        <widget class="QRadioButton" name="m_SpCsvFormat">
          <property name="geometry">
           <rect>
            <x>350</x>
@@ -635,7 +709,7 @@ p, li { white-space: pre-wrap; }
           <bool>true</bool>
          </property>
         </widget>
-        <widget class="QCheckBox" name="m_SkipInvalidData">
+        <widget class="QCheckBox" name="m_SpSkipInvalidData">
          <property name="geometry">
           <rect>
            <x>350</x>
@@ -659,7 +733,7 @@ p, li { white-space: pre-wrap; }
          </property>
          <layout class="QHBoxLayout" name="horizontalLayout_4"/>
         </widget>
-        <widget class="QRadioButton" name="m_XmlFormat">
+        <widget class="QRadioButton" name="m_SpXmlFormat">
          <property name="geometry">
           <rect>
            <x>350</x>
@@ -725,7 +799,7 @@ p, li { white-space: pre-wrap; }
           <item row="0" column="0">
            <layout class="QHBoxLayout" name="horizontalLayout_25">
             <item>
-             <widget class="QPushButton" name="m_ConnectSimpleMode">
+             <widget class="QPushButton" name="m_SpConnectSimpleMode">
               <property name="minimumSize">
                <size>
                 <width>70</width>
@@ -738,7 +812,7 @@ p, li { white-space: pre-wrap; }
              </widget>
             </item>
             <item>
-             <widget class="QPushButton" name="m_StartTrackingSimpleMode">
+             <widget class="QPushButton" name="m_SpStartTrackingSimpleMode">
               <property name="minimumSize">
                <size>
                 <width>70</width>
@@ -765,7 +839,7 @@ Tracking</string>
              </spacer>
             </item>
             <item>
-             <widget class="QPushButton" name="m_advancedUI">
+             <widget class="QPushButton" name="m_SpadvancedUI">
               <property name="minimumSize">
                <size>
                 <width>70</width>
@@ -793,7 +867,7 @@ Mode</string>
          </property>
          <layout class="QHBoxLayout" name="horizontalLayout_7"/>
         </widget>
-        <widget class="QSpinBox" name="m_LoggedFramesLimit">
+        <widget class="QSpinBox" name="m_SpLoggedFramesLimit">
          <property name="geometry">
           <rect>
            <x>310</x>
@@ -812,7 +886,7 @@ Mode</string>
           <number>300</number>
          </property>
         </widget>
-        <widget class="QCheckBox" name="m_LoggingLimit">
+        <widget class="QCheckBox" name="m_SpLoggingLimit">
          <property name="geometry">
           <rect>
            <x>20</x>
@@ -825,7 +899,7 @@ Mode</string>
           <string>Limit Number Of Logged Frames:</string>
          </property>
         </widget>
-        <widget class="QPushButton" name="m_StopLogging">
+        <widget class="QPushButton" name="m_SpStopLogging">
          <property name="geometry">
           <rect>
            <x>380</x>
@@ -838,7 +912,7 @@ Mode</string>
           <string>Stop Logging</string>
          </property>
         </widget>
-        <widget class="QPushButton" name="m_StartLogging">
+        <widget class="QPushButton" name="m_SpStartLogging">
          <property name="geometry">
           <rect>
            <x>300</x>
@@ -851,7 +925,7 @@ Mode</string>
           <string>Start Logging</string>
          </property>
         </widget>
-        <widget class="QPushButton" name="m_ChooseFile">
+        <widget class="QPushButton" name="m_SpChooseFile">
          <property name="geometry">
           <rect>
            <x>350</x>
@@ -877,7 +951,7 @@ Mode</string>
           <string>Spline Visualisation Target Point Measurment Controls</string>
          </property>
         </widget>
-        <widget class="QLineEdit" name="m_LoggingFileName">
+        <widget class="QLineEdit" name="m_SpLoggingFileName">
          <property name="geometry">
           <rect>
            <x>100</x>
@@ -919,7 +993,7 @@ Mode</string>
          </property>
          <layout class="QVBoxLayout" name="verticalLayout_15">
           <item>
-           <widget class="QCheckBox" name="m_EnableOpenIGTLinkMicroService">
+           <widget class="QCheckBox" name="m_SpEnableOpenIGTLinkMicroService">
             <property name="text">
              <string>Enable Open IGT Link MicroService</string>
             </property>
@@ -936,7 +1010,7 @@ Mode</string>
            </widget>
           </item>
           <item>
-           <widget class="QComboBox" name="m_OpenIGTLinkDataFormat">
+           <widget class="QComboBox" name="m_SpOpenIGTLinkDataFormat">
             <item>
              <property name="text">
               <string>TRANSFORM</string>
@@ -975,7 +1049,7 @@ Mode</string>
          </property>
          <layout class="QGridLayout" name="gridLayout_5">
           <item row="0" column="0">
-           <widget class="QCheckBox" name="showHideToolProjectionCheckBox">
+           <widget class="QCheckBox" name="m_SpShowHideToolProjectionCheckBox">
             <property name="enabled">
              <bool>true</bool>
             </property>
@@ -985,10 +1059,10 @@ Mode</string>
            </widget>
           </item>
           <item row="0" column="1">
-           <widget class="QComboBox" name="m_toolselector"/>
+           <widget class="QComboBox" name="m_Sptoolselector"/>
           </item>
           <item row="1" column="0">
-           <widget class="QCheckBox" name="showHideToolAxisCheckBox">
+           <widget class="QCheckBox" name="m_SpShowHideToolAxisCheckBox">
             <property name="enabled">
              <bool>false</bool>
             </property>
@@ -1015,7 +1089,7 @@ Mode</string>
           <item>
            <layout class="QHBoxLayout" name="horizontalLayout_6">
             <item>
-             <widget class="QLabel" name="m_OptionsUpdateRateLabel">
+             <widget class="QLabel" name="m_SpOptionsUpdateRateLabel">
               <property name="text">
                <string>Update Rate [per second]</string>
               </property>
@@ -1035,7 +1109,7 @@ Mode</string>
              </spacer>
             </item>
             <item>
-             <widget class="QSpinBox" name="m_UpdateRate">
+             <widget class="QSpinBox" name="m_SpUpdateRate">
               <property name="maximum">
                <number>100</number>
               </property>
@@ -1047,7 +1121,7 @@ Mode</string>
            </layout>
           </item>
           <item>
-           <widget class="QCheckBox" name="m_UseDifferentUpdateRates">
+           <widget class="QCheckBox" name="m_SpUseDifferentUpdateRates">
             <property name="text">
              <string>Use different Render and Log Update Rates</string>
             </property>
@@ -1056,7 +1130,7 @@ Mode</string>
           <item>
            <layout class="QHBoxLayout" name="horizontalLayout_8" stretch="0,0,0">
             <item>
-             <widget class="QLabel" name="m_OptionsRenderUpdateRateLabel">
+             <widget class="QLabel" name="m_SpOptionsRenderUpdateRateLabel">
               <property name="enabled">
                <bool>false</bool>
               </property>
@@ -1079,7 +1153,7 @@ Mode</string>
              </spacer>
             </item>
             <item>
-             <widget class="QSpinBox" name="m_RenderUpdateRate">
+             <widget class="QSpinBox" name="m_SpRenderUpdateRate">
               <property name="enabled">
                <bool>false</bool>
               </property>
@@ -1099,7 +1173,7 @@ Mode</string>
           <item>
            <layout class="QHBoxLayout" name="horizontalLayout_10">
             <item>
-             <widget class="QLabel" name="m_OptionsLogUpdateRateLabel">
+             <widget class="QLabel" name="m_SpOptionsLogUpdateRateLabel">
               <property name="enabled">
                <bool>false</bool>
               </property>
@@ -1122,7 +1196,7 @@ Mode</string>
              </spacer>
             </item>
             <item>
-             <widget class="QSpinBox" name="m_LogUpdateRate">
+             <widget class="QSpinBox" name="m_SpLogUpdateRate">
               <property name="enabled">
                <bool>false</bool>
               </property>
@@ -1157,7 +1231,7 @@ Mode</string>
           <string>Disable All Timers</string>
          </property>
         </widget>
-        <widget class="QGroupBox" name="m_OtherOptionsGroupBox">
+        <widget class="QGroupBox" name="m_SpOtherOptionsGroupBox">
          <property name="geometry">
           <rect>
            <x>10</x>
@@ -1171,14 +1245,14 @@ Mode</string>
          </property>
          <layout class="QVBoxLayout" name="verticalLayout_12">
           <item>
-           <widget class="QCheckBox" name="m_ShowToolQuaternions">
+           <widget class="QCheckBox" name="m_SpShowToolQuaternions">
             <property name="text">
              <string>Show Tool Quaternions</string>
             </property>
            </widget>
           </item>
           <item>
-           <widget class="QCheckBox" name="m_SimpleUI">
+           <widget class="QCheckBox" name="m_SpSimpleUI">
             <property name="text">
              <string>Simple UI</string>
             </property>
@@ -1192,7 +1266,7 @@ Mode</string>
            </widget>
           </item>
           <item>
-           <widget class="QCheckBox" name="m_InverseMode">
+           <widget class="QCheckBox" name="m_SpInverseMode">
             <property name="text">
              <string>Inverse mode (Quaternions are stored inverse)</string>
             </property>
@@ -1233,7 +1307,7 @@ Mode</string>
          </property>
          <layout class="QVBoxLayout" name="verticalLayout_7">
           <item>
-           <widget class="QCheckBox" name="m_ShowTrackingVolume">
+           <widget class="QCheckBox" name="m_SpShowTrackingVolume">
             <property name="enabled">
              <bool>true</bool>
             </property>
@@ -1253,7 +1327,7 @@ Mode</string>
            </widget>
           </item>
           <item>
-           <widget class="QComboBox" name="m_VolumeSelectionBox"/>
+           <widget class="QComboBox" name="m_SpVolumeSelectionBox"/>
           </item>
          </layout>
         </widget>

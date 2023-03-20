@@ -1,5 +1,5 @@
-#ifndef SplineLiveInteractionEditor
-#define SplineLiveInteractionEditor
+#ifndef SplineLiveInteractionEditor_h
+#define SplineLiveInteractionEditor_h
 
 #include <cmath>
 #include <iterator>
@@ -20,49 +20,59 @@ using namespace std;
 class LiveInteractionEditor
 {
 
-
 public:
+
+  struct point
+  {
+    double x;
+    double y;
+    double z;
+  };
 
   LiveInteractionEditor();
 
   ~LiveInteractionEditor();
 
-  mitk::Vector3D AddRange(mitk::Vector3D points, unsigned int toadd);
+  vector<point> AddRange(vector<point> m_points, unsigned int toadd);
 
-  double magnitute(mitk::Vector3D inputVec);
+  double magnitute(vector<point> inputVec);
 
   void ToggleClosed();
 
+  vector<LiveInteractionEditor::point> GetPartVectorFromVector(vector<LiveInteractionEditor::point> vectorlist,
+                                                               int idx);
+
   void AutoSetAllControlPoints();
 
-  void AnchorControlPointsAutoSet(list<mitk::Vector3D> anchor_points, unsigned int anchorInd);
+  void AnchorControlPointsAutoSet(vector<point> anchor_points, unsigned int anchorInd);
+
+  void AnchorControlPointsAutoSet(vector<point> anchor_points, unsigned int anchorInd);
 
   bool getAutoSetCtrPoints();
 
- bool setAutoSetCtrPoints(mitk::Vector3D &center_point,
-                                                  mitk::Vector3D &anchor_points,
+  bool setAutoSetCtrPoints(vector<point> &center_point, vector<point> &anchor_points,
                                                   bool reset);
   int LoopIndex(int i);
 
-  mitk::Vector3D normalize(mitk::Vector3D input_vector);
+  vector<point> normalize(vector<point> input_vector);
 
-  bool SplineLiveInteraction(mitk::Vector3D &center_point, mitk::Vector3D &anchor_points);
+  bool SplineLiveInteraction(vector<point> &center_point, vector<point> &anchor_points);
 
-  mitk::Vector3D RemoveRange(mitk::Vector3D vectortoerase, unsigned int firsttoremove, unsigned int lasttoremove);
+  vector<point> RemoveRange(vector<point> vectortoerase, unsigned int firsttoremove, unsigned int lasttoremove);
 
   template <typename L, typename R>
   L append(L &lhs, R const &rhs, int idx);
 
-  mitk::Vector3D AddingToVector(mitk::Vector3D curr_points, mitk::Vector3D points_to_add);
+  vector<point> AddingToVector(vector<point> curr_points, vector<point> points_to_add);
 
-  mitk::Vector3D RemovingFromVec(mitk::Vector3D curr_points, mitk::Vector3D points_to_sub);
+  vector<point> RemovingFromVec(vector<point> curr_points, vector<point> points_to_sub);
+
+  LiveInteractionEditor::point GetPointFromVector(vector<LiveInteractionEditor::point> vectorlist, int idx);
   
-  mitk::Vector3D GetVectorFromList(list<mitk::Vector3D> vectorlist, int idx);
-
   void AllAffectedControlPointsAutoSet(unsigned int updatedAnchorIndex);
 
   void AutoSetStartAndEndControls();
 
 };
 
-#endif;
+#endif SplineLiveInteractionEditor_h;

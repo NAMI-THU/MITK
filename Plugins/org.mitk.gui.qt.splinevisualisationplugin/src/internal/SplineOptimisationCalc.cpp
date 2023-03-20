@@ -10,17 +10,31 @@
 #include <mitkVector.h>
 
 
+std::vector<std::vector<double>> data_src; //
+SplineOptimisationCalc::SplineOptimisationCalc() {}
+
+SplineOptimisationCalc::~SplineOptimisationCalc() {}
+
 /**
  * @brief       Get array size
  *
  * @return     (unsigned int)
  */
-unsigned int Calc::get_size()
+unsigned int SplineOptimisationCalc::get_size()
 {
   return data_src.size();
 }
 
-Calc::~Calc() {}
+unsigned int SplineOptimisationCalc::set_size()
+{
+  return data_src.size();
+}
+
+bool SplineOptimisationCalc::interpolate_spline(std::vector<std::vector<double>> &vec1,
+                                             std::vector<std::vector<double>> &vec2)
+{
+  return false;
+}
 
 /**
 /*
@@ -30,7 +44,7 @@ Calc::~Calc() {}
  *
  */
 template <typename T>
-vector<T> Calc::lerp_generic(vector<T>& a, vector<T>& b, float t)
+vector<T> SplineOptimisationCalc::lerp_generic(vector<T> &a, vector<T> &b, float t)
 {
   vector<T> difference_a_b;
   sort(a.begin(), a.end());
@@ -44,7 +58,16 @@ vector<T> Calc::lerp_generic(vector<T>& a, vector<T>& b, float t)
 
 
 
-mitk::Vector3D lerp_mitk(mitk::Vector3D a, mitk::Vector3D b, float t)
+std::vector<SplineOptimisationCalc::point> SplineOptimisationCalc::bspline_optimisation(std::vector<point> &data_src,
+                                               std::vector<point> &data_res)
+{
+  vector<point> data;
+
+
+  return data;
+}
+
+mitk::Vector3D SplineOptimisationCalc::lerp_mitk(mitk::Vector3D a, mitk::Vector3D b, float t)
 {
   mitk::Vector3D difference_a_b;
   sort(a.Begin(), a.End());
@@ -60,13 +83,17 @@ mitk::Vector3D lerp_mitk(mitk::Vector3D a, mitk::Vector3D b, float t)
 
 
 template <typename T>
-vector<T> Calc::quadraticInterpolation(vector<T> a, vector<T> b, vector<T> c, float t) {
+vector<T> SplineOptimisationCalc::quadraticInterpolation(vector<T> a, vector<T> b, vector<T> c, float t)
+{
   vector<T> temp_a = lerp(a, b, t);
   vector<T> temp_b = lerp(a, c, t);
   return lerp(temp_a, temp_b, t);
 }
 
-mitk::Vector3D mitkQuadraticInterpolation(mitk::Vector3D a, mitk::Vector3D b, mitk::Vector3D c, float t)
+mitk::Vector3D SplineOptimisationCalc::mitkQuadraticInterpolation(mitk::Vector3D a,
+                                                               mitk::Vector3D b,
+                                                               mitk::Vector3D c,
+                                                               float t)
 {
   mitk::Vector3D temp_a = lerp_mitk(a, b, t);
   mitk::Vector3D temp_b = lerp_mitk(a, c, t);
@@ -74,17 +101,19 @@ mitk::Vector3D mitkQuadraticInterpolation(mitk::Vector3D a, mitk::Vector3D b, mi
 }
 
 template <typename T>
-vector<T> Calc::cublicInterpolation(vector<T> a, vector<T> b, vector<T> c, vector<T> d, float t)
+vector<T> SplineOptimisationCalc::cublicInterpolation(vector<T> a, vector<T> b, vector<T> c, vector<T> d, float t)
 {
     vector<T> temp_a = quadraticInterpolation(a, b, c, t);
     vector<T> temp_b = quadraticInterpolation(b, c, d, t);
     return lerp(temp_a, temp_b, t);
 }
 
-mitk::Vector3D mitkCublicInterpolation(mitk::Vector3D a, mitk::Vector3D b, mitk::Vector3D  c, float t)
+mitk::Vector3D SplineOptimisationCalc::mitkCublicInterpolation(mitk::Vector3D a,
+                                                            mitk::Vector3D b,
+                                                            mitk::Vector3D c,
+                                                            float t)
 {
   mitk::Vector3D temp_a = lerp_mitk(a, b, t);
   mitk::Vector3D temp_b = lerp_mitk(a, c, t);
   return lerp_mitk(temp_a, temp_b, t);
-}
 }

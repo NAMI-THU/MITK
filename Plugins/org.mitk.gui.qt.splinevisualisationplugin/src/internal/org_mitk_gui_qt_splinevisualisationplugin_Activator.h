@@ -27,11 +27,14 @@ namespace mitk
     Q_OBJECT
     Q_PLUGIN_METADATA(IID "org_mitk_gui_qt_splinevisualisationplugin")
     Q_INTERFACES(ctkPluginActivator)
-
-
+    
   public:
     void start(ctkPluginContext *context);
     void stop(ctkPluginContext *context);
+    static ctkPluginContext *GetContext();
+
+  private:
+    static ctkPluginContext *m_Context;
 
   }; // org_mitk_gui_qt_splinevisualisationplugin_Activator
 };   // namespace mitk

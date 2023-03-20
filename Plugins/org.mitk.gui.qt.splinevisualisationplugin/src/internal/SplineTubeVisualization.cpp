@@ -23,15 +23,15 @@
 #include <internal/SplineLiveInteractionEditor.h>
 
 
-SplineOptimisationCalc::Calc splineOptimisationCalc;
+SplineOptimisationCalc splineOptimisationCalc;
 
 LiveInteractionEditor liveInteraction;
 
 using namespace std;
 bool isClosed;
 bool autoSetControlpoints;
-list<mitk::Vector3D> points;
-list<mitk::Vector3D> anchor_points;
+vector<TubeVisualization::point> points;
+vector<TubeVisualization::point> anchor_points;
 
 /**
  * @brief Constructor
@@ -161,7 +161,7 @@ mitk::Vector3D BezierCurveEvaluateCubic(mitk::Vector3D vector1,
    mitk::Vector3D vector_up = (0.0, -1.0, 0.0);
    mitk::Vector3D vector_down = (0.0, -1.0, 0.0);
 
-   list<mitk::Vector3D> points = {
+   vector<TubeVisualization::point> points = {
      liveInteraction.AddingToVector(centre, vector_left), // centre + mitk::Vector3D.Left,
      liveInteraction.AddingToVector(centre, (vector_left + vector_up) * .5f), // centre + (mitk::Vector3D.Left + mitk::Vector3D.Up) * .5f
      liveInteraction.AddingToVector(centre, (vector_right + vector_down) * .5f), // centre + (mitk::Vector3D.right + mitk::Vector3D.down) * .5f
@@ -169,17 +169,18 @@ mitk::Vector3D BezierCurveEvaluateCubic(mitk::Vector3D vector1,
 }
 
      
-int NumSegments(list<mitk::Vector3D> points)
+int NumSegments(vector<TubeVisualization::point> points)
 {
   return points.size() / 3; 
 }
 
-list<mitk::Vector3D> GetPointsInSegment(list<mitk::Vector3D> points, int i)
+vector<TubeVisualization::point> GetPointsInSegment(vector<TubeVisualization::point> points, int i)
 {
-  list<mitk::Vector3D> segment_list = { liveInteraction.GetVectorFromList(points, i * 3),
-                                       liveInteraction.GetVectorFromList(points, (i * 3 + 1)),
-                                       liveInteraction.GetVectorFromList(points, (i * 3 + 2)),
-                                       liveInteraction.GetVectorFromList(points, liveInteraction.LoopIndex(i * 3 + 3))};
+  vector<TubeVisualization::point> segment_list = {
+    liveInteraction.GetPartVectorFromVector((vector<TubeVisualization::point>) points, i * 3),
+    liveInteraction.GetPartVectorFromVector((vector<TubeVisualization::point>) points, (i * 3 + 1)),
+    liveInteraction.GetPartVectorFromVector((vector<TubeVisualization::point>) points, (i * 3 + 2)),
+    liveInteraction.GetPartVectorFromVector((vector<TubeVisualization::point>) points, liveInteraction.LoopIndex(i * 3 + 3))};
   return segment_list;
 }
 
