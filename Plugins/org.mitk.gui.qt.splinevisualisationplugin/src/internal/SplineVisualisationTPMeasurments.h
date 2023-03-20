@@ -118,10 +118,8 @@ See LICENSE.txt or http://www.mitk.org for details.
 #include <vtkOpenGLPolyDataMapper.h>
 #include <mitkPlanarFigure.h>
 #include <vtkPolyData.h>
-#include <ui_QmitkMITKIGTTrackingToolboxViewControls.h>
 #include "../../../org.mitk.gui.qt.igttracking/src/internal/QmitkMITKIGTTrackingToolboxViewWorker.h"
-
-//#include "../../../org.mitk.gui.qt.igttracking/src/internal/QmitkMITKIGTTrackingToolboxView.h"
+#include "../../../org.mitk.gui.qt.igttracking/src/internal/QmitkMITKIGTTrackingToolboxView.h"
 //#include "../../../org.mitk.gui.qt.igttracking/src/internal/QmitkMITKIGTTrackingToolboxViewWorker.h"
 //#include <Plugins/org.mitk.gui.qt.igttracking/ui_QmitkMITKIGTTrackingToolboxViewControls.h>
 //#include "../../../org.mitk.gui.qt.igttracking/src/internal/QmitkMITKIGTTrackingToolboxViewWorker.h"
@@ -167,9 +165,9 @@ public:
   static mitk::TrackingDeviceSource source;
   static mitk::NavigationData fixedNavigationData;
   Ui::SplineVisualisationTPMeasurmentsControls m_Controls;
-
-  SplineVisualisationTPMeasurments(); 
-  ~SplineVisualisationTPMeasurments() override;
+  QmitkMITKIGTTrackingToolboxView *qmitkMITKIGTTrackingToolboxView; 
+  SplineVisualisationTPMeasurments();
+  ~SplineVisualisationTPMeasurments();
 
   struct point
   {
@@ -214,7 +212,6 @@ public:
   // : m_qmitkMITKIGTTrackingToolboxView(this)
 
   virtual void SetFocus() override;
-
 
   /** @brief This timer updates the IGT pipline and also the logging filter if logging is activated.*/
   static const char *FIBER_ID_ARRAY;

@@ -233,19 +233,13 @@ SplineVisualisationTPMeasurments::SplineVisualisationTPMeasurments()
   m_FiberWeights = vtkSmartPointer<vtkFloatArray>::New();
   m_FiberWeights->SetName("FIBER_WEIGHTS");
   m_FiberPolyData = vtkSmartPointer<vtkPolyData>::New();
-  //if (fiberPolyData != nullptr)
-   // m_FiberPolyData = fiberPolyData;
-  //else
-  //{
-  //  this->m_FiberPolyData->SetPoints(vtkSmartPointer<vtkPoints>::New());
-  //  this->m_FiberPolyData->SetLines(vtkSmartPointer<vtkCellArray>::New());
-  //}
   this->UpdateFiberGeometry();
   this->GenerateFiberIds();
   this->ColorFibersByOrientation();
 }
 
 SplineVisualisationTPMeasurments::~SplineVisualisationTPMeasurments() {
+// QmitkMITKIGTTrackingToolboxView destructor
  //QmitkMITKIGTTrackingToolboxView *qmitkMITKIGTTrackingToolboxView =  new QmitkMITKIGTTrackingToolboxView();
 // delete qmitkMITKIGTTrackingToolboxView;
 }
@@ -293,7 +287,6 @@ void SplineVisualisationTPMeasurments::LoadUISettings()
   void SplineVisualisationTPMeasurments::CreateQtPartControl(QWidget *parent)
 {
   // QmitkMITKIGTTrackingToolboxView constructor 
-  // 
   //QmitkMITKIGTTrackingToolboxView *qmitkMITKIGTTrackingToolboxView =  new QmitkMITKIGTTrackingToolboxView();
   m_Controls.setupUi(parent);
 
@@ -303,6 +296,7 @@ void SplineVisualisationTPMeasurments::LoadUISettings()
     // try-catch block for exceptions
     try
     {
+      this->GetGeometry();
       mitk::NavigationToolStorageDeserializer::Pointer m_NTSDeserializer = mitk::NavigationToolStorageDeserializer::New(GetDataStorage());
       m_toolStorage->UnRegisterMicroservice();
       m_toolStorage = m_NTSDeserializer->Deserialize(m_ToolStorageFilename.toStdString());
@@ -317,7 +311,7 @@ void SplineVisualisationTPMeasurments::LoadUISettings()
     {
       MITK_WARN("QmitkMITKIGTTrackingToolBoxView") << "Error during restoring tools. Problems with file (" << m_ToolStorageFilename.toStdString() << "), please check the file?";
      // qmitkMITKIGTTrackingToolboxView->OnResetTools(); // qmitkMITKIGTTrackingToolboxView
-                                                                                      // // if there where errors
+                                                         // // if there where errors
                                                          // reset
                                                        // the tool storage to avoid problems
                                                        // later on
@@ -346,13 +340,13 @@ void SplineVisualisationTPMeasurments::LoadUISettings()
   m_Controls.NumEMTrackSensorCombobox->setCurrentIndex(2);
 
   us::ModuleContext *context = us::GetModuleContext();
-  std::vector<us::ServiceReference<mitk::NavigationToolStorage>> refs =
-    context->GetServiceReferences<mitk::NavigationToolStorage>();
-  m_toolStorage = context->GetService<mitk::NavigationToolStorage>(refs.front());
+ //  std::vector<us::ServiceReference<mitk::NavigationToolStorage>> refs = context->GetServiceReferences<mitk::NavigationToolStorage>();
+  // m_toolStorage = context->GetService<mitk::NavigationToolStorage>(refs.front());
 
 
-  connect(
-    m_Controls.m_SpLoadTools, &QPushButton::clicked, this, 
+  /* connect(m_Controls.m_SpLoadTools,
+             &QPushButton::clicked,
+             this, 
 
   [this]()
   {
@@ -368,13 +362,13 @@ void SplineVisualisationTPMeasurments::LoadUISettings()
             SLOT(QmitkMITKIGTTrackingToolboxView->OnAutoDetectTools());
       }
          );
-
-  connect(m_Controls.m_SpConnectDisconnectButton,
-          &QPushButton::clicked, //  SIGNAL(clicked()),
-          this,
-          [this]() { SLOT(QmitkMITKIGTTrackingToolboxView->OnConnectDisconnect());
-      }
-         );
+         */
+ // connect(m_Controls.m_SpConnectDisconnectButton,
+  //        &QPushButton::clicked, //  SIGNAL(clicked()),
+   //       this,
+    //      [this]() { SLOT(QmitkMITKIGTTrackingToolboxView->OnConnectDisconnect());
+     // }
+      //   );
 
   ///* Search for "Text2" text */
   int index = m_Controls.m_TrackingPointerSelectionBox->currentIndex();
@@ -816,10 +810,6 @@ SplineVisualisationTPMeasurments::FiberBundle::FiberBundle(vtkPolyData *fiberPol
     this->m_FiberPolyData->SetPoints(vtkSmartPointer<vtkPoints>::New());
     this->m_FiberPolyData->SetLines(vtkSmartPointer<vtkCellArray>::New());
   }
-
-  //this->SplineVisualisationTPMeasurments::UpdateFiberGeometry();
-  //this->SplineVisualisationTPMeasurments::GenerateFiberIds();
-  //this->SplineVisualisationTPMeasurments::ColorFibersByOrientation();
 }
 
 void SplineVisualisationTPMeasurments::OnTrackingVolumeChanged(QString qstr)
@@ -1800,7 +1790,14 @@ void SplineVisualisationTPMeasurments::SetFiberWeights(vtkSmartPointer<vtkFloatA
 mitk::BaseGeometry::Pointer SplineVisualisationTPMeasurments::GetGeometry(mitk::Geometry3D::Pointer geom)
 {
   mitk::PlaneGeometryData *tempobj = mitk::PlaneGeometryData::New();
-  mitk::BaseGeometry::Pointer geometry = tempobj->GetGeometry();
+  if (geom == nullptr)
+  {
+    mitk::BaseGeometry::Pointer geometry = tempobj->GetGeometry();
+  }
+  else
+  {
+    mitk::BaseGeometry::Pointer geometry = geom;
+  }
   return geometry;
 }
 
@@ -1877,7 +1874,7 @@ void SplineVisualisationTPMeasurments::SetTrackVisHeader(mitk::BaseGeometry *geo
   m_TrackVisHeader.version = 2;
   m_TrackVisHeader.hdr_size = 1000;
   std::string id = "TRACK";
-  strcpy(m_TrackVisHeader.id_string, id.c_str());
+  //strcpy(m_TrackVisHeader.id_string, id.c_str());
 }
 
 /*
