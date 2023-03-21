@@ -173,7 +173,6 @@ See LICENSE.txt or http://www.mitk.org for details.
 #include <vtkFloatArray.h>
 #include "vtkGarbageCollector.h"
 #include <vtkTubeFilter.h>
-#include "../../../org.mitk.gui.qt.igttracking/src/internal/QmitkMITKIGTTrackingToolboxView.h"
 #include "../../../org.mitk.gui.qt.igttracking/src/internal/QmitkMITKIGTTrackingToolboxViewWorker.h"
 #include <internal/mitkSplineDataObjectVisualizationFilter.h>
 
