@@ -175,6 +175,7 @@ See LICENSE.txt or http://www.mitk.org for details.
 #include <vtkTubeFilter.h>
 #include "../../../org.mitk.gui.qt.igttracking/src/internal/QmitkMITKIGTTrackingToolboxView.h"
 #include "../../../org.mitk.gui.qt.igttracking/src/internal/QmitkMITKIGTTrackingToolboxViewWorker.h"
+#include <internal/mitkSplineDataObjectVisualizationFilter.h>
 
 using std::string;
 using std::ifstream;
@@ -222,26 +223,28 @@ void SplineVisualisationTPMeasurments::SetFocus()
 }
 
 SplineVisualisationTPMeasurments::SplineVisualisationTPMeasurments()
-  : QmitkAbstractView(),
+
+  : QmitkAbstractView(), 
+    // mitk::SplineDataObjectVisualizationFilter(),
     m_Controls(),
     m_DeviceTypeCollection(nullptr),
     m_ToolProjectionNode(nullptr),
     m_NumFibers(0)
 {
-
+ // mitk::SplineDataObjectVisualizationFilter::Pointer splineDataObjectVisualisationFilter = mitk::SplineDataObjectVisualizationFilter();
   m_TrackVisHeader.hdr_size = 0;
   m_FiberWeights = vtkSmartPointer<vtkFloatArray>::New();
   m_FiberWeights->SetName("FIBER_WEIGHTS");
   m_FiberPolyData = vtkSmartPointer<vtkPolyData>::New();
   this->UpdateFiberGeometry();
   this->GenerateFiberIds();
-  this->ColorFibersByOrientation();
+  //this->ColorFibersByOrientation();
 }
 
 SplineVisualisationTPMeasurments::~SplineVisualisationTPMeasurments() {
-// QmitkMITKIGTTrackingToolboxView destructor
- //QmitkMITKIGTTrackingToolboxView *qmitkMITKIGTTrackingToolboxView =  new QmitkMITKIGTTrackingToolboxView();
-// delete qmitkMITKIGTTrackingToolboxView;
+// SplineDataObjectVisualizationFilter destructor
+ //SplineDataObjectVisualizationFilter *splineDataObjectVisualisationFilter =  new mitk::SplineDataObjectVisualizationFilter();
+// delete SplineDataObjectVisualizationFilter;
 }
 
 /*
@@ -286,8 +289,10 @@ void SplineVisualisationTPMeasurments::LoadUISettings()
 
   void SplineVisualisationTPMeasurments::CreateQtPartControl(QWidget *parent)
 {
-  // QmitkMITKIGTTrackingToolboxView constructor 
-  //QmitkMITKIGTTrackingToolboxView *qmitkMITKIGTTrackingToolboxView =  new QmitkMITKIGTTrackingToolboxView();
+  // SplineDataObjectVisualizationFilter constructor 
+ // SplineDataObjectVisualizationFilter *splineDataObjectVisualisationFilter =  new
+  // mitk::SplineDataObjectVisualizationFilter();
+  // delete SplineDataObjectVisualizationFilter;#
   m_Controls.setupUi(parent);
 
   // try to deserialize the tool storage from the given tool storage file name
@@ -297,15 +302,14 @@ void SplineVisualisationTPMeasurments::LoadUISettings()
     try
     {
       this->GetGeometry();
-      mitk::NavigationToolStorageDeserializer::Pointer m_NTSDeserializer = mitk::NavigationToolStorageDeserializer::New(GetDataStorage());
+      mitk::NavigationToolStorageDeserializer::Pointer m_NTSDeserializer =
+          mitk::NavigationToolStorageDeserializer::New(this->GetDataStorage());
       m_toolStorage->UnRegisterMicroservice();
       m_toolStorage = m_NTSDeserializer->Deserialize(m_ToolStorageFilename.toStdString());
       m_toolStorage->RegisterAsMicroservice();
       // update label
       //qmitkMITKIGTTrackingToolboxView->UpdateToolStorageLabel(m_ToolStorageFilename);
-      // update tool preview
-      m_Controls.m_TrackingToolsStatusWidget->RemoveStatusLabels();
-      m_Controls.m_TrackingToolsStatusWidget->PreShowTools(m_toolStorage);
+
     }
     catch (const mitk::IGTException& e)
     {
@@ -340,35 +344,15 @@ void SplineVisualisationTPMeasurments::LoadUISettings()
   m_Controls.NumEMTrackSensorCombobox->setCurrentIndex(2);
 
   us::ModuleContext *context = us::GetModuleContext();
- //  std::vector<us::ServiceReference<mitk::NavigationToolStorage>> refs = context->GetServiceReferences<mitk::NavigationToolStorage>();
-  // m_toolStorage = context->GetService<mitk::NavigationToolStorage>(refs.front());
 
-
-  /* connect(m_Controls.m_SpLoadTools,
-             &QPushButton::clicked,
-             this, 
-
-  [this]()
-  {
-    MITK_INFO << "LOAD TOOLS is enabled" << std::endl;
-    SLOT(QmitkMITKIGTTrackingToolboxView->OnLoadTools());
-  }); 
-  
-  connect(m_Controls.m_SpAutoDetectTools,
-         &QPushButton::clicked,
-         this,
-      [this]() {
-           MITK_INFO << "AUTO DETECTION is enabled" << std::endl;
-            SLOT(QmitkMITKIGTTrackingToolboxView->OnAutoDetectTools());
+   
+         
+  connect(m_Controls.m_SpConnectDisconnectButton,
+          &QPushButton::clicked, //  SIGNAL(clicked()),
+          this,
+          [this]() { SLOT(QmitkMITKIGTTrackingToolboxView->OnConnectDisconnect());
       }
-         );
-         */
- // connect(m_Controls.m_SpConnectDisconnectButton,
-  //        &QPushButton::clicked, //  SIGNAL(clicked()),
-   //       this,
-    //      [this]() { SLOT(QmitkMITKIGTTrackingToolboxView->OnConnectDisconnect());
-     // }
-      //   );
+       );
 
   ///* Search for "Text2" text */
   int index = m_Controls.m_TrackingPointerSelectionBox->currentIndex();
@@ -397,7 +381,6 @@ void SplineVisualisationTPMeasurments::LoadUISettings()
     mitk::TNodePredicateDataType<mitk::PointSet>::New(),
     mitk::NodePredicateNot::New(mitk::NodePredicateOr::New(mitk::NodePredicateProperty::New("helper object"),
                                                            mitk::NodePredicateProperty::New("hidden object")))));
-
   m_Controls.selectedPointSetWidget->SetSelectionIsOptional(true);
   m_Controls.selectedPointSetWidget->SetAutoSelectNewNodes(true);
   m_Controls.selectedPointSetWidget->SetEmptyInfo(QString("Please select a point set"));
@@ -475,7 +458,7 @@ void SplineVisualisationTPMeasurments::LoadUISettings()
 }
 
 void SplineVisualisationTPMeasurments::OnSelectionChanged(berry::IWorkbenchPart::Pointer source,
-                                                const QList<mitk::DataNode::Pointer> &nodes)
+                                                            const QList<mitk::DataNode::Pointer> &nodes)
 {
   // iterate all selected objects, adjust warning visibility
   foreach (mitk::DataNode::Pointer node, nodes)
@@ -518,212 +501,6 @@ void SplineVisualisationTPMeasurments::StopReadPointSet()
   this->timer;
   MITK_INFO << "QMITK Timer was stopped" << std::endl;
 
-}
-
-void SplineVisualisationTPMeasurments::QmitkSplineGenerator()
-{
-  int argc = 0;
-  char *argv[] = {"a", "b", "c", "d"};
-  mitk::PointSet::Pointer splinePointSet = mitk::PointSet::New();
-  vector<point> coor_duodenum = {{99.7, -103.3, -214},
-                                 {80.1, -59.1, -214},
-                                 {20.13, -160.84, -214},
-                                 {5.95, 12.64, -214.4},
-                                 {9.45, 84.26, -214.4},
-                                 {65.29, 103.79, -214},
-                                 {137.47, 93.4, -214}};
-
-   for (auto sPoint : coor_duodenum)
-  {
-    MITK_INFO << "Vtk Spline Pointset " << sPoint.x << " " << sPoint.y << " " << sPoint.z << " "
-              << ";"
-              << "\n"
-              << std::endl;
-    splinePointSet->InsertPoint(sPoint.x, sPoint.y, sPoint.z);
-  }
-  // General code rendering the data in a renderwindow. 
-  mitk::RenderWindow::Pointer renderWindow = mitk::RenderWindow::New();
-  mitk::DataNode::Pointer dataNode = mitk::DataNode::New();
-  // a 3D renderwindow
-  renderWindow->GetRenderer()->SetMapperID(mitk::BaseRenderer::Standard3D);
-  renderWindow->GetVtkRenderWindow()->SetSize(500, 500);
-  renderWindow->GetRenderer()->Resize(500, 500);
-  renderWindow->SetObjectName("3D Spline curve and tubus generation");
-  // Connect datastorage and renderwindow
-  // Virtual tracking device to generate random positions from csv data
-  mitk::VirtualTrackingDevice::Pointer tracker = mitk::VirtualTrackingDevice::New();
-  // Bounds (within the random numbers are generated) must be set before the tools are added
-  double bound = 20.0;
-  mitk::ScalarType bounds[] = {-bound, bound, -bound, bound, -bound, bound};
-  tracker->SetBounds(bounds);
-  tracker->AddTool("tool0");
-  tracker->AddTool("tool1");
-  tracker->AddTool("tool2");
-  // Tracking device source to get the data
-  mitk::TrackingDeviceSource::Pointer source = mitk::TrackingDeviceSource::New();
-  source->SetTrackingDevice(tracker);
-  source->Connect();
-  // Volumn reader for a test run 
-  vtkRenderer *ren1 = vtkRenderer::New();
-  vtkRenderer *ren2 = vtkRenderer::New();
-  vtkRenderWindow *renWin = vtkRenderWindow::New();
-  renWin->AddRenderer(ren1);
-  renWin->AddRenderer(ren2);
-  // Test Utilities for render window
-  char *fname = vtkTestUtilities::ExpandDataFileName(argc, argv, "Data/headsq/quarter");
-  vtkRenderWindowInteractor *iren = vtkRenderWindowInteractor::New();
-  iren->SetRenderWindow(renWin);
-  // Volume Reader
-  vtkVolume16Reader *v16 = vtkVolume16Reader::New();
-  v16->SetDataDimensions(64, 64);
-  v16->SetDataByteOrderToLittleEndian();
-  v16->SetImageRange(1, 93);
-  v16->SetDataSpacing(3.2, 3.2, 1.5);
-  v16->SetFilePrefix(fname);
-  v16->SetDataMask(0x7fff);
-  v16->Update();
-
-  vtkOutlineFilter *outline = vtkOutlineFilter::New();
-  outline->SetInputConnection(v16->GetOutputPort());
-
-  vtkPolyDataMapper *outlineMapper = vtkPolyDataMapper::New();
-  outlineMapper->SetInputConnection(outline->GetOutputPort());
-
-  vtkImagePlaneWidget *ipw = vtkImagePlaneWidget::New();
-  ipw->DisplayTextOn();
-  ipw->TextureInterpolateOff();
-  ipw->UserControlledLookupTableOff();
-  ipw->SetInputConnection(v16->GetOutputPort());
-  ipw->KeyPressActivationOn();
-  ipw->SetKeyPressActivationValue('x');
-  ipw->SetResliceInterpolateToNearestNeighbour();
-  ipw->SetInteractor(iren);
-  ipw->SetPlaneOrientationToXAxes();
-  ipw->SetSliceIndex(32);
-  ipw->GetPlaneProperty()->SetColor(1, 0, 0);
-
-  vtkRenderWindowInteractor *vtkwindowinteractor = vtkRenderWindowInteractor::New();
-  vtkwindowinteractor->SetRenderWindow(renWin);
-
-  // Spline representation for rendering 
-  vtkSplineWidget *Em_tracking_spline = vtkSplineWidget::New();
-  Em_tracking_spline->SetInteractor(vtkwindowinteractor);
-  Em_tracking_spline->SetInputConnection(v16->GetOutputPort());
-  Em_tracking_spline->SetPriority(1.0);
-  Em_tracking_spline->KeyPressActivationOff();
-  Em_tracking_spline->PlaceWidget();
-  Em_tracking_spline->ProjectToPlaneOn();
-  Em_tracking_spline->SetProjectionNormal(0);
-  Em_tracking_spline->SetProjectionPosition(102.4); // initial plane position
-  Em_tracking_spline->SetProjectionNormal(3);       // allow oblique orientations
-  Em_tracking_spline->SetPlaneSource((vtkPlaneSource*)(ipw->GetPolyDataAlgorithm())); // static_cast<vtkPlaneSource *>
-  
-  dataNode->SetData(splinePointSet);
-  dataNode->SetBoolProperty("show contour", mitk::BoolProperty::New(true));
-  dataNode->SetProperty("contoursize", mitk::FloatProperty::New(0.9));
-  dataNode->SetProperty("pointsize", mitk::FloatProperty::New(1.15));
-
-  // Specify the type of spline (change from default vtkCardinalSpline)
-  vtkKochanekSpline *xspline = vtkKochanekSpline::New();
-  vtkKochanekSpline *yspline = vtkKochanekSpline::New();
-  vtkKochanekSpline *zspline = vtkKochanekSpline::New();
-
-  vtkParametricSpline *para = vtkParametricSpline::New();
-  para = Em_tracking_spline->GetParametricSpline();
-  para->SetXSpline(xspline);
-  para->SetYSpline(yspline);
-  para->SetZSpline(zspline);
-  vtkPolyData *poly = vtkPolyData::New();
-  Em_tracking_spline->GetPolyData(poly);
-
-  // Filter for rendering the spline at correct postion and orientation
-  mitk::NavigationDataObjectVisualizationFilter::Pointer visualizer = mitk::NavigationDataObjectVisualizationFilter::New();
-  visualizer->SetInput(0, source->GetOutput());
-  //visualizer->SetRepresentationObject(0, Em_tracking_spline);
-
-  // representation for rendering of the textoverlays
-  mitk::TextAnnotation3D::Pointer textOverlay3D_1 = mitk::TextAnnotation3D::New();
-  mitk::TextAnnotation3D::Pointer textOverlay3D_2 = mitk::TextAnnotation3D::New();
-  mitk::TextAnnotation3D::Pointer textOverlay3D_3 = mitk::TextAnnotation3D::New();
-
-  // save references to Annotations so that they do not get deregistered
-  std::vector<mitk::TextAnnotation3D::Pointer> annotationReferences;
-  textOverlay3D_1->SetText("EM Sensor Tracker 1");
-  textOverlay3D_2->SetText("EM Sensor Tracker 2");
-  textOverlay3D_3->SetText("EM Sensor Tracker 3");
-
-  // mitk::ExtrudedContour::Pointer extrudedCoutour = mitk::ExtrudedContour::New();
-  annotationReferences.push_back(textOverlay3D_1);
-  annotationReferences.push_back(textOverlay3D_2);
-  annotationReferences.push_back(textOverlay3D_3);
-
-  mitk::ManualPlacementAnnotationRenderer::AddAnnotation(textOverlay3D_1, renderWindow->GetObjectName());
-  mitk::ManualPlacementAnnotationRenderer::AddAnnotation(textOverlay3D_2, renderWindow->GetObjectName());
-  mitk::ManualPlacementAnnotationRenderer::AddAnnotation(textOverlay3D_3, renderWindow->GetObjectName());
-
-  mitk::AffineTransform3D::Pointer affineTransform3D = mitk::AffineTransform3D::New();
-  mitk::Point3D spline_offset;
-  spline_offset[0] = .5;
-  spline_offset[1] = .5;
-  spline_offset[2] = .5;
-
-  // affineTransform3D->SetOffsetVector(spline_offset);
-  mitk::StandaloneDataStorage::Pointer dataStorage = mitk::StandaloneDataStorage::New();
-  dataStorage->Add(dataNode);
-  renderWindow->GetRenderer()->SetDataStorage(dataStorage);
-  mitk::NavigationData::Pointer fixedNavigationData = mitk::NavigationData::New(affineTransform3D);
-
-  // Global reinit with the bounds of the virtual tracking device
-  auto timeGeometry = dataStorage->ComputeBoundingGeometry3D(dataStorage->GetAll());
-  mitk::BaseGeometry::Pointer geometry = timeGeometry->GetGeometryForTimeStep(0);
-  geometry->SetBounds(bounds);
-  mitk::RenderingManager::GetInstance()->InitializeViews(geometry);
-  source->StartTracking();
-
-
-  // Generate and render 82 time steps to move the tracked object
-  for (int i = 0; i < this->TimeStamp_Tool0.size(); ++i)
-  {
-    double coordinates[] = {this->X_Tool0[i], this->Y_Tool0[i], this->Z_Tool0[i]};
-
-    affineTransform3D->SetOffset(coordinates);
-    //coordinates->GetGeometry(i)->SetIndexToWorldTransform(fixedNavigationData->GetAffineTransform3D());
-    geometry->SetIndexToWorldTransform(fixedNavigationData->GetAffineTransform3D());
-    visualizer->SetRotationMode(mitk::NavigationDataObjectVisualizationFilter::RotationMode::RotationTransposed);
-    // visualizer->SetInput(geometry);
-
-    // Update the spline position
-    visualizer->Update();
-    // Update rendering
-    renderWindow->GetVtkRenderWindow()->Render();
-    mitk::RenderingManager::GetInstance()->RequestUpdateAll();
-
-    MITK_INFO << "X Coordinate " << coordinates[0] << std::endl;
-    MITK_INFO << "Y Coordinate " << coordinates[1] << std::endl;
-    MITK_INFO << "Z Coordinate " << coordinates[2] << std::endl;
-    MITK_INFO << "Position of Spline " << source->GetOutput()->GetPosition() << std::endl;
-
-    // node->SetBoolProperty("show contour", true);
-
-    // Slight delay for the random numbers
-    itksys::SystemTools::Delay(100);
-  }
-  // Stop the tracking device and disconnect it
-  // The tracking is done, now we want to move the fixed object to its correct relative position regarding the tracked
-  // object.
-  source->StopTracking();
-  source->Disconnect();
-
-  // Now the tracking is finished and we can use the transformation to move
-  // the fixed object to its correct position relative to the new position
-  // of the moving/tracked object. Therefore, we compose the navigation datas.
-  fixedNavigationData->Compose(source->GetOutput(), false);
-
-  renderWindow->GetVtkRenderWindow()->Render();
-
-  mitk::RenderingManager::GetInstance()->RequestUpdateAll();
-  // Wait a little before closing the renderwindow
-  itksys::SystemTools::Delay(2000);
 }
 
 vector<mitk::Vector3D> SplineVisualisationTPMeasurments::InputMitkVector3DConversion()
@@ -874,7 +651,7 @@ void SplineVisualisationTPMeasurments::IGTMeasurementRLEMSensor3DSpline(mitk::Ba
 
     //m_Worker->SetWorkerMethod(m_IGTViewWorker->eStopTracking);
     m_WorkerThread->start();
-    m_Controls.twoDIGTMeasurement->setEnabled(false);
+    m_Controls.IGTMeasurementRT->setEnabled(false);
   }
   else
   {
@@ -885,7 +662,7 @@ void SplineVisualisationTPMeasurments::IGTMeasurementRLEMSensor3DSpline(mitk::Ba
     this->GlobalReinit();
     //m_Worker->SetWorkerMethod(m_IGTViewWorker->eStartTracking);
     m_WorkerThread->start();
-    this->m_Controls.twoDIGTMeasurement->setEnabled(false);
+    this->m_Controls.IGTMeasurementRT->setEnabled(false);
   }
 
 }
@@ -1252,11 +1029,10 @@ void SplineVisualisationTPMeasurments::MainSplineGenerationFunction(mitk::BaseRe
   renderWindowInteractor->Initialize();
   renderWindowInteractor->Start();
   renderingManager->AddRenderWindow(qmitkrenderWindow->GetRenderWindow());
-
-  //mitk::RenderingManager::GetInstance()->RequestUpdate(
-  //  this->GetRenderWindowPart()->GetQmitkRenderWindow("3d")->GetVtkRenderWindow());
-  // renderingManager->RequestUpdateAll();
-  //mitk::RenderingManager::GetInstance()->ForceImmediateUpdateAll();
+  mitk::RenderingManager::GetInstance()->RequestUpdate(
+    this->GetRenderWindowPart()->GetQmitkRenderWindow("3d")->GetVtkRenderWindow());
+  mitk::RenderingManager::GetInstance()->RequestUpdateAll(); 
+  mitk::RenderingManager::GetInstance()->ForceImmediateUpdateAll();
 
   // Calculate time step of the input data for the specified renderer (integer value)
   // this method is implemented in mitkMapper

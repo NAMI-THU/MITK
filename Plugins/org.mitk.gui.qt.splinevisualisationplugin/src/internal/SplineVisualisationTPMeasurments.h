@@ -36,16 +36,6 @@ See LICENSE.txt or http://www.mitk.org for details.
 #include <mitkPointSet.h>
 #include <mitkProperties.h>
 #include <mitkCommon.h>
-// 3d Spline Mapper
-
-// see https://docs.mitk.org/2016.11/LegacyGLModule.html
-//#include <vtkMitkOpenGLVolumeTextureMapper3D.h>
-//#include "mitkSplineVtkMapper3D.h"
-//#include <mitkContourMapper2D.h>
-// #include <mitkContourVtkMapper3D.h>
-// #include <mitkBSplineRegistration.h>
-//#include <mitkContourTool.h>
-
 // inheriting class...
 #include <mitkRenderingManager.h>
 #include <mitkPointSetVtkMapper3D.h>
@@ -67,7 +57,7 @@ See LICENSE.txt or http://www.mitk.org for details.
 #include <fstream>
 #include <string>
 #include <vector>
-#include <sstream> //for std::stringstream
+#include <sstream> 
 #include <algorithm>
 #include <list>
 #include <ep/include/ITK-5.2/itksys/SystemTools.hxx>
@@ -95,7 +85,7 @@ See LICENSE.txt or http://www.mitk.org for details.
 #include <mitkVtkPropRenderer.h>
 #include <mitkNeedleProjectionFilter.h>
 
-#include <vtkTreeLayoutStrategy.h> //"vtkTreeLayoutStrategy.h"
+#include <vtkTreeLayoutStrategy.h>
 #include <vtkGraphLayout.h>
 #include <vtkSplineFilter.h>
 #include "vtkGraphAlgorithm.h" // vtkGraphAlgorithm.h" // ../ep/src/VTK/Common/ExecutionModel/vtkGraphAlgorithm.h
@@ -120,13 +110,8 @@ See LICENSE.txt or http://www.mitk.org for details.
 #include <vtkPolyData.h>
 #include "../../../org.mitk.gui.qt.igttracking/src/internal/QmitkMITKIGTTrackingToolboxViewWorker.h"
 #include "../../../org.mitk.gui.qt.igttracking/src/internal/QmitkMITKIGTTrackingToolboxView.h"
-//#include "../../../org.mitk.gui.qt.igttracking/src/internal/QmitkMITKIGTTrackingToolboxViewWorker.h"
-//#include <Plugins/org.mitk.gui.qt.igttracking/ui_QmitkMITKIGTTrackingToolboxViewControls.h>
-//#include "../../../org.mitk.gui.qt.igttracking/src/internal/QmitkMITKIGTTrackingToolboxViewWorker.h"
-//#include "../../../org.mitk.gui.qt.igttracking/src/internal/QmitkMITKIGTTrackingToolboxView.h"
-//#include "../../../org.mitk.gui.qt.igttracking/src/internal/QmitkMITKIGTTrackingToolboxViewWorker.h"
-//#include <../../../org.mitk.gui.qt.igttracking/src/internal/QmitkMITKIGTTrackingToolboxViewControls.ui>
-// #include <mitkFiberBundle.h>
+#include <internal/mitkSplineDataObjectVisualizationFilter.h>
+
 /*
   \brief SplineVisualisationTPMeasurments
 
@@ -137,8 +122,10 @@ See LICENSE.txt or http://www.mitk.org for details.
 */
 
   class SplineVisualisationTPMeasurments
-  : public QmitkAbstractView, // public QmitkMITKIGTTrackingToolboxView,
-    public mitk::IRenderWindowPartListener                                 
+  : public QmitkAbstractView,
+    // public QmitkMITKIGTTrackingToolboxView,
+    public mitk::IRenderWindowPartListener
+   //  public mitk::SplineDataObjectVisualizationFilter
                                              
   {
   // this is needed for all Qt objects that should have a Qt meta-object
@@ -146,10 +133,6 @@ See LICENSE.txt or http://www.mitk.org for details.
   Q_OBJECT
 
 public:
-  
-  //mitkClassMacro(SplineVisualisationTPMeasurments, QmitkMITKIGTTrackingToolboxView);
-  //itkCloneMacro(Self);
-
   static const std::string VIEW_ID;
   QTimer *timer;
   QmitkAbstractView *qmitkabtractview;
@@ -165,7 +148,7 @@ public:
   static mitk::TrackingDeviceSource source;
   static mitk::NavigationData fixedNavigationData;
   Ui::SplineVisualisationTPMeasurmentsControls m_Controls;
-  QmitkMITKIGTTrackingToolboxView *qmitkMITKIGTTrackingToolboxView; 
+  mitk::SplineDataObjectVisualizationFilter *splineDataObjectVisualisationFilter; 
   SplineVisualisationTPMeasurments();
   ~SplineVisualisationTPMeasurments();
 
@@ -208,8 +191,7 @@ public:
 
   void LoadUISettings();
 
-  virtual void CreateQtPartControl(QWidget *parent) ;
-  // : m_qmitkMITKIGTTrackingToolboxView(this)
+  virtual void CreateQtPartControl(QWidget *parent);
 
   virtual void SetFocus() override;
 
@@ -274,8 +256,6 @@ public:
 
   mitk::LocalStorageHandler<LocalStorage3D> m_LocalStorageHandler;
   LocalStorage3D *localStorage;
-  QmitkMITKIGTTrackingToolboxViewWorker *m_IGTViewWorker;
-  // FiberBundle m_FiberBundle;
   mitk::NavigationToolStorage::Pointer m_toolStorage; 
   mitk::TrackingDeviceData m_TrackingDeviceData; 
   mitk::DataNode::Pointer m_TrackingVolumeNode; 
@@ -289,11 +269,8 @@ public:
   void StopReadPointSet();
   // for spline Generation
   void RenderWindowPartDeactivated(mitk::IRenderWindowPart *renderWindowPart);
-  void QmitkSplineGenerator();
   vector<mitk::Vector3D> InputMitkVector3DConversion();
   std::vector<point> GetCSVImportData();
-  vector<point> getDataset(
-    vector<vector<point>> vecData, int index);
   void MainSplineGenerationFunction(mitk::BaseRenderer *renderer, bool csvImport, bool threeDVis);
   void ResampleSpline(float pointDistance, double tension, double continuity, double bias);
   void ResampleSpline(float pointDistance);
@@ -315,6 +292,11 @@ public:
   mitk::BaseGeometry::Pointer GetGeometry(mitk::Geometry3D::Pointer t);
   mitk::BaseGeometry::Pointer GetGeometry();
   void SetGeometry(mitk::BaseGeometry *geometry);
+
+  public slots:
+  virtual void updateStandart3dView() { 
+      // this->UpdateWindow();
+  }
 
  protected:
   // PointSet
@@ -355,8 +337,6 @@ public:
   static std::vector<double> QZ_Tool3;
   static std::vector<double> QR_Tool3;
   static long couter_coordinates;
-  // mitkCloneMacro( Self );
-  // mitkCloneMacro(QmitkMITKIGTTrackingToolboxView);
 
 
  private:

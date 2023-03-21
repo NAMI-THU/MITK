@@ -5,7 +5,7 @@ set(SRC_CPP_FILES
 set(INTERNAL_CPP_FILES
   org_mitk_gui_qt_splinevisualisationplugin_Activator.cpp
   SplineVisualisationTPMeasurments.cpp
-  #CustomQmitkMITKIGTTrackingToolboxView.cpp
+  mitkSplineDataObjectVisualizationFilter.cpp
   #mitkFiberBundle.cpp
   #SplineLiveInteractionEditor.cpp
   #SplineOptimisationCalc.cpp
@@ -20,7 +20,7 @@ set(UI_FILES
 set(MOC_H_FILES
   src/internal/org_mitk_gui_qt_splinevisualisationplugin_Activator.h
   src/internal/SplineVisualisationTPMeasurments.h
-  # src/internal/QmitkMITKIGTTrackingToolboxViewWorker.h
+  src/internal/mitkSplineDataObjectVisualizationFilter.h
   #src/internal/CustomQmitkMITKIGTTrackingToolboxView.h
   #src/internal/mitkFiberBundle.h
   #src/internal/SplineLiveInteractionEditor.h
