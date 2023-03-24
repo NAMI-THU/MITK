@@ -109,10 +109,10 @@ See LICENSE.txt or http://www.mitk.org for details.
 #include <mitkPlanarFigure.h>
 #include <vtkPolyData.h>
 #include "../../../org.mitk.gui.qt.igttracking/src/internal/QmitkMITKIGTTrackingToolboxViewWorker.h"
-#include "../../../org.mitk.gui.qt.igttracking/src/internal/QmitkMITKIGTTrackingToolboxView.h"
 #include <internal/mitkSplineDataObjectVisualizationFilter.h>
 
-/*
+
+  /*
   \brief SplineVisualisationTPMeasurments
 
   \warning  This class is not yet documented. Use "git blame" and ask the author to provide basic documentation.
@@ -120,19 +120,20 @@ See LICENSE.txt or http://www.mitk.org for details.
   \sa QmitkAbstractView
   \ingroup ${plugin_target}_internal
 */
+class SplineDataObjectVisualizationFilter;
 
   class SplineVisualisationTPMeasurments
   : public QmitkAbstractView,
-    // public QmitkMITKIGTTrackingToolboxView,
-    public mitk::IRenderWindowPartListener
-   //  public mitk::SplineDataObjectVisualizationFilter
-                                             
+    public mitk::IRenderWindowPartListener                                             
   {
   // this is needed for all Qt objects that should have a Qt meta-object
   // (everything that derives from QObject and wants to have signal/slots)
   Q_OBJECT
 
 public:
+
+  // typedef SplineVisualisationTPMeasurments::Pointer splineTPMeasurements;
+
   static const std::string VIEW_ID;
   QTimer *timer;
   QmitkAbstractView *qmitkabtractview;
@@ -148,7 +149,6 @@ public:
   static mitk::TrackingDeviceSource source;
   static mitk::NavigationData fixedNavigationData;
   Ui::SplineVisualisationTPMeasurmentsControls m_Controls;
-  mitk::SplineDataObjectVisualizationFilter *splineDataObjectVisualisationFilter; 
   SplineVisualisationTPMeasurments();
   ~SplineVisualisationTPMeasurments();
 
@@ -218,6 +218,7 @@ public:
   mitk::BaseGeometry *geometry;
   QThread *m_WorkerThread;
   QmitkMITKIGTTrackingToolboxViewWorker *m_Worker;
+  SplineDataObjectVisualizationFilter *m_splineDataObjectVisualisationfilter;
   mitk::NavigationDataObjectVisualizationFilter::Pointer m_ToolVisualizationFilter; ///> holds the tool visualization filter (second filter of the IGT pipeline)
   bool m_tracking;         ///> bool which is true if tracking is running, false if not
   bool m_connected;        ///> bool that is true when a tracking device is connected
@@ -264,6 +265,8 @@ public:
   void IGTMeasurementRLEMSensor3DSpline(mitk::BaseRenderer *renderer);
   void OnTrackingVolumeChanged(QString qstr);
   void GlobalReinit();
+  void TimerEvent(QTimerEvent *event);
+  void UpdateTimer(bool stop, QWidget *parent);
   /// \brief Called when the user clicks the GUI button
   void StartReadingPoints();
   void StopReadPointSet();
@@ -345,4 +348,4 @@ public:
   mitk::DataNode::Pointer m_ToolProjectionNode;
   };
 
-#endif  SplineVisualisationTPMeasurments_h
+#endif //  SplineVisualisationTPMeasurments_h

@@ -224,13 +224,12 @@ void SplineVisualisationTPMeasurments::SetFocus()
 SplineVisualisationTPMeasurments::SplineVisualisationTPMeasurments()
 
   : QmitkAbstractView(), 
-    // mitk::SplineDataObjectVisualizationFilter(),
     m_Controls(),
     m_DeviceTypeCollection(nullptr),
     m_ToolProjectionNode(nullptr),
     m_NumFibers(0)
 {
- // mitk::SplineDataObjectVisualizationFilter::Pointer splineDataObjectVisualisationFilter = mitk::SplineDataObjectVisualizationFilter();
+
   m_TrackVisHeader.hdr_size = 0;
   m_FiberWeights = vtkSmartPointer<vtkFloatArray>::New();
   m_FiberWeights->SetName("FIBER_WEIGHTS");
@@ -288,10 +287,7 @@ void SplineVisualisationTPMeasurments::LoadUISettings()
 
   void SplineVisualisationTPMeasurments::CreateQtPartControl(QWidget *parent)
 {
-  // SplineDataObjectVisualizationFilter constructor 
- // SplineDataObjectVisualizationFilter *splineDataObjectVisualisationFilter =  new
-  // mitk::SplineDataObjectVisualizationFilter();
-  // delete SplineDataObjectVisualizationFilter;#
+  
   m_Controls.setupUi(parent);
 
   // try to deserialize the tool storage from the given tool storage file name
@@ -353,7 +349,7 @@ void SplineVisualisationTPMeasurments::LoadUISettings()
       }
        );
 
-  ///* Search for "Text2" text */
+  /* Search for current index in TrackingPointerSelectionBox*/
   int index = m_Controls.m_TrackingPointerSelectionBox->currentIndex();
 
   connect(m_Controls.m_TrackingPointerSelectionBox,
@@ -366,14 +362,14 @@ void SplineVisualisationTPMeasurments::LoadUISettings()
     connect(m_Controls.m_TrackingPointerSelectionBox,
             SIGNAL(currentTextChanged(QString)),
             this,
-            SLOT(&SplineVisualisationTPMeasurments::StartReadPointSet));
+            SLOT(&SplineVisualisationTPMeasurments::StartReadPointSet()));
   }
   else
   {
     connect(m_Controls.m_TrackingPointerSelectionBox,
             SIGNAL(currentTextChanged(QString)),
             this,
-            SLOT(&SplineVisualisationTPMeasurments::QmitkSplineGenerator));
+            SLOT(&SplineVisualisationTPMeasurments::StartReadPointSet));
   }
   m_Controls.selectedPointSetWidget->SetDataStorage(this->GetDataStorage());
   m_Controls.selectedPointSetWidget->SetNodePredicate(mitk::NodePredicateAnd::New(
@@ -679,6 +675,47 @@ void SplineVisualisationTPMeasurments::GlobalReinit()
   // initialize the views to the bounding geometry
   mitk::RenderingManager::GetInstance()->InitializeViews(bounds);
 }
+
+
+void SplineVisualisationTPMeasurments::TimerEvent(QTimerEvent *event)
+{
+  qDebug() << "Update...";
+}
+
+void SplineVisualisationTPMeasurments::UpdateTimer(bool stop, QWidget *parent) 
+{
+  MITK_INFO << "Start Update QTimer..." << std::endl;
+  this->m_TrackingRenderTimer = new QTimer();
+  QTimerEvent *timeEvent = new QTimerEvent(20);
+  int fps = 60; // or 30
+  // update position (sequential player)
+  this->connect(this->m_TrackingRenderTimer,
+                &QTimer::timeout,
+                this,
+                [&parent]()
+                { 
+                SplineDataObjectVisualizationFilter *m_splineDataObjectVisualisationfilter =
+                    new SplineDataObjectVisualizationFilter();
+                  m_splineDataObjectVisualisationfilter->InputTrackingData(parent);
+                });
+  this->m_TrackingRenderTimer->start(1000);
+  this->m_TrackingRenderTimer->setInterval(1000 / fps); // ms
+  this->connect(
+    this->m_TrackingRenderTimer, SIGNAL(timeout()), this, SLOT(&splineTPMeasurements->updateStandart3dView()));
+  this->TimerEvent(timeEvent);
+  if (stop)
+  {
+    this->m_TrackingRenderTimer->stop();
+    this->disconnect(
+      this->m_TrackingRenderTimer, SIGNAL(timeout()), this, SLOT(&splineTPMeasurements->InputTrackingData));
+    m_TrackingRenderTimer = NULL;
+    this->m_TrackingRenderTimer;
+    MITK_INFO << "QMITK Timer was stopped" << std::endl;
+  }
+}
+
+
+
 
 void SplineVisualisationTPMeasurments::MainSplineGenerationFunction(mitk::BaseRenderer *renderer,
                                                                     bool csvImport,
