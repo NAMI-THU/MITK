@@ -266,7 +266,7 @@ public:
   void OnTrackingVolumeChanged(QString qstr);
   void GlobalReinit();
   void TimerEvent(QTimerEvent *event);
-  void UpdateTimer(bool stop, QWidget *parent);
+  void UpdateTimer(bool stop, QWidget *parent, mitk::BaseRenderer *renderer, mitk::StandaloneDataStorage *dataStorage);
   /// \brief Called when the user clicks the GUI button
   void StartReadingPoints();
   void StopReadPointSet();
@@ -275,8 +275,9 @@ public:
   vector<mitk::Vector3D> InputMitkVector3DConversion();
   std::vector<point> GetCSVImportData();
   void MainSplineGenerationFunction(mitk::BaseRenderer *renderer, bool csvImport, bool threeDVis);
+
   void ResampleSpline(float pointDistance, double tension, double continuity, double bias);
-  void ResampleSpline(float pointDistance);
+
   void SetFiberPolyData(vtkSmartPointer<vtkPolyData> fiberPD, bool updateGeometry);
   void SetFiberWeights(float newWeight);
   void SetFiberWeights(vtkSmartPointer<vtkFloatArray> weights);

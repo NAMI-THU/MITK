@@ -236,14 +236,10 @@ SplineVisualisationTPMeasurments::SplineVisualisationTPMeasurments()
   m_FiberPolyData = vtkSmartPointer<vtkPolyData>::New();
   this->UpdateFiberGeometry();
   this->GenerateFiberIds();
-  //this->ColorFibersByOrientation();
+  this->ColorFibersByOrientation();
 }
 
-SplineVisualisationTPMeasurments::~SplineVisualisationTPMeasurments() {
-// SplineDataObjectVisualizationFilter destructor
- //SplineDataObjectVisualizationFilter *splineDataObjectVisualisationFilter =  new mitk::SplineDataObjectVisualizationFilter();
-// delete SplineDataObjectVisualizationFilter;
-}
+SplineVisualisationTPMeasurments::~SplineVisualisationTPMeasurments() {}
 
 /*
 *
@@ -388,7 +384,7 @@ void SplineVisualisationTPMeasurments::LoadUISettings()
   connect(m_Controls.ShowSplinesButton,
           &QPushButton::clicked,
           this,
-          [this]() { SplineVisualisationTPMeasurments::ResampleSpline(1.0); });
+          [this]() { SplineVisualisationTPMeasurments::ResampleSpline(1.0, 0.0 ,1.0,0.0); });
 
   // Example Spline Generator
   connect(m_Controls.ExampleSplinesGen,
@@ -424,7 +420,6 @@ void SplineVisualisationTPMeasurments::LoadUISettings()
     mitk::BaseRenderer::Pointer renderer = mitk::BaseRenderer::Pointer();
     IGTMeasurementRLEMSensor3DSpline(renderer);
           });
-
 
   mitk::VtkLoggingAdapter::Initialize();
   mitk::LoggingBackend *loggingbackend;
@@ -614,6 +609,7 @@ void SplineVisualisationTPMeasurments::OnTrackingVolumeChanged(QString qstr)
 }
 
 void SplineVisualisationTPMeasurments::IGTMeasurementRLEMSensor3DSpline(mitk::BaseRenderer *renderer) {
+  SplineDataObjectVisualizationFilter::Pointer splineDataObjectVisFilter;
   m_toolStorage = mitk::NavigationToolStorage::New(GetDataStorage());
   m_toolStorage->SetName("TrackingToolbox Default Storage");
   m_toolStorage->RegisterAsMicroservice();
@@ -633,8 +629,10 @@ void SplineVisualisationTPMeasurments::IGTMeasurementRLEMSensor3DSpline(mitk::Ba
       mitk::NavigationData::Pointer currentTool = m_ToolVisualizationFilter->GetOutput(i);
       if (currentTool->IsDataValid())
       {
-        this->m_toolStorage->GetTool(i)->GetDataNode()->SetColor(mitk::IGTColor_INVALID);
-       // this->dataStorage->ComputeBoundingGeometry3D();
+        this->m_toolStorage->GetTool(i)->GetDataNode()->SetColor(mitk::IGTColor_VALID,
+          renderer,
+          "&em");
+        splineDataObjectVisFilter = new SplineDataObjectVisualizationFilter(m_toolStorage, renderer, dataStorage);
       }
     }
 
@@ -682,7 +680,9 @@ void SplineVisualisationTPMeasurments::TimerEvent(QTimerEvent *event)
   qDebug() << "Update...";
 }
 
-void SplineVisualisationTPMeasurments::UpdateTimer(bool stop, QWidget *parent) 
+void SplineVisualisationTPMeasurments::UpdateTimer(bool stop, QWidget *parent,
+                                                   mitk::BaseRenderer *renderer,
+                                                   mitk::StandaloneDataStorage *dataStorage)
 {
   MITK_INFO << "Start Update QTimer..." << std::endl;
   this->m_TrackingRenderTimer = new QTimer();
@@ -692,11 +692,11 @@ void SplineVisualisationTPMeasurments::UpdateTimer(bool stop, QWidget *parent)
   this->connect(this->m_TrackingRenderTimer,
                 &QTimer::timeout,
                 this,
-                [&parent]()
+                [this, &parent, renderer, dataStorage]()
                 { 
                 SplineDataObjectVisualizationFilter *m_splineDataObjectVisualisationfilter =
-                    new SplineDataObjectVisualizationFilter();
-                  m_splineDataObjectVisualisationfilter->InputTrackingData(parent);
+                    new SplineDataObjectVisualizationFilter(this->m_toolStorage, renderer, dataStorage);
+                  m_splineDataObjectVisualisationfilter->InputTrackingData(parent, dataStorage, renderer);
                 });
   this->m_TrackingRenderTimer->start(1000);
   this->m_TrackingRenderTimer->setInterval(1000 / fps); // ms
@@ -855,18 +855,11 @@ void SplineVisualisationTPMeasurments::MainSplineGenerationFunction(mitk::BaseRe
   {
     return;
   }
-  vtkSmartPointer<vtkActor> m_FiberActor = vtkSmartPointer<vtkActor>::New();
-  vtkSmartPointer<vtkOpenGLPolyDataMapper> m_FiberMapper = vtkSmartPointer<vtkOpenGLPolyDataMapper>::New();
-  vtkSmartPointer<vtkPropAssembly> m_FiberAssembly = vtkSmartPointer<vtkPropAssembly>::New();
-  vtkSmartPointer<vtkPolyData> m_FiberPolyData = vtkSmartPointer<vtkPolyData>::New();
-    
-  ResampleSpline(2.5, 1.3, 1.5, 0.3);
 
   // standalone vtk window
   vtkNew<vtkNamedColors> colors;
   // A renderer and render window
   // #1
-  // vtkNew<vtkRenderer> vtkrenderer;
   vtkRenderer *vtkrenderer = vtkRenderer::New();
   // An interactor
   vtkNew<vtkRenderWindowInteractor> renderWindowInteractor;
@@ -1033,21 +1026,9 @@ void SplineVisualisationTPMeasurments::MainSplineGenerationFunction(mitk::BaseRe
   vtkrenderWindow->Render();
   renderWindowInteractor->SetRenderWindow(vtkrenderWindow);
   m_Controls.selectedPointSetWidget->SetCurrentSelectedNode(splineDataNode);
-  // proprenderer->Render(static_cast<mitk::VtkPropRenderer::RenderType>(2));
   // Create toplevel widget with vertical layout
-  // renderWindow = new QmitkRenderWindow(renderWindowPart->GetQmitkRenderWindow("3d"), "3d", proprenderer);
-  // renderWindow->InitRenderer();
   // Create a new planar figure composite
   mitk::Geometry3D::Pointer splineGeometry = mitk::Geometry3D::New();
-  // Create a spline planar figure and add it to the composite
-  // mitk::PlanarFigure::Pointer splineFigure = mitk::PlanarFigure::Pointer();
-  // initialize(splineFigure);
-  // splineFigure->SetProperty("line width", mitk::FloatProperty::New(2.0));                     // Set the line width
-  // splineFigure->SetProperty("planarfigure.drawcontrolpoints", mitk::BoolProperty::New(true)); // Show control points
-  // splineFigure->SetProperty("planarfigure.drawname", mitk::BoolProperty::New(false));         // Hide the name
-  // splineFigure->SetProperty("planarfigure.drawmeasurements", mitk::BoolProperty::New(false)); // Hide the
-  // measurements splineFigure->SetProperty("planarfigure.closed", mitk::BoolProperty::New(false));           // Open
-  // spline splineGeometry->SetImageGeometry(splineFigure); actor->SetMapper(splineGeometry); dataStorage->Add(actor);
   // set up the data storage for the renderer
   qmitkrenderWindow->GetRenderer()->SetDataStorage(dataStorage);
   // Use it as a 3D view
@@ -1070,145 +1051,7 @@ void SplineVisualisationTPMeasurments::MainSplineGenerationFunction(mitk::BaseRe
   mitk::RenderingManager::GetInstance()->RequestUpdateAll(); 
   mitk::RenderingManager::GetInstance()->ForceImmediateUpdateAll();
 
-  // Calculate time step of the input data for the specified renderer (integer value)
-  // this method is implemented in mitkMapper
-  //mitkmapper->CalculateTimeStep(renderer);
-  //mitkmapper->InternalGenerateData(renderer);
-
-  vtkSmartPointer<vtkPoints> vtkNewPoints = vtkSmartPointer<vtkPoints>::New();
-  vtkNewPoints = vtkSpPoints;
-  vtkSmartPointer<vtkCellArray> vtkNewCells = vtkSmartPointer<vtkCellArray>::New();
-  vtkNewCells = vcells;
-  float error = 0.1;
-  MITK_INFO << "Compressing fibers with max. error " << error << "mm";
-  unsigned int numRemovedPoints = 0;
-  boost::timer::progress_display disp(static_cast<unsigned long>(m_FiberPolyData->GetNumberOfCells()));
-  vtkSmartPointer<vtkFloatArray> newFiberWeights = vtkSmartPointer<vtkFloatArray>::New();
-  newFiberWeights->SetName("FIBER_WEIGHTS");
-  newFiberWeights->SetNumberOfValues(m_NumFibers);
-
-#pragma omp parallel for
-  for (int i = 0; i < static_cast<int>(m_FiberPolyData->GetNumberOfCells()); i++)
-  {
-    std::vector<vnl_vector_fixed<double, 3>> vertices;
-    float weight = 1;
-
-#pragma omp critical
-    {
-      ++disp;
-      weight = m_FiberWeights->GetValue(i);
-      vtkCell *cell = m_FiberPolyData->GetCell(i);
-      auto numPoints = cell->GetNumberOfPoints();
-      vtkPoints *points = cell->GetPoints();
-
-      for (int j = 0; j < numPoints; j++)
-      {
-        double cand[3];
-        points->GetPoint(j, cand);
-        vnl_vector_fixed<double, 3> candV;
-        candV[0] = cand[0];
-        candV[1] = cand[1];
-        candV[2] = cand[2];
-        vertices.push_back(candV);
-      }
-    }
-
-    // calculate curvatures
-    auto numPoints = vertices.size();
-    std::vector<int> removedPoints;
-    removedPoints.resize(numPoints, 0);
-    removedPoints[0] = -1;
-    removedPoints[numPoints - 1] = -1;
-
-    vtkSmartPointer<vtkPolyLine> container = vtkSmartPointer<vtkPolyLine>::New();
-    unsigned int remCounter = 0;
-
-    bool pointFound = true;
-    while (pointFound)
-    {
-      pointFound = false;
-      double minError = static_cast<double>(error);
-      unsigned int removeIndex = 0;
-
-      for (unsigned int j = 0; j < vertices.size(); j++)
-      {
-        if (removedPoints[j] == 0)
-        {
-          vnl_vector_fixed<double, 3> candV = vertices.at(j);
-
-          int validP = -1;
-          vnl_vector_fixed<double, 3> pred;
-          for (int k = static_cast<int>(j) - 1; k >= 0; k--)
-            if (removedPoints[static_cast<unsigned int>(k)] <= 0)
-            {
-              pred = vertices.at(static_cast<unsigned int>(k));
-              validP = k;
-              break;
-            }
-          int validS = -1;
-          vnl_vector_fixed<double, 3> succ;
-          for (unsigned int k = j + 1; k < numPoints; k++)
-            if (removedPoints[k] <= 0)
-            {
-              succ = vertices.at(k);
-              validS = static_cast<int>(k);
-              break;
-            }
-
-          if (validP >= 0 && validS >= 0)
-          {
-            double a = (candV - pred).magnitude();
-            double b = (candV - succ).magnitude();
-            double c = (pred - succ).magnitude();
-            double s = 0.5 * (a + b + c);
-            double hc = (2.0 / c) * sqrt(fabs(s * (s - a) * (s - b) * (s - c)));
-
-            if (hc < minError)
-            {
-              removeIndex = j;
-              minError = hc;
-              pointFound = true;
-            }
-          }
-        }
-      }
-
-      if (pointFound)
-      {
-        removedPoints[removeIndex] = 1;
-        remCounter++;
-      }
-    }
-
-    for (unsigned int j = 0; j < numPoints; j++)
-    {
-      if (removedPoints[j] <= 0)
-      {
-#pragma omp critical
-        {
-          vtkIdType id = vtkNewPoints->InsertNextPoint(vertices.at(j).data_block());
-          container->GetPointIds()->InsertNextId(id);
-        }
-      }
-    }
-
-#pragma omp critical
-    {
-      newFiberWeights->SetValue(vtkNewCells->GetNumberOfCells(), weight);
-      numRemovedPoints += remCounter;
-      vtkNewCells->InsertNextCell(container);
-    }
-  }
-
-  if (vtkNewCells->GetNumberOfCells() > 0)
-  {
-    MITK_INFO << "Removed points: " << numRemovedPoints;
-    SetFiberWeights(newFiberWeights);
-    m_FiberPolyData = vtkSmartPointer<vtkPolyData>::New();
-    m_FiberPolyData->SetPoints(vtkNewPoints);
-    m_FiberPolyData->SetLines(vtkNewCells);
-    this->SetFiberPolyData(m_FiberPolyData, true);
-  }
+ 
 }
 
 
@@ -1308,11 +1151,6 @@ void SplineVisualisationTPMeasurments::ResampleSpline(float pointDistance,
   m_FiberPolyData->SetLines(vtkSmoothCells);
   this->SetFiberPolyData(m_FiberPolyData, true);
 }
-
-void SplineVisualisationTPMeasurments::ResampleSpline(float pointDistance)
-{
-  ResampleSpline(pointDistance, 0, 0, 0);
-}
 	
 /*
  * set PolyData (additional flag to recompute fiber geometry, default = true)
@@ -1350,7 +1188,6 @@ void SplineVisualisationTPMeasurments::GenerateFiberIds()
 
   m_FiberIdDataSet = idFiberFilter->GetOutput();
 }
-
 
 void SplineVisualisationTPMeasurments::ColorFibersByOrientation()
 {
@@ -1622,13 +1459,13 @@ mitk::BaseGeometry::Pointer SplineVisualisationTPMeasurments::GetGeometry()
 
 void SplineVisualisationTPMeasurments::SetGeometry(mitk::BaseGeometry *geometry)
 {
-  // mitk::PlaneGeometryData *tempobj = mitk::PlaneGeometryData::New();
+  mitk::PlaneGeometryData *tempobj = mitk::PlaneGeometryData::New();
   mitk::PlaneGeometry::Pointer planeGeometry = mitk::PlaneGeometry::New();
   mitk::Geometry3D::Pointer m_aGeometry3D = mitk::Geometry3D::New();
   mitk::SlicedGeometry3D::Pointer slicedGeometry = mitk::SlicedGeometry3D::New();
   planeGeometry->InitializeStandardPlane(m_aGeometry3D);
   slicedGeometry->InitializeEvenlySpaced(planeGeometry, m_aGeometry3D->GetExtent(2));
-  //tempobj->mitk::PlaneGeometryData::SetGeometry(geometry);
+  // tempobj->mitk::PlaneGeometryData::SetGeometry(geometry);
 
 }
 
@@ -1637,7 +1474,7 @@ SplineVisualisationTPMeasurments::TrackVis_header SplineVisualisationTPMeasurmen
   if (m_TrackVisHeader.hdr_size == 0)
   {
     mitk::BaseGeometry *tempGeom = this->GetGeometry();
-    mitk::Geometry3D *geom = dynamic_cast<mitk::Geometry3D*>(tempGeom); // dynamic_cast<mitk::Geometry3D*>()
+    mitk::Geometry3D *geom = dynamic_cast<mitk::Geometry3D*>(tempGeom); 
     SetTrackVisHeader(geom);
   }
   return m_TrackVisHeader;
@@ -1762,7 +1599,6 @@ void SplineVisualisationTPMeasurments::StartReadPointSet()
   couter_coordinates = couter_coordinates + 1;
   mitk::BaseRenderer::Pointer renderer = mitk::BaseRenderer::Pointer();
   int threeDindex = m_Controls.VisMethodcomboBox->currentIndex();
-  MITK_INFO << "!!!!Test Example treeDindex: " << threeDindex << std::endl;
   if (threeDindex == 0)
   {
     MainSplineGenerationFunction(renderer, true, false);
@@ -1789,7 +1625,7 @@ std::string SplineVisualisationTPMeasurments::GetStringElementFromList(list<std:
   for (iter = ElementList.begin(); iter != ElementList.end(); ++iter)
   {
     pos_i++;
-    if (pos_i == idx ) // && *iter == idx
+    if (pos_i == idx && std::distance(ElementList.begin(), iter) == idx)
     {
       return *iter;
     }
@@ -1997,15 +1833,15 @@ void SplineVisualisationTPMeasurments::ReadCSVPoints()
 
       case 27:
         pos = subString.find("\n");
-        this->QR_Tool2[k] = stold(subString); // .substr(0, pos)
-        MITK_INFO << "QR_Tool2 " << sum << ":" << std::endl << subString << std::endl; // .substr(0, pos)
-        // subString.erase(0, pos + 1);
+        this->QR_Tool2[k] = stold(subString); 
+        MITK_INFO << "QR_Tool2 " << sum << ":" << std::endl << subString << std::endl; 
 
-        //if (!subString.empty())
+       // if (!subString.empty())
         //{
-          //this->TimeStamp_Tool0[k + 1] = stold(subString);
-          //MITK_INFO << "TimeStamp_Tool0 " << sum << ":" << std::endl << subString << std::endl;
-        //}
+       //   this->TimeStamp_Tool0[k + 1] = stold(subString);
+       //   MITK_INFO << "TimeStamp_Tool0 " << sum << ":" << std::endl << subString << std::endl;
+       //   break;
+       // }
 
         sum = 1;
         k++;
