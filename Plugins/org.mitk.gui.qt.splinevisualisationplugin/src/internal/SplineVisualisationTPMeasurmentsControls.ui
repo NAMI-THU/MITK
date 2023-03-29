@@ -25,7 +25,7 @@
      <item>
       <widget class="QTabWidget" name="AllQTabsWidget">
        <property name="currentIndex">
-        <number>1</number>
+        <number>0</number>
        </property>
        <widget class="QWidget" name="threeDsplineInstrumentTracking">
         <property name="enabled">
@@ -129,7 +129,7 @@ p, li { white-space: pre-wrap; }
           <string>Click on the Start Reading Pointset Button to activivate the Pointset Reader		</string>
          </property>
         </widget>
-        <widget class="QPushButton" name="ShowSplinesButton">
+        <widget class="QPushButton" name="ToogleSplinesButton">
          <property name="geometry">
           <rect>
            <x>540</x>
@@ -139,7 +139,7 @@ p, li { white-space: pre-wrap; }
           </rect>
          </property>
          <property name="text">
-          <string>Show Splines </string>
+          <string>Deactivate Splines </string>
          </property>
         </widget>
         <widget class="QPushButton" name="ExampleSplinesGen">

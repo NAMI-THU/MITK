@@ -276,6 +276,11 @@ public:
   std::vector<point> GetCSVImportData();
   void MainSplineGenerationFunction(mitk::BaseRenderer *renderer, bool csvImport, bool threeDVis);
 
+  void ObjectBasedGeometricErrorMeasure(vtkPoints *vtkSpPoints,
+                                        mitk::DataNode *splineDataNode,
+                                        vtkParametricSpline *parametricspline,
+                                        vtkPolyData *polyData);
+
   void ResampleSpline(float pointDistance, double tension, double continuity, double bias);
 
   void SetFiberPolyData(vtkSmartPointer<vtkPolyData> fiberPD, bool updateGeometry);

@@ -22,8 +22,7 @@ See LICENSE.txt or http://www.mitk.org for details.
 // Qmitk
 #include "SplineVisualisationTPMeasurments.h"
 #include "org_mitk_gui_qt_splinevisualisationplugin_Activator.h"
-//#include <rpcnsi.h>
-//#include <rpc.h>
+#include <internal/mitkSplineDataObjectVisualizationFilter.h>
 #include <tchar.h>
 #include <sys/types.h>
 #include <errno.h>
@@ -118,6 +117,7 @@ See LICENSE.txt or http://www.mitk.org for details.
 #include <mitkNavigationToolStorageDeserializer.h>
 #include <mitkIOUtil.h>
 #include <mitkIGTException.h>
+#include "../../../org.mitk.gui.qt.igttracking/src/internal/QmitkMITKIGTTrackingToolboxViewWorker.h"
 
 //  VTK imports
 #include <vtkParametricSpline.h>
@@ -173,8 +173,11 @@ See LICENSE.txt or http://www.mitk.org for details.
 #include <vtkFloatArray.h>
 #include "vtkGarbageCollector.h"
 #include <vtkTubeFilter.h>
-#include "../../../org.mitk.gui.qt.igttracking/src/internal/QmitkMITKIGTTrackingToolboxViewWorker.h"
-#include <internal/mitkSplineDataObjectVisualizationFilter.h>
+#include <vtkQuadricDecimation.h>
+#include <vtkGenericSubdivisionErrorMetric.h>
+#include "vtkGeometricErrorMetric.h"
+#include "vtkAttributesErrorMetric.h"
+#include <vtkGenericDataSet.h>
 
 using std::string;
 using std::ifstream;
@@ -336,8 +339,6 @@ void SplineVisualisationTPMeasurments::LoadUISettings()
 
   us::ModuleContext *context = us::GetModuleContext();
 
-   
-         
   connect(m_Controls.m_SpConnectDisconnectButton,
           &QPushButton::clicked, //  SIGNAL(clicked()),
           this,
@@ -381,11 +382,22 @@ void SplineVisualisationTPMeasurments::LoadUISettings()
   connect(m_Controls.ShowPointSet, &QPushButton::clicked, this, &SplineVisualisationTPMeasurments::StartReadPointSet);
   connect(m_Controls.StopPointSet, &QPushButton::clicked, this, &SplineVisualisationTPMeasurments::StopReadPointSet);
   // show contour lines for the spline generation
-  connect(m_Controls.ShowSplinesButton,
+  connect(m_Controls.ToogleSplinesButton,
           &QPushButton::clicked,
           this,
-          [this]() { SplineVisualisationTPMeasurments::ResampleSpline(1.0, 0.0 ,1.0,0.0); });
-
+          [this]() { 
+          if (m_Controls.ToogleSplinesButton->text() == "Deactivate Spline")
+            {
+            m_Controls.ToogleSplinesButton->setText("Activate Spline");
+              SLOT(&SplineVisualisationTPMeasurments::RenderWindowPartDeactivated("THREE_D"));
+          }
+            else
+            {
+              m_Controls.ToogleSplinesButton->setText("Deactivate Spline");
+              SLOT(&SplineVisualisationTPMeasurments::RenderWindowPartActivated("THREE_D"));
+              SplineVisualisationTPMeasurments::ResampleSpline(1.0, 0.0, 1.0, 0.0);
+            }
+          });
   // Example Spline Generator
   connect(m_Controls.ExampleSplinesGen,
           &QPushButton::clicked,
@@ -458,7 +470,7 @@ void SplineVisualisationTPMeasurments::OnSelectionChanged(berry::IWorkbenchPart:
       m_Controls.labelWarning->setVisible(false);
       m_Controls.ShowPointSet->setEnabled(true);
       m_Controls.StopPointSet->setEnabled(true);
-      m_Controls.ShowSplinesButton->setEnabled(true);
+      m_Controls.ToogleSplinesButton->setEnabled(true);
 
       return;
     }
@@ -609,7 +621,7 @@ void SplineVisualisationTPMeasurments::OnTrackingVolumeChanged(QString qstr)
 }
 
 void SplineVisualisationTPMeasurments::IGTMeasurementRLEMSensor3DSpline(mitk::BaseRenderer *renderer) {
-  SplineDataObjectVisualizationFilter::Pointer splineDataObjectVisFilter;
+  SplineDataObjectVisualizationFilter *splineDataObjectVisFilter;
   m_toolStorage = mitk::NavigationToolStorage::New(GetDataStorage());
   m_toolStorage->SetName("TrackingToolbox Default Storage");
   m_toolStorage->RegisterAsMicroservice();
@@ -624,7 +636,7 @@ void SplineVisualisationTPMeasurments::IGTMeasurementRLEMSensor3DSpline(mitk::Ba
   {
     if (!m_tracking)
       return;
-    for (unsigned int i = 0; i < m_ToolVisualizationFilter->GetNumberOfIndexedOutputs(); i++)
+    for (unsigned int i = 0; i < m_ToolVisualizationFilter->GetNumberOfIndexedOutputs(); i++) // ERROR _My_Data is 0xB8 
     {
       mitk::NavigationData::Pointer currentTool = m_ToolVisualizationFilter->GetOutput(i);
       if (currentTool->IsDataValid())
@@ -1005,13 +1017,13 @@ void SplineVisualisationTPMeasurments::MainSplineGenerationFunction(mitk::BaseRe
   // now create a new QmitkRenderWindow with this renderingManager as parameter
   // retrieve a possibly existing IRenderWindowPart
   // #4
-  mitk::Mapper *mitkmapper;
-  mitkmapper->New();
+  mitk::Mapper *mitkmapper = mitk::Mapper::Pointer();
+  //mitkmapper->New();
   //mitkmapper->SetDataNode(splineDataNode);
   // #5
   mitk::VtkMapper *mitkVtkMapper = mitk::VtkMapper::Pointer();
   mitkVtkMapper->New();
-  // mitkVtkMapper->SetDataNode(splineDataNode);
+  // caluclate object based geometric error 
   mitk::IRenderWindowPart *renderWindowPart = this->GetRenderWindowPart();
   // let the point set widget know about the render window part (crosshair updates)
   this->RenderWindowPartActivated(renderWindowPart);
@@ -1036,13 +1048,11 @@ void SplineVisualisationTPMeasurments::MainSplineGenerationFunction(mitk::BaseRe
   qmitkrenderWindow->GetRenderWindow()->SetSize(800, 800);
   // Reposition the camera to include all visible actors
   qmitkrenderWindow->GetRenderer()->GetVtkRenderer()->ResetCamera();
-  //renderWindowPart->GetQmitkRenderWindow("3d")->GetRenderer()->Render(
-  //  static_cast<mitk::VtkPropRenderer::RenderType>(2));
+  renderWindowPart->GetQmitkRenderWindow("3d")->GetRenderer()->Render(static_cast<mitk::VtkPropRenderer::RenderType>(2));
   RenderWindowPartActivated(renderWindowPart);
   // Connect datastorage and renderwindow
   qmitkrenderWindow->GetVtkRenderWindow()->Render();
   splineWidget->On();
-  // globalInteraction->SetRenderWindow(renderWindow);
   renderWindowInteractor->Initialize();
   renderWindowInteractor->Start();
   renderingManager->AddRenderWindow(qmitkrenderWindow->GetRenderWindow());
@@ -1050,8 +1060,70 @@ void SplineVisualisationTPMeasurments::MainSplineGenerationFunction(mitk::BaseRe
     this->GetRenderWindowPart()->GetQmitkRenderWindow("3d")->GetVtkRenderWindow());
   mitk::RenderingManager::GetInstance()->RequestUpdateAll(); 
   mitk::RenderingManager::GetInstance()->ForceImmediateUpdateAll();
+  ObjectBasedGeometricErrorMeasure(
+      
+      vtkSpPoints, splineDataNode, parametricspline, polyData);
 
  
+}
+
+void SplineVisualisationTPMeasurments::ObjectBasedGeometricErrorMeasure(vtkPoints *vtkSpPoints,
+                                                                  mitk::DataNode *splineDataNode,
+                                                                  vtkParametricSpline *parametricspline,
+                                                                  vtkPolyData *polyData)
+{
+  // Initialize the dataset / storage 
+  //vtkNew<vtkGenericDataSet> genericDataset; // = vtkGenericDataSet::New();
+  // genericDataset->SetDataSet(splineDataNode);
+  // genericDataset->SetFieldData(splineDataNode); // vtkFieldData
+   
+  //vtkGenericSubdivisionErrorMetric *genericSubdivError;
+  //genericSubdivError->New();
+  //genericSubdivError->SetDataSet(genericDataset);
+  // setting the geometric error metric threshold for the spline dataset
+  vtkGeometricErrorMetric *geometricError = vtkGeometricErrorMetric::New();
+  //geometricError->SetRelativeGeometricTolerance(0.01, genericDataset); // 0.001
+
+  // for the attribute error metric
+  vtkAttributesErrorMetric *attributesError = vtkAttributesErrorMetric::New();
+  attributesError->SetAttributeTolerance(0.01);
+  
+  vtkNew<vtkQuadricDecimation> decimate;
+  decimate->SetInputData(polyData);
+  decimate->AttributeErrorMetricOn();
+  decimate->SetTargetReduction(.9);
+  decimate->VolumePreservationOn();
+  decimate->Update();
+
+    vtkNew<vtkPolyData> decimated;
+    decimated->ShallowCopy(decimate->GetOutput());
+
+    for (int iter =0; iter+2 < vtkSpPoints->GetNumberOfPoints(); iter++)
+    {
+    mitk::Point3D leftp = vtkSpPoints->GetPoint(iter);
+    mitk::Point3D midp = vtkSpPoints->GetPoint(iter);
+    mitk::Point3D rightp = vtkSpPoints->GetPoint(iter);
+
+    //MITK_INFO << "Generic Subdivision Error Metric @ position " << iter << " : "
+    //          << genericSubdivError->GetError(leftp.Begin(), midp.Begin(), rightp.Begin(), 0.1)
+    //          << std::endl;
+    MITK_INFO << "Geometric Error Metric @ position " << 
+        iter << " : " << geometricError->GetError(leftp.Begin(), midp.Begin(), rightp.Begin(), 0.1)
+              << std::endl;
+    MITK_INFO << "Attributes Error Metric @ position " << iter
+              << " : " <<
+              attributesError->GetError(leftp.Begin(), midp.Begin(), rightp.Begin(), 0.1) << std::endl;
+    }
+
+    MITK_INFO << "After decimation" << std::endl << "------------" << std::endl;
+    MITK_INFO << "There are " << decimated->GetNumberOfPoints() << " points." << std::endl;
+    MITK_INFO << "There are " << decimated->GetNumberOfPolys() << " polygons." << std::endl;
+    MITK_INFO << "Reduction: "
+              << static_cast<double>((polyData->GetNumberOfPolys() - decimated->GetNumberOfPolys())) /
+                   static_cast<double>(polyData->GetNumberOfPolys())
+              << std::endl;
+
+
 }
 
 
