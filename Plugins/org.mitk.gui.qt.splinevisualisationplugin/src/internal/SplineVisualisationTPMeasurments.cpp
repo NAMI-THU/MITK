@@ -18,6 +18,7 @@ See LICENSE.txt or http://www.mitk.org for details.
 #include <berryISelectionService.h>
 #include <berryIWorkbenchWindow.h>
 #include <berryISelectionListener.h>
+#include <internal/berryTemporaryObjectManager.h>
 
 // Qmitk
 #include "SplineVisualisationTPMeasurments.h"
@@ -36,6 +37,7 @@ See LICENSE.txt or http://www.mitk.org for details.
 #include <QSettings>
 #include <QFileDialog> 
 #include <QWidget.h> 
+#include <qthread.h>
 
 // mitk image
 #include <mitkImage.h>
@@ -46,7 +48,7 @@ See LICENSE.txt or http://www.mitk.org for details.
 // 3d Spline Mapper
 // #include <internal/SplineLiveInteractionEditor.h>
 
-// inheriting class...
+// inheriting MITK classes...
 #include <mitkRenderingManager.h>
 #include <mitkPointSetVtkMapper3D.h>
 #include <vtkMitkRectangleProp.h>
@@ -109,7 +111,6 @@ See LICENSE.txt or http://www.mitk.org for details.
 #include <mitkGradientBackground.h>
 #include <mitkVtkLoggingAdapter.h>
 #include <mitkLog.h>
-#include <mitkCylinder.h>
 #include <mitkPlaneGeometryData.h>
 #include <mitkClippingProperty.h>
 #include <mitkVectorProperty.h>
@@ -117,7 +118,10 @@ See LICENSE.txt or http://www.mitk.org for details.
 #include <mitkNavigationToolStorageDeserializer.h>
 #include <mitkIOUtil.h>
 #include <mitkIGTException.h>
-#include "../../../org.mitk.gui.qt.igttracking/src/internal/QmitkMITKIGTTrackingToolboxViewWorker.h"
+#include <mitkNavigationDataToNavigationDataFilter.h>
+#include <mitkRenderWindow.h>
+#include <internal/QmitkMITKIGTTrackingToolboxViewWorker.h>
+#include <../../../org.mitk.gui.qt.igttracking/src/internal/QmitkMITKIGTTrackingToolboxView.h>
 
 //  VTK imports
 #include <vtkParametricSpline.h>
@@ -178,6 +182,7 @@ See LICENSE.txt or http://www.mitk.org for details.
 #include "vtkGeometricErrorMetric.h"
 #include "vtkAttributesErrorMetric.h"
 #include <vtkGenericDataSet.h>
+#include "QmitkStdMultiWidget.h"
 
 using std::string;
 using std::ifstream;
@@ -217,7 +222,6 @@ std::vector<double> SplineVisualisationTPMeasurments::QR_Tool2(82);
 
 long SplineVisualisationTPMeasurments::couter_coordinates = 0;
 SplineVisualisationTPMeasurments::TrackVis_header TrackVis_header;
-const char *SplineVisualisationTPMeasurments::FIBER_ID_ARRAY = "Fiber_IDs";
 
 void SplineVisualisationTPMeasurments::SetFocus()
 {
@@ -225,24 +229,38 @@ void SplineVisualisationTPMeasurments::SetFocus()
 }
 
 SplineVisualisationTPMeasurments::SplineVisualisationTPMeasurments()
-
-  : QmitkAbstractView(), 
+  : QmitkAbstractView(),
     m_Controls(),
-    m_DeviceTypeCollection(nullptr),
+    m_DeviceTypeCollection(nullptr), 
     m_ToolProjectionNode(nullptr),
-    m_NumFibers(0)
+    m_Trackingdevicedata(),
+    m_Worker(),
+    m_DataStorage()
 {
-
-  m_TrackVisHeader.hdr_size = 0;
-  m_FiberWeights = vtkSmartPointer<vtkFloatArray>::New();
-  m_FiberWeights->SetName("FIBER_WEIGHTS");
-  m_FiberPolyData = vtkSmartPointer<vtkPolyData>::New();
-  this->UpdateFiberGeometry();
-  this->GenerateFiberIds();
-  this->ColorFibersByOrientation();
+ 
 }
 
-SplineVisualisationTPMeasurments::~SplineVisualisationTPMeasurments() {}
+SplineVisualisationTPMeasurments::~SplineVisualisationTPMeasurments() {
+
+  m_TrackingLoggingTimer->stop();
+  m_TrackingRenderTimer->stop(); //Error
+  m_TimeoutTimer->stop();
+  delete m_TrackingRenderTimer;
+  delete m_TimeoutTimer;
+  delete m_DeviceTypeCollection;
+  // wait for thread to finish
+  m_WorkerThread->terminate();
+  m_WorkerThread->wait();
+  // clean up worker thread
+  if (m_WorkerThread)
+  {
+    delete m_WorkerThread;
+  }
+  if (m_Worker)
+  {
+    delete m_Worker;
+  }
+}
 
 /*
 *
@@ -257,7 +275,6 @@ void SplineVisualisationTPMeasurments::StoreUISettings()
   // persistence service does not directly work in plugins for now
   // -> using QSettings
   QSettings settings;
-
   settings.beginGroup(QString::fromStdString(SplineVisualisationTPMeasurments::VIEW_ID));
   MITK_DEBUG << "Store UI settings";
   // set the values of some widgets and attrbutes to the QSettings
@@ -286,24 +303,73 @@ void SplineVisualisationTPMeasurments::LoadUISettings()
 
   void SplineVisualisationTPMeasurments::CreateQtPartControl(QWidget *parent)
 {
-  
   m_Controls.setupUi(parent);
+  // initialize timer
+  m_WorkerThread = new QThread();
+  m_TrackingLoggingTimer = new QTimer();
+  m_TimeoutTimer = new QTimer();
+  numUpdates = 0;
+  this->m_PointSetTimer = new QTimer(this);
+  this->m_TrackingRenderTimer = new QTimer(this);
+  // Update Timer @ timeout event
+  m_SplineVis = false;
+  QTimerEvent *timeEvent = new QTimerEvent(20);
+  int fps = 60;                                       // or 30
+  this->m_TrackingRenderTimer->setInterval(10 / fps); // 10/60
 
+  //this->connect(m_TrackingRenderTimer, SIGNAL(timeout()), this, SLOT(&TimerSlot()));
+  // this->m_TrackingRenderTimer->start(1000); 
+
+  QWidget *viewParent = new QWidget();
+    // Create toplevel widget with vertical layout
+  QVBoxLayout *vlayout = new QVBoxLayout(viewParent);
+  vlayout->setMargin(0);
+  vlayout->setSpacing(2);
+  // Create viewParent widget with horizontal layout
+  vlayout->addWidget(viewParent);
+  QHBoxLayout *hlayout = new QHBoxLayout(viewParent);
+  hlayout->setMargin(0);
+
+  // retrieve a possibly existing IRenderWindowPart
+  if (mitk::IRenderWindowPart *renderWindowPart = GetRenderWindowPart())
+  {
+    // let the point set widget know about the render window part (crosshair updates)
+    RenderWindowPartActivated(renderWindowPart);
+  }
+  QmitkStdMultiWidget *multiWidget = new QmitkStdMultiWidget(viewParent);
+  vlayout->addWidget(multiWidget, 1, 0);
+  hlayout->addWidget(multiWidget);
+  mitk::VtkPropRenderer *vtkproprenderer = mitk::VtkPropRenderer::Pointer();
+
+  QmitkRenderWindow renderWindow = QmitkRenderWindow(parent, "3D renderwindow", vtkproprenderer);
+  m_DataStorage = mitk::StandaloneDataStorage::New();
+  // Tell the renderwindow which (part of) the datastorage to render
+  renderWindow.GetRenderer()->SetDataStorage(m_DataStorage);
+  // Use it as a 3D view
+  renderWindow.GetRenderer()->SetMapperID(mitk::BaseRenderer::Standard3D);
+  // Reposition the camera to include all visible actors
+  renderWindow.GetRenderer()->GetVtkRenderer()->ResetCamera();
+
+  // Tell the multiWidget which DataStorage to render
+  mitk::BaseRenderer *renderer = renderWindow.GetRenderer();
+  multiWidget->SetDataStorage(m_DataStorage);
+  // Initialize views as axial, sagittal, coronar (from top-left to bottom)
+  m_TimeGeometry = m_DataStorage->ComputeBoundingGeometry3D(m_DataStorage->GetAll());
+
+  mitk::RenderingManager *renderingManager = mitk::RenderingManager::GetInstance();
+  renderingManager->InitializeViews(m_TimeGeometry);
+  // Enable standard handler for levelwindow-slider
+  multiWidget->GetWidgetPlane3();
   // try to deserialize the tool storage from the given tool storage file name
   if (!m_ToolStorageFilename.isEmpty())
   {
     // try-catch block for exceptions
     try
     {
-      this->GetGeometry();
-      mitk::NavigationToolStorageDeserializer::Pointer m_NTSDeserializer =
-          mitk::NavigationToolStorageDeserializer::New(this->GetDataStorage());
+      mitk::NavigationToolStorageDeserializer::Pointer m_NTSDeserializer = mitk::NavigationToolStorageDeserializer::New(this->GetDataStorage());
       m_toolStorage->UnRegisterMicroservice();
       m_toolStorage = m_NTSDeserializer->Deserialize(m_ToolStorageFilename.toStdString());
       m_toolStorage->RegisterAsMicroservice();
-      // update label
-      //qmitkMITKIGTTrackingToolboxView->UpdateToolStorageLabel(m_ToolStorageFilename);
-
     }
     catch (const mitk::IGTException& e)
     {
@@ -339,12 +405,10 @@ void SplineVisualisationTPMeasurments::LoadUISettings()
 
   us::ModuleContext *context = us::GetModuleContext();
 
-  connect(m_Controls.m_SpConnectDisconnectButton,
-          &QPushButton::clicked, //  SIGNAL(clicked()),
+  connect(m_Controls.m_SpFreezeUnfreezeTrackingButton,
+          SIGNAL(clicked()),
           this,
-          [this]() { SLOT(QmitkMITKIGTTrackingToolboxView->OnConnectDisconnect());
-      }
-       );
+          SLOT(SpOnFreezeUnfreezeTracking(parent, dataStorage)));
 
   /* Search for current index in TrackingPointerSelectionBox*/
   int index = m_Controls.m_TrackingPointerSelectionBox->currentIndex();
@@ -368,6 +432,7 @@ void SplineVisualisationTPMeasurments::LoadUISettings()
             this,
             SLOT(&SplineVisualisationTPMeasurments::StartReadPointSet));
   }
+
   m_Controls.selectedPointSetWidget->SetDataStorage(this->GetDataStorage());
   m_Controls.selectedPointSetWidget->SetNodePredicate(mitk::NodePredicateAnd::New(
     mitk::TNodePredicateDataType<mitk::PointSet>::New(),
@@ -388,23 +453,25 @@ void SplineVisualisationTPMeasurments::LoadUISettings()
           [this]() { 
           if (m_Controls.ToogleSplinesButton->text() == "Deactivate Spline")
             {
+            m_Controls.m_TrackingControlLabel->setText("Status: connected");
+
             m_Controls.ToogleSplinesButton->setText("Activate Spline");
               SLOT(&SplineVisualisationTPMeasurments::RenderWindowPartDeactivated("THREE_D"));
           }
             else
             {
+              m_Controls.m_TrackingControlLabel->setText("Status: disconnected");
+
               m_Controls.ToogleSplinesButton->setText("Deactivate Spline");
               SLOT(&SplineVisualisationTPMeasurments::RenderWindowPartActivated("THREE_D"));
-              SplineVisualisationTPMeasurments::ResampleSpline(1.0, 0.0, 1.0, 0.0);
             }
           });
   // Example Spline Generator
   connect(m_Controls.ExampleSplinesGen,
           &QPushButton::clicked,
           this,
-          [this]()
+          [this, renderer]()
           {
-            mitk::BaseRenderer::Pointer renderer = mitk::BaseRenderer::Pointer();
             int threeDindex = m_Controls.VisMethodcomboBox->currentIndex();
             //MITK_INFO << "!!!!Test Example treeDindex: " << threeDindex << std::endl;
             if (threeDindex == 0)
@@ -417,20 +484,47 @@ void SplineVisualisationTPMeasurments::LoadUISettings()
             }
             
           });
+
   connect(m_Controls.m_SpStartStopTrackingButton,
           &QPushButton::clicked,
           this,
-          [this]()
+          [this, renderer]()
           {
-            mitk::BaseRenderer::Pointer renderer = mitk::BaseRenderer::Pointer();
-            IGTMeasurementRLEMSensor3DSpline(renderer);
+            IGTMeasurementRLEMSensor3DSpline(renderer, m_Controls.m_SplineTrackingDeviceSelectionWidget);
+            this->connect(m_TrackingRenderTimer, SIGNAL(timeout()), this, SLOT(TimerSlot()));
+            this->m_TrackingRenderTimer->start(1000); 
           });
-  connect(m_Controls.m_SpStartTrackingSimpleMode, &QPushButton::clicked,
-      this,
-      [this]()
+
+
+  connect(m_Controls.m_SpStartTrackingSimpleMode,
+        &QPushButton::clicked,
+        this,
+          [this, renderer]()
           {
-    mitk::BaseRenderer::Pointer renderer = mitk::BaseRenderer::Pointer();
-    IGTMeasurementRLEMSensor3DSpline(renderer);
+            IGTMeasurementRLEMSensor3DSpline(renderer, m_Controls.m_SplineTrackingDeviceSelectionWidget);
+            this->connect(m_TrackingRenderTimer, SIGNAL(timeout()), this, SLOT(TimerSlot()));
+            this->m_TrackingRenderTimer->start(1000); 
+          });
+
+  connect(m_Controls.ToogleSplinesButtonIGTRTT,
+          &QPushButton::clicked,
+          this,
+          [this, renderer]()
+          {
+            if (m_Controls.ToogleSplinesButtonIGTRTT->text() == "Deactivate Splines")
+            {
+              m_Controls.m_TrackingControlLabel->setText("Status: disconnected");
+              m_Controls.ToogleSplinesButtonIGTRTT->setText("Activate Splines");
+              DeactivateActivateSpline(true);
+              SLOT(&SplineVisualisationTPMeasurments::RenderWindowPartDeactivated("THREE_D"));
+            }
+            else
+            {
+              m_Controls.m_TrackingControlLabel->setText("Status: connected");
+              m_Controls.ToogleSplinesButtonIGTRTT->setText("Deactivate Splines");
+              DeactivateActivateSpline(false);
+              SLOT(&SplineVisualisationTPMeasurments::RenderWindowPartActivated("THREE_D"));
+            }
           });
 
   mitk::VtkLoggingAdapter::Initialize();
@@ -440,7 +534,6 @@ void SplineVisualisationTPMeasurments::LoadUISettings()
   m_Controls.textEdit->setEnabled(true);
   m_Controls.textEdit->setHtml((QString) "Working Logging Connection");
   m_Controls.textEdit->setHtml((QString) mitk::VtkLoggingAdapter::GetInstance()->GetUseStdErrorForAllMessages());
-  m_Controls.textEdit->setHtml((QString) "Working Logging Connection");
   QTextCursor cursor = m_Controls.textEdit->textCursor();
   cursor.setPosition(QTextCursor::MoveOperation::StartOfLine, QTextCursor::MoveAnchor);
   cursor.setPosition(QTextCursor::MoveOperation::EndOfLine, QTextCursor::KeepAnchor);
@@ -457,6 +550,27 @@ void SplineVisualisationTPMeasurments::LoadUISettings()
   if (nullptr != renderWindowPart)
     this->RenderWindowPartActivated(renderWindowPart);
 
+}
+
+void SplineVisualisationTPMeasurments::SpOnFreezeUnfreezeTracking(QWidget *parent,
+                                                                  mitk::StandaloneDataStorage *m_DataStorage)
+{
+  m_Worker = new QmitkMITKIGTTrackingToolboxViewWorker;
+
+    if (m_Controls.m_SpFreezeUnfreezeTrackingButton->text() == "Freeze Tracking")
+    {
+      
+      m_Worker->GetTrackingDeviceSource()->Freeze();
+      UpdateTimer(true, parent, renderer, m_DataStorage, m_toolStorage);
+      m_Controls.m_SpFreezeUnfreezeTrackingButton->setText("Unfreeze Tracking");
+      m_Controls.m_SpTrackingFrozenLabel->setVisible(true);
+    }
+    else if (m_Controls.m_SpFreezeUnfreezeTrackingButton->text() == "Unfreeze Tracking")
+    {
+      m_Worker->GetTrackingDeviceSource()->UnFreeze();
+      m_Controls.m_SpFreezeUnfreezeTrackingButton->setText("Freeze Tracking");
+      m_Controls.m_SpTrackingFrozenLabel->setVisible(false);
+    }
 }
 
 void SplineVisualisationTPMeasurments::OnSelectionChanged(berry::IWorkbenchPart::Pointer source,
@@ -488,19 +602,21 @@ void SplineVisualisationTPMeasurments::StartReadingPoints()
   datanode->SetBoolProperty("show contour", true);
   datanode->SetFloatProperty("pointsize", 5);
 
-  this->timer = new QTimer();
   // update position (sequential player)
-  connect(this->timer, &QTimer::timeout, this, &SplineVisualisationTPMeasurments::StartReadPointSet);
-  connect(this->timer, SIGNAL(timeout()), SLOT(&SplineVisualisationTPMeasurments::StartReadPointSet), Qt::QueuedConnection);
-  this->timer->start(1000);
+  connect(this->m_PointSetTimer,
+          SIGNAL(timeout()),
+          SLOT(&SplineVisualisationTPMeasurments::StartReadPointSet),
+          Qt::QueuedConnection);
+  this->m_PointSetTimer->start(1000);
 }
 
 void SplineVisualisationTPMeasurments::StopReadPointSet()
 {
-  this->timer->stop();
-  disconnect(this->timer, SIGNAL(timeout()), this, SLOT(&SplineVisualisationTPMeasurments::StartReadPointSet));
-  timer = NULL;
-  this->timer;
+  this->m_PointSetTimer->stop();
+  disconnect(
+    this->m_PointSetTimer, SIGNAL(timeout()), this, SLOT(&SplineVisualisationTPMeasurments::StartReadPointSet));
+  m_PointSetTimer = NULL;
+  this->m_PointSetTimer;
   MITK_INFO << "QMITK Timer was stopped" << std::endl;
 
 }
@@ -533,7 +649,7 @@ vector<mitk::Vector3D> SplineVisualisationTPMeasurments::InputMitkVector3DConver
 vector<SplineVisualisationTPMeasurments::point> SplineVisualisationTPMeasurments::GetCSVImportData()
 {
   unsigned int i = 0;
-  vector<point> csvImportall = {};
+  vector<SplineVisualisationTPMeasurments::point> csvImportall = {};
   if (X_Tool0.size() != 0 || X_Tool1.size() != 0 || X_Tool2.size() != 0)
   {
     for (auto itx = std::begin(X_Tool0); (itx != std::end(X_Tool0)); itx++)
@@ -545,12 +661,11 @@ vector<SplineVisualisationTPMeasurments::point> SplineVisualisationTPMeasurments
           double r_itx = *itx - *((itx + 3 == std::end(X_Tool0)) ? std::begin(X_Tool0) : itx + 3);
           double r_ity = *ity - *((ity + 3 == std::end(Y_Tool0)) ? std::begin(Y_Tool0) : ity + 3);
           double r_itz = *itz - *((itz + 3 == std::end(Z_Tool0)) ? std::begin(Z_Tool0) : itz + 3);
-
-            csvImportall.push_back(point());
-            csvImportall[i].x = *itx;
-            csvImportall[i].y = *ity;
-            csvImportall[i].z = *itz;
-            i++;
+          csvImportall[i].x = r_itx;
+          csvImportall[i].y = r_ity;
+          csvImportall[i].z = r_itz;
+          csvImportall.push_back(point());
+          i++;
         }
       }
     }
@@ -570,26 +685,22 @@ vector<SplineVisualisationTPMeasurments::point> SplineVisualisationTPMeasurments
 
 SplineVisualisationTPMeasurments::LocalStorage3D::LocalStorage3D()
 {
-  m_FiberActor = vtkSmartPointer<vtkActor>::New();
-  m_FiberMapper = vtkSmartPointer<vtkOpenGLPolyDataMapper>::New();
-  m_FiberAssembly = vtkSmartPointer<vtkPropAssembly>::New();
+  m_SplineActor = vtkSmartPointer<vtkActor>::New();
+  m_SplineMapper = vtkSmartPointer<vtkOpenGLPolyDataMapper>::New();
+  m_SplineAssembly = vtkSmartPointer<vtkPropAssembly>::New();
 }
 
-SplineVisualisationTPMeasurments::FiberBundle::FiberBundle(vtkPolyData *fiberPolyData) 
+SplineVisualisationTPMeasurments::SplineBundle::SplineBundle(vtkPolyData *splinePolyData)
 {
   m_TrackVisHeader.hdr_size = 0;
-  m_FiberWeights = vtkSmartPointer<vtkFloatArray>::New();
-  m_FiberWeights->SetName("FIBER_WEIGHTS");
+  m_SplineWeights = vtkSmartPointer<vtkFloatArray>::New();
+  m_SplineWeights->SetName("SPLINE_WEIGHTS");
 
-  m_FiberPolyData = vtkSmartPointer<vtkPolyData>::New();
-  if (fiberPolyData != nullptr)
-    m_FiberPolyData = fiberPolyData;
-  else
-  {
-    this->m_FiberPolyData->SetPoints(vtkSmartPointer<vtkPoints>::New());
-    this->m_FiberPolyData->SetLines(vtkSmartPointer<vtkCellArray>::New());
-  }
+  m_SplinePolyData = vtkSmartPointer<vtkPolyData>::New();
+  this->m_SplinePolyData->SetPoints(vtkSmartPointer<vtkPoints>::New());
+  this->m_SplinePolyData->SetLines(vtkSmartPointer<vtkCellArray>::New());
 }
+
 
 void SplineVisualisationTPMeasurments::OnTrackingVolumeChanged(QString qstr)
 {
@@ -620,57 +731,108 @@ void SplineVisualisationTPMeasurments::OnTrackingVolumeChanged(QString qstr)
   GlobalReinit();
 }
 
-void SplineVisualisationTPMeasurments::IGTMeasurementRLEMSensor3DSpline(mitk::BaseRenderer *renderer) {
-  SplineDataObjectVisualizationFilter *splineDataObjectVisFilter;
-  m_toolStorage = mitk::NavigationToolStorage::New(GetDataStorage());
-  m_toolStorage->SetName("TrackingToolbox Default Storage");
-  m_toolStorage->RegisterAsMicroservice();
-  mitk::StandaloneDataStorage::Pointer dataStorage = mitk::StandaloneDataStorage::New();
-
-  if (!m_connected)
+void SplineVisualisationTPMeasurments::IGTMeasurementRLEMSensor3DSpline(mitk::BaseRenderer *renderer, QWidget *parent)
+{
+  if (m_Controls.m_SpStartStopTrackingButton->text() == "Start Tracking")
   {
-    MITK_WARN << "Can't start tracking if no device is connected. Aborting";
-    return;
-  }
-  if (m_tracking)
-  {
-    if (!m_tracking)
-      return;
-    for (unsigned int i = 0; i < m_ToolVisualizationFilter->GetNumberOfIndexedOutputs(); i++) // ERROR _My_Data is 0xB8 
-    {
-      mitk::NavigationData::Pointer currentTool = m_ToolVisualizationFilter->GetOutput(i);
-      if (currentTool->IsDataValid())
-      {
-        this->m_toolStorage->GetTool(i)->GetDataNode()->SetColor(mitk::IGTColor_VALID,
-          renderer,
-          "&em");
-        splineDataObjectVisFilter = new SplineDataObjectVisualizationFilter(m_toolStorage, renderer, dataStorage);
-      }
-    }
-
-    // refresh view and status widget
-    mitk::RenderingManager::GetInstance()->RequestUpdateAll();
-    // stop tracking
-    m_TrackingRenderTimer->stop();
-    m_TrackingLoggingTimer->stop();
-
-    //m_Worker->SetWorkerMethod(m_IGTViewWorker->eStopTracking);
-    m_WorkerThread->start();
-    m_Controls.IGTMeasurementRT->setEnabled(false);
+    m_Controls.m_SpStartStopTrackingButton->setText("Stop Tracking");
   }
   else
   {
-    // show tracking volume start tracking
-    this->OnTrackingVolumeChanged(m_Controls.m_SpVolumeSelectionBox->currentText());
-    // Reset the view to a defined start. Do it here and not in OnStartTrackingFinished, to give other tracking devices
-    // the chance to reset the view to a different direction.
-    this->GlobalReinit();
-    //m_Worker->SetWorkerMethod(m_IGTViewWorker->eStartTracking);
-    m_WorkerThread->start();
-    this->m_Controls.IGTMeasurementRT->setEnabled(false);
+    m_Controls.m_SpStartStopTrackingButton->setText("Start Tracking");
   }
 
+  // get TrackingToolboxAutoSave.IGTToolStorage
+  SplineDataObjectVisualizationFilter *splineDataObjectVisFilter;
+  QmitkMITKIGTTrackingToolboxView::Pointer qmitkMITKIGTtrackingtoolboxView = QmitkMITKIGTTrackingToolboxView::Pointer();
+  QmitkMITKIGTTrackingToolboxViewWorker qmitkMITKIGTtrackingtoolboxViewWorker =
+    QmitkMITKIGTTrackingToolboxViewWorker();
+
+  QmitkStdMultiWidget *multiWidget = new QmitkStdMultiWidget(parent);
+  // Tell the multiWidget which DataStorage to render
+  multiWidget->SetDataStorage(m_DataStorage);
+  // Initialize views as axial, sagittal, coronar (from top-left to bottom)
+  mitk::TimeGeometry::ConstPointer geo = m_DataStorage->ComputeBoundingGeometry3D(m_DataStorage->GetAll());
+  mitk::RenderingManager::GetInstance()->InitializeViews(geo);
+  multiWidget->setEnabled(true);
+
+  m_toolStorage = mitk::NavigationToolStorage::New(GetDataStorage());
+  m_toolStorage->SetName("TrackingToolbox Default Storage");
+  m_toolStorage->RegisterAsMicroservice();
+  m_DataStorage = mitk::StandaloneDataStorage::New();
+  m_Trackingdevicedata = new mitk::TrackingDeviceData();
+  // initialize worker thread
+  m_ToolVisualizationFilter = mitk::NavigationDataObjectVisualizationFilter::New();  
+  m_ToolVisualizationFilter->Update();
+
+  MITK_INFO << "Number of outputs ToolVisualizationFilter: " << m_ToolVisualizationFilter->GetNumberOfIndexedOutputs() << std::endl;
+   MITK_INFO << "Number of inputs ToolVisualizationFilter: " << m_ToolVisualizationFilter->GetNumberOfIndexedInputs() << std::endl;
+
+    MITK_INFO
+      << "Number of Navigation Data Source Outputs : "
+      << m_Controls.m_SplineTrackingDeviceSelectionWidget->GetSelectedNavigationDataSource()->GetNumberOfOutputs()
+      << std::endl;
+    MITK_INFO << "selected (internal) tool name : "
+              << m_Controls.m_SplineTrackingDeviceSelectionWidget->GetSelectedNavigationDataSource()
+                   ->GetOutputNames()
+                   .begin()
+                   ->c_str()
+              << std::endl;
+    if (m_Controls.m_SplineTrackingDeviceSelectionWidget->GetSelectedNavigationDataSource()->GetNumberOfOutputs() >= 1)
+    MITK_INFO
+      << " #0 tool name : "
+      << m_Controls.m_SplineTrackingDeviceSelectionWidget->GetSelectedNavigationDataSource()->GetOutput(0)->GetName()
+      << std::endl;
+    if (m_Controls.m_SplineTrackingDeviceSelectionWidget->GetSelectedNavigationDataSource()->GetNumberOfOutputs() >= 2)
+        MITK_INFO
+          << " #1 tool name : "
+          << m_Controls.m_SplineTrackingDeviceSelectionWidget->GetSelectedNavigationDataSource()->GetOutput(1)->GetName()
+          << std::endl;
+    if (m_Controls.m_SplineTrackingDeviceSelectionWidget->GetSelectedNavigationDataSource()->GetNumberOfOutputs() >= 3)
+      MITK_INFO
+        << " #2 tool name : "
+        << m_Controls.m_SplineTrackingDeviceSelectionWidget->GetSelectedNavigationDataSource()->GetOutput(2)->GetName()
+        << std::endl;
+    if (m_Controls.m_SplineTrackingDeviceSelectionWidget->GetSelectedNavigationDataSource()->GetNumberOfOutputs() >= 4)
+    {
+      MITK_INFO
+        << " #3 tool name : "
+        << m_Controls.m_SplineTrackingDeviceSelectionWidget->GetSelectedNavigationDataSource()->GetOutput(3)->GetName()
+        << std::endl;
+    }
+    if (m_Controls.m_SplineTrackingDeviceSelectionWidget->GetSelectedNavigationDataSource()->GetNumberOfOutputs() >= 5)
+    {
+      MITK_INFO
+        << " #4 tool name : "
+        << m_Controls.m_SplineTrackingDeviceSelectionWidget->GetSelectedNavigationDataSource()->GetOutput(4)->GetName()
+        << std::endl;
+    }
+    MITK_INFO << " tool outputs : "
+              << m_Controls.m_SplineTrackingDeviceSelectionWidget->GetSelectedNavigationDataSource()
+                   ->GetOutputs()
+                   .begin()
+                   ->GetPointer()
+              << std::endl;
+
+  UpdateTimer(false, parent, renderer, m_DataStorage, m_toolStorage);
+
+  // refresh view and status widget
+  this->GlobalReinit();
+
+  mitk::RenderingManager::GetInstance()->RequestUpdateAll();
+   
+
 }
+void SplineVisualisationTPMeasurments::StopTrackingMechanism() {
+  // stop tracking
+  m_TrackingRenderTimer->stop();
+  m_TrackingLoggingTimer->stop();
+
+  // m_Worker->SetWorkerMethod(m_Controls.m_IGTViewWorker->eStopTracking);
+  m_WorkerThread->start();
+  m_Controls.IGTMeasurementRT->setEnabled(false);
+}
+
 
 void SplineVisualisationTPMeasurments::GlobalReinit()
 {
@@ -686,46 +848,53 @@ void SplineVisualisationTPMeasurments::GlobalReinit()
   mitk::RenderingManager::GetInstance()->InitializeViews(bounds);
 }
 
-
-void SplineVisualisationTPMeasurments::TimerEvent(QTimerEvent *event)
+void SplineVisualisationTPMeasurments::TimerSlot()
 {
-  qDebug() << "Update...";
+  m_SplineReferencePointsDataNode = mitk::DataNode::New();
+  SplineDataObjectVisualizationFilter *m_splineDataObjectVisualisationfilter =
+    new SplineDataObjectVisualizationFilter(this->m_toolStorage, renderer, m_DataStorage);
+  m_Toolcount =
+    m_Controls.m_SplineTrackingDeviceSelectionWidget->GetSelectedNavigationDataSource()->GetNumberOfOutputs();
+  m_NaviDataSourceSelection = m_Controls.m_SplineTrackingDeviceSelectionWidget;
+
+  // update position (sequential player)
+  SplineDataObjectVisualizationFilter::SplineReturnValues splineReturnValues =
+    m_splineDataObjectVisualisationfilter->InputTrackingData(
+      m_NaviDataSourceSelection, m_DataStorage, renderer, m_Toolcount);
+
+  this->GetDataStorage()->Add(splineReturnValues.splineDataNode);
+  m_SplineReferencePointsDataNode->SetData(splineReturnValues.m_SplineReferencePointSet);
+  m_SplineReferencePointsDataNode->SetName("Spline Reference PointSet");
+  this->GetDataStorage()->Add(m_SplineReferencePointsDataNode);
+  qDebug() << "Update ... " << numUpdates << "";
+  numUpdates++;
 }
 
-void SplineVisualisationTPMeasurments::UpdateTimer(bool stop, QWidget *parent,
+void SplineVisualisationTPMeasurments::UpdateTimer(bool stop,
+                                                   QWidget *parent,
                                                    mitk::BaseRenderer *renderer,
-                                                   mitk::StandaloneDataStorage *dataStorage)
+                                                   mitk::StandaloneDataStorage *m_DataStorage,
+                                                   mitk::NavigationToolStorage::Pointer m_toolstorage)
 {
-  MITK_INFO << "Start Update QTimer..." << std::endl;
-  this->m_TrackingRenderTimer = new QTimer();
-  QTimerEvent *timeEvent = new QTimerEvent(20);
-  int fps = 60; // or 30
-  // update position (sequential player)
-  this->connect(this->m_TrackingRenderTimer,
-                &QTimer::timeout,
-                this,
-                [this, &parent, renderer, dataStorage]()
-                { 
-                SplineDataObjectVisualizationFilter *m_splineDataObjectVisualisationfilter =
-                    new SplineDataObjectVisualizationFilter(this->m_toolStorage, renderer, dataStorage);
-                  m_splineDataObjectVisualisationfilter->InputTrackingData(parent, dataStorage, renderer);
-                });
-  this->m_TrackingRenderTimer->start(1000);
-  this->m_TrackingRenderTimer->setInterval(1000 / fps); // ms
-  this->connect(
-    this->m_TrackingRenderTimer, SIGNAL(timeout()), this, SLOT(&splineTPMeasurements->updateStandart3dView()));
-  this->TimerEvent(timeEvent);
+  m_Controls.m_SpTrackingFrozenLabel->setVisible(false);
+  m_Controls.m_TrackingControlLabel->setText("Status: connected");
+  qDebug() << "Start Update QTimer...";
+
+
+ 
+
   if (stop)
   {
     this->m_TrackingRenderTimer->stop();
-    this->disconnect(
-      this->m_TrackingRenderTimer, SIGNAL(timeout()), this, SLOT(&splineTPMeasurements->InputTrackingData));
+    this->disconnect(m_TrackingRenderTimer, SIGNAL(timeout()),
+                     this,
+                     SLOT(&TimerSlot()));
     m_TrackingRenderTimer = NULL;
     this->m_TrackingRenderTimer;
     MITK_INFO << "QMITK Timer was stopped" << std::endl;
   }
-}
 
+}
 
 
 
@@ -877,7 +1046,7 @@ void SplineVisualisationTPMeasurments::MainSplineGenerationFunction(mitk::BaseRe
   vtkNew<vtkRenderWindowInteractor> renderWindowInteractor;
   // parametric spline class
   vtkNew<vtkParametricSpline> parametricspline;
-  // parametricspline->SetNumberOfPoints(8);
+  //parametricspline->SetNumberOfPoints(8);
   parametricspline->SetPoints(vtkSpPoints);
   // the spline representation widget and the parametric function
   vtkNew<vtkSplineWidget2> splineWidget;
@@ -956,19 +1125,6 @@ void SplineVisualisationTPMeasurments::MainSplineGenerationFunction(mitk::BaseRe
   pointMapper->SetInputData(polyData);
   pointMapper->SetSourceConnection(sphereAnchorPoint->GetOutputPort());
   pointMapper->SetInputConnection(functionSource->GetOutputPort());
-  // insert into 3D View Qmitk RenderWindow
-  // make DataNode and PointSet as Data insertion
-  mitk::DataNode::Pointer splineDataNode = mitk::DataNode::New();
-  splineDataNode->SetName("Spline Example");
-  splineDataNode->SetData(splinePointSet);
-  splineDataNode->SetProperty("name", mitk::StringProperty::New(pointset_text.toStdString()));
-  splineDataNode->SetProperty("opacity", mitk::FloatProperty::New(1));
-  splineDataNode->SetBoolProperty("show contour", mitk::BoolProperty::New(true));
-  splineDataNode->SetProperty("contoursize", mitk::FloatProperty::New(0.9));
-  splineDataNode->SetProperty("pointsize", mitk::FloatProperty::New(1.15));
-  splineDataNode->SetColor(1.0, 1.0, 0.0);
-  splineDataNode->SetVisibility(true);
-  this->GetDataStorage()->Add(splineDataNode);
   // vtkActor
   vtkNew<vtkActor> pointActor;
   pointActor->SetMapper(pointMapper);
@@ -993,17 +1149,15 @@ void SplineVisualisationTPMeasurments::MainSplineGenerationFunction(mitk::BaseRe
     vtkrenderer->SetBackground(colors->GetColor3d("Black").GetData());
   }
   // DataNode add to the Datastorage
-  mitk::StandaloneDataStorage::Pointer dataStorage = mitk::StandaloneDataStorage::New(); 
-  dataStorage->GetAll();
-  dataStorage->Add(splineDataNode);
-  // proprenderer->SetDataStorage(dataStorage);
+  m_DataStorage = mitk::StandaloneDataStorage::New(); 
+  m_DataStorage->GetAll();
   // A renderer and render window
   QmitkRenderWindow *qmitkrenderWindow =
     new QmitkRenderWindow(this->GetRenderWindowPart()->GetQmitkRenderWindow("3d"), "3d", proprenderer);
   // create a new instance of mitk::RenderingManager
   mitk::RenderingManager::Pointer renderingManager = mitk::RenderingManager::New();
   // add both to the RenderingManager
-  renderingManager->SetDataStorage(dataStorage);
+  renderingManager->SetDataStorage(m_DataStorage);
   // create new instances of DataStorage and GlobalInteraction
   mitk::DataStorageEditorInput globalInteraction = mitk::DataStorageEditorInput();
   // A interactor pipeline
@@ -1037,12 +1191,11 @@ void SplineVisualisationTPMeasurments::MainSplineGenerationFunction(mitk::BaseRe
   // Render the scene
   vtkrenderWindow->Render();
   renderWindowInteractor->SetRenderWindow(vtkrenderWindow);
-  m_Controls.selectedPointSetWidget->SetCurrentSelectedNode(splineDataNode);
   // Create toplevel widget with vertical layout
   // Create a new planar figure composite
   mitk::Geometry3D::Pointer splineGeometry = mitk::Geometry3D::New();
   // set up the data storage for the renderer
-  qmitkrenderWindow->GetRenderer()->SetDataStorage(dataStorage);
+  qmitkrenderWindow->GetRenderer()->SetDataStorage(m_DataStorage);
   // Use it as a 3D view
   qmitkrenderWindow->GetRenderer()->SetMapperID(mitk::BaseRenderer::Standard3D);
   qmitkrenderWindow->GetRenderWindow()->SetSize(800, 800);
@@ -1060,15 +1213,11 @@ void SplineVisualisationTPMeasurments::MainSplineGenerationFunction(mitk::BaseRe
     this->GetRenderWindowPart()->GetQmitkRenderWindow("3d")->GetVtkRenderWindow());
   mitk::RenderingManager::GetInstance()->RequestUpdateAll(); 
   mitk::RenderingManager::GetInstance()->ForceImmediateUpdateAll();
-  ObjectBasedGeometricErrorMeasure(
-      
-      vtkSpPoints, splineDataNode, parametricspline, polyData);
+  ObjectBasedGeometricErrorMeasure(vtkSpPoints, parametricspline, polyData);
 
- 
 }
 
 void SplineVisualisationTPMeasurments::ObjectBasedGeometricErrorMeasure(vtkPoints *vtkSpPoints,
-                                                                  mitk::DataNode *splineDataNode,
                                                                   vtkParametricSpline *parametricspline,
                                                                   vtkPolyData *polyData)
 {
@@ -1127,476 +1276,6 @@ void SplineVisualisationTPMeasurments::ObjectBasedGeometricErrorMeasure(vtkPoint
 }
 
 
-void SplineVisualisationTPMeasurments::ResampleSpline(float pointDistance,
-                                                      double tension,
-                                                      double continuity,
-                                                      double bias)
-{
-  if (pointDistance <= 0)
-    return;
-
-  vtkSmartPointer<vtkPoints> vtkSmoothPoints =
-    vtkSmartPointer<vtkPoints>::New(); // in smoothpoints the interpolated points representing a fiber are stored.
-
-  // in vtkcells all polylines are stored, actually all id's of them are stored
-  vtkSmartPointer<vtkCellArray> vtkSmoothCells =
-    vtkSmartPointer<vtkCellArray>::New(); // cellcontainer for smoothed lines
-
-  MITK_INFO << "Smoothing fibers";
-  vtkSmartPointer<vtkFloatArray> newFiberWeights = vtkSmartPointer<vtkFloatArray>::New();
-  newFiberWeights->SetName("FIBER_WEIGHTS");
-  newFiberWeights->SetNumberOfValues(m_NumFibers);
-
-  std::vector<vtkSmartPointer<vtkPolyLine>> resampled_streamlines;
-  resampled_streamlines.resize(m_NumFibers);
-
-  boost::timer::progress_display disp(m_NumFibers);
-#pragma omp parallel for
-  for (int i = 0; i < static_cast<int>(m_NumFibers); i++)
-  {
-    vtkSmartPointer<vtkPoints> newPoints = vtkSmartPointer<vtkPoints>::New();
-    float length = 0;
-#pragma omp critical
-    {
-      length = m_FiberLengths.at(static_cast<unsigned int>(i));
-      ++disp;
-      vtkCell *cell = m_FiberPolyData->GetCell(i);
-      auto numPoints = cell->GetNumberOfPoints();
-      vtkPoints *points = cell->GetPoints();
-      for (int j = 0; j < numPoints; j++)
-        newPoints->InsertNextPoint(points->GetPoint(j));
-    }
-
-    int sampling = static_cast<int>(std::ceil(length / pointDistance));
-
-    vtkSmartPointer<vtkKochanekSpline> xSpline = vtkSmartPointer<vtkKochanekSpline>::New();
-    vtkSmartPointer<vtkKochanekSpline> ySpline = vtkSmartPointer<vtkKochanekSpline>::New();
-    vtkSmartPointer<vtkKochanekSpline> zSpline = vtkSmartPointer<vtkKochanekSpline>::New();
-    xSpline->SetDefaultBias(bias);
-    xSpline->SetDefaultTension(tension);
-    xSpline->SetDefaultContinuity(continuity);
-    ySpline->SetDefaultBias(bias);
-    ySpline->SetDefaultTension(tension);
-    ySpline->SetDefaultContinuity(continuity);
-    zSpline->SetDefaultBias(bias);
-    zSpline->SetDefaultTension(tension);
-    zSpline->SetDefaultContinuity(continuity);
-
-    vtkSmartPointer<vtkParametricSpline> spline = vtkSmartPointer<vtkParametricSpline>::New();
-    spline->SetXSpline(xSpline);
-    spline->SetYSpline(ySpline);
-    spline->SetZSpline(zSpline);
-    spline->SetPoints(newPoints);
-
-    vtkSmartPointer<vtkParametricFunctionSource> functionSource = vtkSmartPointer<vtkParametricFunctionSource>::New();
-    functionSource->SetParametricFunction(spline);
-    functionSource->SetUResolution(sampling);
-    functionSource->SetVResolution(sampling);
-    functionSource->SetWResolution(sampling);
-    functionSource->Update();
-
-    vtkPolyData *outputFunction = functionSource->GetOutput();
-    vtkPoints *tmpSmoothPnts = outputFunction->GetPoints(); // smoothPoints of current fiber
-    vtkSmartPointer<vtkPolyLine> smoothLine = vtkSmartPointer<vtkPolyLine>::New();
-    vtkIdList *vtklistids = vtkIdList::New();
-
-#pragma omp critical
-    {
-      for (int j = 0; j < tmpSmoothPnts->GetNumberOfPoints(); j++)
-      {
-        vtkIdType id = vtkSmoothPoints->InsertNextPoint(tmpSmoothPnts->GetPoint(j));
-        smoothLine->GetPointIds()->InsertNextId(id);
-
-      }
-      resampled_streamlines[static_cast<unsigned long>(i)] = smoothLine;
-    }
-  }
-
-  for (auto container : resampled_streamlines)
-  {
-
-    vtkSmoothCells->InsertNextCell(container);
-  }
-
-  m_FiberPolyData = vtkSmartPointer<vtkPolyData>::New();
-  m_FiberPolyData->SetPoints(vtkSmoothPoints);
-  m_FiberPolyData->SetLines(vtkSmoothCells);
-  this->SetFiberPolyData(m_FiberPolyData, true);
-}
-	
-/*
- * set PolyData (additional flag to recompute fiber geometry, default = true)
- */
-void SplineVisualisationTPMeasurments::SetFiberPolyData(vtkSmartPointer<vtkPolyData> fiberPD, bool updateGeometry)
-{
-  if (fiberPD == nullptr)
-    this->m_FiberPolyData = vtkSmartPointer<vtkPolyData>::New();
-  else
-  {
-    m_FiberPolyData->CopyStructure(fiberPD);
-    //    m_FiberPolyData->DeepCopy(fiberPD);
-  }
-
-  m_NumFibers = static_cast<unsigned int>(m_FiberPolyData->GetNumberOfLines());
-
-  if (updateGeometry)
-    UpdateFiberGeometry();
-  GenerateFiberIds();
-  ColorFibersByOrientation();
-}
-
-void SplineVisualisationTPMeasurments::GenerateFiberIds()
-{
-  if (m_FiberPolyData == nullptr)
-    return;
-
-  vtkSmartPointer<vtkIdFilter> idFiberFilter = vtkSmartPointer<vtkIdFilter>::New();
-  idFiberFilter->SetInputData(m_FiberPolyData);
-  idFiberFilter->CellIdsOn();
-  //  idFiberFilter->PointIdsOn(); // point id's are not needed
-  idFiberFilter->SetCellIdsArrayName(FIBER_ID_ARRAY);
-  idFiberFilter->FieldDataOn();
-  idFiberFilter->Update();
-
-  m_FiberIdDataSet = idFiberFilter->GetOutput();
-}
-
-void SplineVisualisationTPMeasurments::ColorFibersByOrientation()
-{
-  //===== FOR WRITING A TEST ========================
-  //  colorT size == tupelComponents * tupelElements
-  //  compare color results
-  //  to cover this code 100% also PolyData needed, where colorarray already exists
-  //  + one fiber with exactly 1 point
-  //  + one fiber with 0 points
-  //=================================================
-
-  vtkPoints *extrPoints = m_FiberPolyData->GetPoints();
-  vtkIdType numOfPoints = 0;
-  if (extrPoints != nullptr)
-    numOfPoints = extrPoints->GetNumberOfPoints();
-
-  // colors and alpha value for each single point, RGBA = 4 components
-  unsigned char rgba[4] = {0, 0, 0, 0};
-  m_FiberColors = vtkSmartPointer<vtkUnsignedCharArray>::New();
-  m_FiberColors->Allocate(numOfPoints * 4);
-  m_FiberColors->SetNumberOfComponents(4);
-  m_FiberColors->SetName("FIBER_COLORS");
-
-  auto numOfFibers = m_FiberPolyData->GetNumberOfLines();
-  if (numOfFibers < 1)
-    return;
-
-  /* extract single fibers of fiberBundle */
-  vtkCellArray *fiberList = m_FiberPolyData->GetLines();
-  fiberList->InitTraversal();
-  for (int fi = 0; fi < numOfFibers; ++fi)
-  {
-    vtkIdType const *idList;  // contains the point id's of the line
-    vtkIdType pointsPerFiber; // number of points for current line
-    fiberList->GetNextCell(pointsPerFiber, idList);
-
-    /* single fiber checkpoints: is number of points valid */
-    if (pointsPerFiber > 1)
-    {
-      /* operate on points of single fiber */
-      for (int i = 0; i < pointsPerFiber; ++i)
-      {
-        /* process all points elastV[0]ept starting and endpoint for calculating color value take current point,
-         * previous point and next point */
-        if (i < pointsPerFiber - 1 && i > 0)
-        {
-          /* The color value of the current point is influenced by the previous point and next point. */
-          vnl_vector_fixed<double, 3> currentPntvtk(
-            extrPoints->GetPoint(idList[i])[0], extrPoints->GetPoint(idList[i])[1], extrPoints->GetPoint(idList[i])[2]);
-          vnl_vector_fixed<double, 3> nextPntvtk(extrPoints->GetPoint(idList[i + 1])[0],
-                                                 extrPoints->GetPoint(idList[i + 1])[1],
-                                                 extrPoints->GetPoint(idList[i + 1])[2]);
-          vnl_vector_fixed<double, 3> prevPntvtk(extrPoints->GetPoint(idList[i - 1])[0],
-                                                 extrPoints->GetPoint(idList[i - 1])[1],
-                                                 extrPoints->GetPoint(idList[i - 1])[2]);
-
-          vnl_vector_fixed<double, 3> diff1;
-          diff1 = currentPntvtk - nextPntvtk;
-
-          vnl_vector_fixed<double, 3> diff2;
-          diff2 = currentPntvtk - prevPntvtk;
-
-          vnl_vector_fixed<double, 3> diff;
-          diff = (diff1 - diff2) / 2.0;
-          diff.normalize();
-
-          rgba[0] = static_cast<unsigned char>(255.0 * std::fabs(diff[0]));
-          rgba[1] = static_cast<unsigned char>(255.0 * std::fabs(diff[1]));
-          rgba[2] = static_cast<unsigned char>(255.0 * std::fabs(diff[2]));
-          rgba[3] = static_cast<unsigned char>(255.0);
-        }
-        else if (i == 0)
-        {
-          /* First point has no previous point, therefore only diff1 is taken */
-
-          vnl_vector_fixed<double, 3> currentPntvtk(
-            extrPoints->GetPoint(idList[i])[0], extrPoints->GetPoint(idList[i])[1], extrPoints->GetPoint(idList[i])[2]);
-          vnl_vector_fixed<double, 3> nextPntvtk(extrPoints->GetPoint(idList[i + 1])[0],
-                                                 extrPoints->GetPoint(idList[i + 1])[1],
-                                                 extrPoints->GetPoint(idList[i + 1])[2]);
-
-          vnl_vector_fixed<double, 3> diff1;
-          diff1 = currentPntvtk - nextPntvtk;
-          diff1.normalize();
-
-          rgba[0] = static_cast<unsigned char>(255.0 * std::fabs(diff1[0]));
-          rgba[1] = static_cast<unsigned char>(255.0 * std::fabs(diff1[1]));
-          rgba[2] = static_cast<unsigned char>(255.0 * std::fabs(diff1[2]));
-          rgba[3] = static_cast<unsigned char>(255.0);
-        }
-        else if (i == pointsPerFiber - 1)
-        {
-          /* Last point has no next point, therefore only diff2 is taken */
-          vnl_vector_fixed<double, 3> currentPntvtk(
-            extrPoints->GetPoint(idList[i])[0], extrPoints->GetPoint(idList[i])[1], extrPoints->GetPoint(idList[i])[2]);
-          vnl_vector_fixed<double, 3> prevPntvtk(extrPoints->GetPoint(idList[i - 1])[0],
-                                                 extrPoints->GetPoint(idList[i - 1])[1],
-                                                 extrPoints->GetPoint(idList[i - 1])[2]);
-
-          vnl_vector_fixed<double, 3> diff2;
-          diff2 = currentPntvtk - prevPntvtk;
-          diff2.normalize();
-
-          rgba[0] = static_cast<unsigned char>(255.0 * std::fabs(diff2[0]));
-          rgba[1] = static_cast<unsigned char>(255.0 * std::fabs(diff2[1]));
-          rgba[2] = static_cast<unsigned char>(255.0 * std::fabs(diff2[2]));
-          rgba[3] = static_cast<unsigned char>(255.0);
-        }
-        m_FiberColors->InsertTypedTuple(idList[i], rgba);
-      }
-    }
-    else if (pointsPerFiber == 1)
-    {
-      /* a single point does not define a fiber (use vertex mechanisms instead */
-      continue;
-    }
-    else
-    {
-      MITK_DEBUG << "Fiber with 0 points detected... please check your tractography algorithm!";
-      continue;
-    }
-  }
-  m_UpdateTime3D.Modified();
-  m_UpdateTime2D.Modified();
-}
-
-void SplineVisualisationTPMeasurments::UpdateFiberGeometry()
-{
-  vtkSmartPointer<vtkCleanPolyData> cleaner = vtkSmartPointer<vtkCleanPolyData>::New();
-  cleaner->SetInputData(m_FiberPolyData);
-  cleaner->PointMergingOff();
-  cleaner->Update();
-  m_FiberPolyData = cleaner->GetOutput();
-
-  m_FiberLengths.clear();
-  m_MeanFiberLength = 0;
-  m_MedianFiberLength = 0;
-  m_LengthStDev = 0;
-  m_NumFibers = static_cast<unsigned int>(m_FiberPolyData->GetNumberOfCells());
-
-  if (m_FiberColors == nullptr || m_FiberColors->GetNumberOfTuples() != m_FiberPolyData->GetNumberOfPoints())
-    this->ColorFibersByOrientation();
-
-  if (m_FiberWeights->GetNumberOfValues() != m_NumFibers)
-  {
-    m_FiberWeights = vtkSmartPointer<vtkFloatArray>::New();
-    m_FiberWeights->SetName("FIBER_WEIGHTS");
-    m_FiberWeights->SetNumberOfValues(m_NumFibers);
-    this->SetFiberWeights(1);
-  }
-
-  if (m_NumFibers <= 0) // no fibers present; apply default geometry
-  {
-    m_MinFiberLength = 0;
-    m_MaxFiberLength = 0;
-    mitk::Geometry3D::Pointer geometry = mitk::Geometry3D::New();
-    geometry->SetImageGeometry(false);
-    float b[] = {0, 1, 0, 1, 0, 1};
-    geometry->SetFloatBounds(b);
-    if (geometry.IsNotNull())
-    {
-      SetGeometry(geometry);
-    }
-    return;
-  }
-  double b[6];
-  m_FiberPolyData->GetBounds(b);
-
-  // calculate statistics
-  for (int i = 0; i < m_FiberPolyData->GetNumberOfCells(); i++)
-  {
-    vtkCell *cell = m_FiberPolyData->GetCell(i);
-    auto p = cell->GetNumberOfPoints();
-    vtkPoints *points = cell->GetPoints();
-    float length = 0;
-    for (int j = 0; j < p - 1; j++)
-    {
-      double p1[3];
-      points->GetPoint(j, p1);
-      double p2[3];
-      points->GetPoint(j + 1, p2);
-
-      double dist = std::sqrt((p1[0] - p2[0]) * (p1[0] - p2[0]) + (p1[1] - p2[1]) * (p1[1] - p2[1]) +
-                              (p1[2] - p2[2]) * (p1[2] - p2[2]));
-      length += static_cast<float>(dist);
-    }
-    m_FiberLengths.push_back(length);
-    m_MeanFiberLength += length;
-    if (i == 0)
-    {
-      m_MinFiberLength = length;
-      m_MaxFiberLength = length;
-    }
-    else
-    {
-      if (length < m_MinFiberLength)
-        m_MinFiberLength = length;
-      if (length > m_MaxFiberLength)
-        m_MaxFiberLength = length;
-    }
-  }
-  m_MeanFiberLength /= m_NumFibers;
-
-  std::vector<float> sortedLengths = m_FiberLengths;
-  std::sort(sortedLengths.begin(), sortedLengths.end());
-  for (unsigned int i = 0; i < m_NumFibers; i++)
-    m_LengthStDev += (m_MeanFiberLength - sortedLengths.at(i)) * (m_MeanFiberLength - sortedLengths.at(i));
-  if (m_NumFibers > 1)
-    m_LengthStDev /= (m_NumFibers - 1);
-  else
-    m_LengthStDev = 0;
-  m_LengthStDev = std::sqrt(m_LengthStDev);
-  m_MedianFiberLength = sortedLengths.at(m_NumFibers / 2);
-
-  mitk::Geometry3D::Pointer geometry = mitk::Geometry3D::New();
-  geometry->SetFloatBounds(b);
-  this->GetGeometry(geometry);
-
-  GetTrackVisHeader();
-
-  m_UpdateTime3D.Modified();
-  m_UpdateTime2D.Modified();
-}
-
-
-void SplineVisualisationTPMeasurments::SetFiberWeights(float newWeight)
-{
-  for (int i = 0; i < m_FiberWeights->GetNumberOfValues(); i++)
-    m_FiberWeights->SetValue(i, newWeight);
-}
-
-void SplineVisualisationTPMeasurments::SetFiberWeights(vtkSmartPointer<vtkFloatArray> weights)
-{
-  if (m_NumFibers != weights->GetNumberOfValues())
-  {
-    MITK_INFO << "Weights array not equal to number of fibers! " << weights->GetNumberOfValues() << " vs "
-              << m_NumFibers;
-    return;
-  }
-
-  for (int i = 0; i < weights->GetNumberOfValues(); i++)
-    m_FiberWeights->SetValue(i, weights->GetValue(i));
-
-  m_FiberWeights->SetName("FIBER_WEIGHTS");
-}
-	
-
-
-mitk::BaseGeometry::Pointer SplineVisualisationTPMeasurments::GetGeometry(mitk::Geometry3D::Pointer geom)
-{
-  mitk::PlaneGeometryData *tempobj = mitk::PlaneGeometryData::New();
-  if (geom == nullptr)
-  {
-    mitk::BaseGeometry::Pointer geometry = tempobj->GetGeometry();
-  }
-  else
-  {
-    mitk::BaseGeometry::Pointer geometry = geom;
-  }
-  return geometry;
-}
-
-mitk::BaseGeometry::Pointer SplineVisualisationTPMeasurments::GetGeometry()
-{
-  mitk::PlaneGeometryData *tempobj = mitk::PlaneGeometryData::New();
-  mitk::BaseGeometry::Pointer geometry = tempobj->GetGeometry();
-  return geometry;
-}
-
-void SplineVisualisationTPMeasurments::SetGeometry(mitk::BaseGeometry *geometry)
-{
-  mitk::PlaneGeometryData *tempobj = mitk::PlaneGeometryData::New();
-  mitk::PlaneGeometry::Pointer planeGeometry = mitk::PlaneGeometry::New();
-  mitk::Geometry3D::Pointer m_aGeometry3D = mitk::Geometry3D::New();
-  mitk::SlicedGeometry3D::Pointer slicedGeometry = mitk::SlicedGeometry3D::New();
-  planeGeometry->InitializeStandardPlane(m_aGeometry3D);
-  slicedGeometry->InitializeEvenlySpaced(planeGeometry, m_aGeometry3D->GetExtent(2));
-  // tempobj->mitk::PlaneGeometryData::SetGeometry(geometry);
-
-}
-
-SplineVisualisationTPMeasurments::TrackVis_header SplineVisualisationTPMeasurments::GetTrackVisHeader()
-{
-  if (m_TrackVisHeader.hdr_size == 0)
-  {
-    mitk::BaseGeometry *tempGeom = this->GetGeometry();
-    mitk::Geometry3D *geom = dynamic_cast<mitk::Geometry3D*>(tempGeom); 
-    SetTrackVisHeader(geom);
-  }
-  return m_TrackVisHeader;
-}
-
-void SplineVisualisationTPMeasurments::SetTrackVisHeader(mitk::BaseGeometry *geometry)
-{
-  vtkSmartPointer<vtkMatrix4x4> matrix = vtkSmartPointer<vtkMatrix4x4>::New();
-  matrix->Identity();
-
-  if (geometry == nullptr)
-    return;
-
-  for (int i = 0; i < 3; i++)
-  {
-    m_TrackVisHeader.dim[i] = geometry->GetExtent(i);
-    m_TrackVisHeader.voxel_size[i] = geometry->GetSpacing()[i];
-    m_TrackVisHeader.origin[i] = geometry->GetOrigin()[i];
-    matrix = geometry->GetVtkMatrix();
-  }
-
-  for (int i = 0; i < 4; ++i)
-    for (int j = 0; j < 4; ++j)
-      m_TrackVisHeader.vox_to_ras[i][j] = matrix->GetElement(i, j);
-
-  m_TrackVisHeader.n_scalars = 0;
-  m_TrackVisHeader.n_properties = 0;
-  sprintf(m_TrackVisHeader.voxel_order, "RAS");
-  m_TrackVisHeader.image_orientation_patient[0] = 1.0;
-  m_TrackVisHeader.image_orientation_patient[1] = 0.0;
-  m_TrackVisHeader.image_orientation_patient[2] = 0.0;
-  m_TrackVisHeader.image_orientation_patient[3] = 0.0;
-  m_TrackVisHeader.image_orientation_patient[4] = 1.0;
-  m_TrackVisHeader.image_orientation_patient[5] = 0.0;
-  m_TrackVisHeader.pad1[0] = 0;
-  m_TrackVisHeader.pad1[1] = 0;
-  m_TrackVisHeader.pad2[0] = 0;
-  m_TrackVisHeader.pad2[1] = 0;
-  m_TrackVisHeader.invert_x = 0;
-  m_TrackVisHeader.invert_y = 0;
-  m_TrackVisHeader.invert_z = 0;
-  m_TrackVisHeader.swap_xy = 0;
-  m_TrackVisHeader.swap_yz = 0;
-  m_TrackVisHeader.swap_zx = 0;
-  m_TrackVisHeader.n_count = 0;
-  m_TrackVisHeader.version = 2;
-  m_TrackVisHeader.hdr_size = 1000;
-  std::string id = "TRACK";
-  //strcpy(m_TrackVisHeader.id_string, id.c_str());
-}
 
 /*
 * @brief taken form @QmitkPointSetInteractionView Plug-in
@@ -1605,7 +1284,8 @@ void SplineVisualisationTPMeasurments::SetTrackVisHeader(mitk::BaseGeometry *geo
 * 
 */
 void SplineVisualisationTPMeasurments::RenderWindowPartActivated(mitk::IRenderWindowPart *renderWindowPart)
-{
+{ 
+ 
   if (m_Controls.pointSplineSetListWidget != nullptr )
   {
     m_Controls.pointSplineSetListWidget->AddSliceNavigationController(
@@ -1619,6 +1299,23 @@ void SplineVisualisationTPMeasurments::RenderWindowPartActivated(mitk::IRenderWi
   }
 }
 
+void SplineVisualisationTPMeasurments::DeactivateActivateSpline(bool deactivate) {
+  tempDataStorage = mitk::DataStorage::Pointer();
+  tempDataStorage = this->GetDataStorage();
+
+  if (deactivate)
+  {
+    this->GetDataStorage()->RemoveAllObservers();
+  }
+  else
+  {
+    auto setOfObjects = tempDataStorage->GetAll();
+    for (auto singleDN = setOfObjects->Begin()->Value(); singleDN != setOfObjects->End()->Value(); singleDN)
+    {
+      this->GetDataStorage()->Add(singleDN);
+    }
+  }
+}
 
 /*
  * @brief taken form @QmitkPointSetInteractionView Plug-in

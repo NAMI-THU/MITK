@@ -25,7 +25,7 @@
      <item>
       <widget class="QTabWidget" name="AllQTabsWidget">
        <property name="currentIndex">
-        <number>0</number>
+        <number>1</number>
        </property>
        <widget class="QWidget" name="threeDsplineInstrumentTracking">
         <property name="enabled">
@@ -328,40 +328,12 @@ p, li { white-space: pre-wrap; }
           </property>
          </widget>
         </widget>
-        <widget class="QFrame" name="m_ConfigurationWidgetFrame">
-         <property name="geometry">
-          <rect>
-           <x>37</x>
-           <y>101</y>
-           <width>681</width>
-           <height>171</height>
-          </rect>
-         </property>
-         <property name="frameShape">
-          <enum>QFrame::NoFrame</enum>
-         </property>
-         <property name="frameShadow">
-          <enum>QFrame::Raised</enum>
-         </property>
-         <layout class="QGridLayout" name="gridLayout">
-          <item row="0" column="0">
-           <widget class="QmitkTrackingDeviceConfigurationWidget" name="m_ConfigurationWidget" native="true">
-            <property name="sizePolicy">
-             <sizepolicy hsizetype="Preferred" vsizetype="MinimumExpanding">
-              <horstretch>0</horstretch>
-              <verstretch>0</verstretch>
-             </sizepolicy>
-            </property>
-           </widget>
-          </item>
-         </layout>
-        </widget>
         <widget class="QFrame" name="m_TrackingControlsFrame">
          <property name="geometry">
           <rect>
-           <x>127</x>
+           <x>47</x>
            <y>565</y>
-           <width>511</width>
+           <width>671</width>
            <height>261</height>
           </rect>
          </property>
@@ -392,7 +364,7 @@ p, li { white-space: pre-wrap; }
           <item>
            <layout class="QHBoxLayout" name="horizontalLayout">
             <item>
-             <spacer name="horizontalSpacer_11">
+             <spacer name="horizontalSpacer">
               <property name="orientation">
                <enum>Qt::Horizontal</enum>
               </property>
@@ -405,15 +377,16 @@ p, li { white-space: pre-wrap; }
              </spacer>
             </item>
             <item>
-             <widget class="QPushButton" name="m_SpConnectDisconnectButton">
-              <property name="minimumSize">
-               <size>
-                <width>142</width>
-                <height>0</height>
-               </size>
-              </property>
+             <widget class="QLabel" name="label_3">
               <property name="text">
-               <string>Connect</string>
+               <string>Reference Point Distance [mm]</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QSpinBox" name="m_PSReferenceSplineSpinBox">
+              <property name="value">
+               <number>1</number>
               </property>
              </widget>
             </item>
@@ -496,15 +469,35 @@ p, li { white-space: pre-wrap; }
             </item>
            </layout>
           </item>
+          <item>
+           <spacer name="horizontalSpacer_10">
+            <property name="orientation">
+             <enum>Qt::Horizontal</enum>
+            </property>
+            <property name="sizeHint" stdset="0">
+             <size>
+              <width>40</width>
+              <height>20</height>
+             </size>
+            </property>
+           </spacer>
+          </item>
+          <item>
+           <widget class="QPushButton" name="ToogleSplinesButtonIGTRTT">
+            <property name="text">
+             <string>Deactivate Splines</string>
+            </property>
+           </widget>
+          </item>
          </layout>
         </widget>
         <widget class="QmitkNavigationDataSourceSelectionWidget" name="m_SplineTrackingDeviceSelectionWidget" native="true">
          <property name="geometry">
           <rect>
            <x>40</x>
-           <y>280</y>
+           <y>110</y>
            <width>681</width>
-           <height>291</height>
+           <height>441</height>
           </rect>
          </property>
         </widget>
@@ -1170,12 +1163,6 @@ Mode</string>
  </widget>
  <layoutdefault spacing="6" margin="11"/>
  <customwidgets>
-  <customwidget>
-   <class>QmitkTrackingDeviceConfigurationWidget</class>
-   <extends>QWidget</extends>
-   <header>QmitkTrackingDeviceConfigurationWidget.h</header>
-   <container>1</container>
-  </customwidget>
   <customwidget>
    <class>QmitkPointListWidget</class>
    <extends>QWidget</extends>

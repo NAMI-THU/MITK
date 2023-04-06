@@ -16,7 +16,6 @@ See LICENSE.txt or http://www.mitk.org for details.
 #ifndef SplineVisualisationTPMeasurments_h
 #define SplineVisualisationTPMeasurments_h
 
-
 #include <QmitkAbstractView.h>
 #include "SplineOptimisationCalc.h"
 
@@ -84,6 +83,7 @@ See LICENSE.txt or http://www.mitk.org for details.
 #include <mitkIGTLMessageProvider.h>
 #include <mitkVtkPropRenderer.h>
 #include <mitkNeedleProjectionFilter.h>
+#include <mitkCameraVisualization.h>
 
 #include <vtkTreeLayoutStrategy.h>
 #include <vtkGraphLayout.h>
@@ -108,8 +108,9 @@ See LICENSE.txt or http://www.mitk.org for details.
 #include <vtkOpenGLPolyDataMapper.h>
 #include <mitkPlanarFigure.h>
 #include <vtkPolyData.h>
-#include "../../../org.mitk.gui.qt.igttracking/src/internal/QmitkMITKIGTTrackingToolboxViewWorker.h"
+#include <internal/QmitkMITKIGTTrackingToolboxViewWorker.h>
 #include <internal/mitkSplineDataObjectVisualizationFilter.h>
+#include <DataManagement/mitkTrackingDeviceTypeCollection.h>
 
 
   /*
@@ -124,7 +125,7 @@ class SplineDataObjectVisualizationFilter;
 
   class SplineVisualisationTPMeasurments
   : public QmitkAbstractView,
-    public mitk::IRenderWindowPartListener                                             
+    public mitk::IRenderWindowPartListener
   {
   // this is needed for all Qt objects that should have a Qt meta-object
   // (everything that derives from QObject and wants to have signal/slots)
@@ -135,10 +136,9 @@ public:
   // typedef SplineVisualisationTPMeasurments::Pointer splineTPMeasurements;
 
   static const std::string VIEW_ID;
-  QTimer *timer;
+  QTimer *m_PointSetTimer;
   QmitkAbstractView *qmitkabtractview;
   static mitk::VirtualTrackingDevice::Pointer tracker;
-  static mitk::NavigationDataObjectVisualizationFilter::Pointer visualizer;
   static vtkKochanekSpline *xspline;
   static vtkKochanekSpline *yspline;
   static vtkKochanekSpline *zspline;
@@ -149,8 +149,20 @@ public:
   static mitk::TrackingDeviceSource source;
   static mitk::NavigationData fixedNavigationData;
   Ui::SplineVisualisationTPMeasurmentsControls m_Controls;
+  mitk::BaseRenderer *renderer;
+  // RL IGT Measurement Attributes  
+  bool m_SplineVis;
+  mitk::CameraVisualization::Pointer m_VirtualView; ///< filter to update 
+  mitk::PointSet::Pointer m_SplinePointSet;
+  mitk::PointSet::Pointer m_SplineReferencePointSet;
+  mitk::NavigationData::Pointer m_PointSetRecordingNavigationData;
+  mitk::NavigationData::Pointer m_NavigationData; ///< navigation data 
+  mitk::NavigationData::Pointer m_NavigationDataLastUpdate; ///< this is the position of the tracker from the last call of update(); it is used to check the difference and decide if the visualization must be updated
+  mitk::DataNode::Pointer m_SplineReferencePointsDataNode;
+  unsigned int m_Toolcount;
   SplineVisualisationTPMeasurments();
   ~SplineVisualisationTPMeasurments();
+
 
   struct point
   {
@@ -158,6 +170,8 @@ public:
     double y;
     double z;
   };
+
+
   // Structure to hold metadata of a TrackVis file
   struct TrackVis_header
   {
@@ -187,6 +201,65 @@ public:
   };
 
 
+  /** @brief This timer updates the IGT pipline and also the logging filter if logging is activated.*/
+  static const char *ID_ARRAY;
+  QTimer *m_TrackingRenderTimer;
+  QTimer *m_TrackingLoggingTimer;
+  QTimer *m_TimeoutTimer;
+  bool threeDVis;
+  bool m_connected;                                     ///> bool that is true when a tracking device is connected
+  bool m_logging;                                       ///> bool which is true if logging is running, false if not
+  bool m_ShowHideToolAxis;       ///> bool, which will be true, if the tool axis is visible during tracking
+  int m_loggedFrames;            ///> stores the current number of logged frames if logging is on
+  QString m_ToolStorageFilename; ///>stores the filename of the current tool storage
+  QString m_AutoSaveFilename;    ///>a filename for auto saving tools if no m_ToolStorageFilename was given by the user
+  bool m_SimpleModeEnabled = false;
+  float m_TubeRadius;
+  int m_TubeSides;
+  int m_LineWidth;
+  bool m_Lighting;
+  int numUpdates;
+  vtkSmartPointer<vtkFloatArray> m_SplineWeights;
+  vtkSmartPointer<vtkPolyData> m_SplinePolyData;
+  vtkSmartPointer<vtkUnsignedCharArray> m_SplineColors;
+  vtkSmartPointer<vtkDataSet> m_SplineIdDataSet;
+  TrackVis_header m_TrackVisHeader;
+  itk::TimeStamp m_UpdateTime2D;
+  itk::TimeStamp m_UpdateTime3D;
+  mitk::BaseGeometry *geometry;
+  QThread *m_WorkerThread;
+  SplineDataObjectVisualizationFilter *m_splineDataObjectVisualisationfilter;
+  mitk::NavigationDataObjectVisualizationFilter::Pointer m_ToolVisualizationFilter; ///> holds the 
+  mitk::NavigationToolStorage::Pointer m_toolStorage;
+  mitk::TrackingDeviceData m_TrackingDeviceData;
+  mitk::DataNode::Pointer m_TrackingVolumeNode; 
+  mitk::DataStorage *tempDataStorage;
+  QmitkNavigationDataSourceSelectionWidget *m_NaviDataSourceSelection;
+
+   class LocalStorage3D : public mitk::Mapper::BaseLocalStorage
+  {
+  public:
+    vtkSmartPointer<vtkActor> m_SplineActor;
+    vtkSmartPointer<vtkOpenGLPolyDataMapper> m_SplineMapper;
+    vtkSmartPointer<vtkPropAssembly> m_SplineAssembly;
+    itk::TimeStamp m_LastUpdateTime;
+    LocalStorage3D();
+    ~LocalStorage3D() override {}
+  };
+
+   class SplineBundle : public mitk::BaseData
+  {
+  public:
+    TrackVis_header m_TrackVisHeader;
+    vtkSmartPointer<vtkFloatArray> m_SplineWeights;
+    vtkSmartPointer<vtkPolyData> m_SplinePolyData;
+    SplineBundle(vtkPolyData *splinePolyData);
+  };
+
+  mitk::LocalStorageHandler<LocalStorage3D> m_LocalStorageHandler;
+  LocalStorage3D *localStorage;
+  bool m_tracking; ///> bool which is true if tracking is running, false if not tool visualization filtersecond filter of the IGT pipeline) 
+
   void StoreUISettings();
 
   void LoadUISettings();
@@ -195,118 +268,48 @@ public:
 
   virtual void SetFocus() override;
 
-  /** @brief This timer updates the IGT pipline and also the logging filter if logging is activated.*/
-  static const char *FIBER_ID_ARRAY;
-  QTimer *m_TrackingRenderTimer;
-  QTimer *m_TrackingLoggingTimer;
-  QTimer *m_TimeoutTimer;
-  unsigned int m_NumFibers;
-  unsigned int m_MeanFiberLength;
-  unsigned int m_MedianFiberLength;
-  unsigned int m_LengthStDev;
-  vector<float> m_FiberLengths;
-  unsigned int m_MinFiberLength;
-  unsigned int m_MaxFiberLength;
-  bool threeDVis;
-  vtkSmartPointer<vtkFloatArray> m_FiberWeights;
-  vtkSmartPointer<vtkPolyData> m_FiberPolyData;
-  vtkSmartPointer<vtkUnsignedCharArray> m_FiberColors;
-  vtkSmartPointer<vtkDataSet> m_FiberIdDataSet;
-  TrackVis_header m_TrackVisHeader;
-  itk::TimeStamp m_UpdateTime2D;
-  itk::TimeStamp m_UpdateTime3D;
-  mitk::BaseGeometry *geometry;
-  QThread *m_WorkerThread;
-  QmitkMITKIGTTrackingToolboxViewWorker *m_Worker;
-  SplineDataObjectVisualizationFilter *m_splineDataObjectVisualisationfilter;
-  mitk::NavigationDataObjectVisualizationFilter::Pointer m_ToolVisualizationFilter; ///> holds the tool visualization filter (second filter of the IGT pipeline)
-  bool m_tracking;         ///> bool which is true if tracking is running, false if not
-  bool m_connected;        ///> bool that is true when a tracking device is connected
-  bool m_logging;          ///> bool which is true if logging is running, false if not
-  bool m_ShowHideToolAxis; ///> bool, which will be true, if the tool axis is visible during tracking
-  int m_loggedFrames;      ///> stores the current number of logged frames if logging is on
-  QString m_ToolStorageFilename; ///>stores the filename of the current tool storage
-  QString m_AutoSaveFilename;    ///>a filename for auto saving tools if no m_ToolStorageFilename was given by the user
-  bool m_SimpleModeEnabled = false;
-  float m_TubeRadius;
-  int m_TubeSides;
-  int m_LineWidth;
-  float m_RibbonWidth;
-  bool m_Lighting;
-  vtkSmartPointer<vtkLookupTable> m_lut;
-
-   class LocalStorage3D : public mitk::Mapper::BaseLocalStorage
-  {
-  public:
-    vtkSmartPointer<vtkActor> m_FiberActor;
-    vtkSmartPointer<vtkOpenGLPolyDataMapper> m_FiberMapper;
-    vtkSmartPointer<vtkPropAssembly> m_FiberAssembly;
-    itk::TimeStamp m_LastUpdateTime;
-    LocalStorage3D();
-    ~LocalStorage3D() override {}
-  };
-
-   class FiberBundle : public mitk::BaseData
-  {
-  public:
-    TrackVis_header m_TrackVisHeader;
-    vtkSmartPointer<vtkFloatArray> m_FiberWeights;
-    vtkSmartPointer<vtkPolyData> m_FiberPolyData;
-    FiberBundle(vtkPolyData *fiberPolyData);
-  };
-
-  mitk::LocalStorageHandler<LocalStorage3D> m_LocalStorageHandler;
-  LocalStorage3D *localStorage;
-  mitk::NavigationToolStorage::Pointer m_toolStorage; 
-  mitk::TrackingDeviceData m_TrackingDeviceData; 
-  mitk::DataNode::Pointer m_TrackingVolumeNode; 
   /// \brief called by QmitkFunctionality when DataManager's selection has changed
   virtual void OnSelectionChanged(berry::IWorkbenchPart::Pointer source, const QList<mitk::DataNode::Pointer> &nodes) override;
-  void IGTMeasurementRLEMSensor3DSpline(mitk::BaseRenderer *renderer);
   void OnTrackingVolumeChanged(QString qstr);
+  void IGTMeasurementRLEMSensor3DSpline(mitk::BaseRenderer *renderer, QWidget *parent);
   void GlobalReinit();
-  void TimerEvent(QTimerEvent *event);
-  void UpdateTimer(bool stop, QWidget *parent, mitk::BaseRenderer *renderer, mitk::StandaloneDataStorage *dataStorage);
   /// \brief Called when the user clicks the GUI button
   void StartReadingPoints();
+  void StartReadPointSet();
   void StopReadPointSet();
   // for spline Generation
+  void RenderWindowPartActivated(mitk::IRenderWindowPart *renderWindowPart);
   void RenderWindowPartDeactivated(mitk::IRenderWindowPart *renderWindowPart);
+  void DeactivateActivateSpline(bool deactivate);
   vector<mitk::Vector3D> InputMitkVector3DConversion();
   std::vector<point> GetCSVImportData();
   void MainSplineGenerationFunction(mitk::BaseRenderer *renderer, bool csvImport, bool threeDVis);
 
   void ObjectBasedGeometricErrorMeasure(vtkPoints *vtkSpPoints,
-                                        mitk::DataNode *splineDataNode,
                                         vtkParametricSpline *parametricspline,
                                         vtkPolyData *polyData);
 
-  void ResampleSpline(float pointDistance, double tension, double continuity, double bias);
-
-  void SetFiberPolyData(vtkSmartPointer<vtkPolyData> fiberPD, bool updateGeometry);
-  void SetFiberWeights(float newWeight);
-  void SetFiberWeights(vtkSmartPointer<vtkFloatArray> weights);
-  void GenerateFiberIds();
-  void ColorFibersByOrientation();
-  void UpdateFiberGeometry();
-  TrackVis_header GetTrackVisHeader();
-  void SetTrackVisHeader(mitk::BaseGeometry *geometry);
-  void RenderWindowPartActivated(mitk::IRenderWindowPart *renderWindowPart);
-  void StartReadPointSet();
+  void StopTrackingMechanism();
+  void SetSplinePolyData(vtkSmartPointer<vtkPolyData> fiberPD, bool updateGeometry);
+  void SetSplineWeights(float newWeight);
+  void GenerateArrayIds();
   void LogsToOutputWindow();
   std::string GetStringElementFromList(list<std::string> ElementList, int idx);
   QString SearchForLogfiles();
   virtual void ReadCSVPoints();
 
-  mitk::BaseGeometry::Pointer GetGeometry(mitk::Geometry3D::Pointer t);
-  mitk::BaseGeometry::Pointer GetGeometry();
-  void SetGeometry(mitk::BaseGeometry *geometry);
+ void UpdateTimer(bool stop,
+                   QWidget *parent,
+                   mitk::BaseRenderer *renderer,
+                   mitk::StandaloneDataStorage *dataStorage,
+                   mitk::NavigationToolStorage::Pointer m_toolstorage);
+  void SpOnFreezeUnfreezeTracking(QWidget *parent, mitk::StandaloneDataStorage *dataStorage);
 
-  public slots:
-  virtual void updateStandart3dView() { 
-      // this->UpdateWindow();
-  }
-
+ public slots:
+    void TimerSlot();
+ 
+ 
+  
  protected:
   // PointSet
   static std::vector<double> TimeStamp_Tool0;
@@ -346,7 +349,12 @@ public:
   static std::vector<double> QZ_Tool3;
   static std::vector<double> QR_Tool3;
   static long couter_coordinates;
+  mitk::TrackingDeviceData *m_Trackingdevicedata;
+  mitk::StandaloneDataStorage::Pointer m_DataStorage;
+  mitk::TimeGeometry::ConstPointer m_TimeGeometry; // This comes from which ever image is dropped, so not visible outside this class.
+  QmitkMITKIGTTrackingToolboxViewWorker *m_Worker;
 
+  
 
  private:
   ctkServiceReference m_DeviceTypeServiceReference;

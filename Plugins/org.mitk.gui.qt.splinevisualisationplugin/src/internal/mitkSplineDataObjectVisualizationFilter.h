@@ -38,6 +38,8 @@ found in the LICENSE file.
 #include <mitkNavigationToolStorage.h>
 #include <mitkBaseRenderer.h>
 #include <mitkStandaloneDataStorage.h>
+#include <Rendering/mitkNavigationDataObjectVisualizationFilter.h>
+#include "../../../org.mitk.gui.qt.igttracking/src/internal/QmitkMITKIGTTrackingToolboxView.h"
 
 
 class SplineVisualisationTPMeasurments;
@@ -46,14 +48,14 @@ class SplineVisualisationTPMeasurments;
    * \brief Class that reads NavigationData from input and transfers the information to the geometry of the associated
    * BaseData
    *
-   * Derived from NavigationDataToNavigationDataFilter
+   * Derived from NavigationDataToNavigationDataFilter and NavigationDataObjectVisualizationFilter ( public mitk::NavigationDataObjectVisualizationFilter)
    *
    * \ingroup IGT //MITKIGT_EXPORT
 
    */
-class SplineDataObjectVisualizationFilter : public mitk::NavigationDataObjectVisualizationFilter, 
-                                            public mitk::VirtualTrackingDevice
+class SplineDataObjectVisualizationFilter:  public mitk::NavigationDataToNavigationDataFilter
 {
+
 public:
   /** Defines the rotation modes of this tracking device which results in different representations
    *  of quaternions.
@@ -68,34 +70,7 @@ public:
    *
    *  use SetRotationMode to change the mode.
    */
-  enum RotationMode
-  {
-    RotationStandard,
-    RotationTransposed
-  };
-
-  /**
-   * \brief Smart Pointer type to a BaseData.
-   */
-  typedef mitk::BaseData::Pointer RepresentationPointer;
-
-  /**
-   * \brief STL map of index to BaseData . Using map to be able to set non continuous indices
-   */
-  typedef std::map<unsigned int, RepresentationPointer> RepresentationPointerMap;
-
-  /**
-   * \brief STL vector map of index to BaseData . Using map to be able to set non continuous indices
-   */
-  typedef std::map<unsigned int, std::vector<RepresentationPointer>> RepresentationVectorPointerMap;
-
-  /**
-   * \brief Size type of an std::vector
-   */
-  typedef RepresentationVectorPointerMap::size_type RepresentationPointerMapSizeType;
-  /**
-  * \brief Point conversion for arbitrry mesurement pooints during IGT Measurment session
-  **/
+ 
 
   mitk::DataStorage *m_threeDView;
   mitk::NavigationToolStorage *m_toolStorage;
@@ -107,114 +82,40 @@ public:
 
   mitk::VirtualTrackingDevice *Emtracker;
 
-  mitk::DataNode *EmNode0, *EmNode1, *EmNode2, *EmNode3;
-  mitk::TrackingTool *EmTool0, *EmTool1, *EmTool2, *EmTool3;
+  mitk::DataNode *SplineDataNode;
+  mitk::NavigationData *EmTool0, *EmTool1, *EmTool2, *EmTool3;
   mitk::TrackingDeviceSource *Emsource;
 
   QTimer *m_TrackingLoggingTimer;
 
-  RepresentationVectorPointerMap m_RepresentationVectorMap;
-  BooleanInputMap m_TransformPosition;    ///< if set to true, the filter will use the position part of the input
-                                          ///< navigation data at the given index for the calculation of the transform.
-                                          ///< If no entry for the index exists, it defaults to true.
-  BooleanInputMap m_TransformOrientation; ///< if set to true, the filter will use the orientation part of the input
-                                          ///< navigation data at the given index for the calculation of the
-                                          ///< transform. If no entry for the index exists, it defaults to true.
+  mitk::NavigationDataObjectVisualizationFilter::RepresentationVectorPointerMap m_RepresentationVectorMap;
 
-  RotationMode m_RotationMode; ///< defines the rotation mode Standard or Transposed, Standard is default
+  mitk::NavigationDataObjectVisualizationFilter::RotationMode m_RotationMode; ///< defines the rotation mode Standard or Transposed, Standard is default
 
-  mitk::DataNode::Pointer GetSplineDataNode(std::vector<mitk::TrackingTool::Pointer> vecEMToolData);
+  mitk::DataNode::Pointer GetSplineDataNode(std::vector<mitk::NavigationData::Pointer> vecEMToolData);
 
-  void InputTrackingData(QWidget *parent, mitk::StandaloneDataStorage *dataStorage, mitk::BaseRenderer *renderer);
+  mitk::DataNode::Pointer ConvertVTKSplineRep(vtkNew<vtkPoints> vtkSpPoints, vtkNew<vtkCellArray> vcells);
 
-  /**
-   * \brief Set the representation object of the input
-   *
-   * \param data The BaseData to be associated to the index
-   * \param index the index with which data will be associated
-   */
-  void SetRepresentationObject(unsigned int index, mitk::BaseData::Pointer data);
+  struct point
+  {
+    double x;
+    double y;
+    double z;
+  };
 
-  /**
-   * \brief Set the representation objects vector of the input
-   *
-   * \param data The BaseData vector to be associated to the index
-   * \param index the index with which data will be associated
-   */
-  void SetRepresentationObjects(unsigned int index, const std::vector<mitk::BaseData::Pointer> &data);
+  struct SplineReturnValues
+  {
+    mitk::DataNode::Pointer splineDataNode;
+    mitk::PointSet::Pointer m_SplineReferencePointSet;
+  };
 
-  /**
-   * \brief Get the representation object associated with the index idx
-   *
-   * \param idx the corresponding input number with which the BaseData is associated
-   * \return Returns the desired BaseData if it exists for the given input; Returns nullptr
-   *         if no BaseData was found.
-   */
-  mitk::BaseData::Pointer GetRepresentationObject(unsigned int idx) const;
+  SplineReturnValues SplineDataObjectVisualizationFilter::InputTrackingData(
+    QmitkNavigationDataSourceSelectionWidget *navidatasourceselection,
+    mitk::StandaloneDataStorage *dataStorage,
+    mitk::BaseRenderer *renderer,
+    int currentSensoryIndex);
 
-  /**
-   * \brief Get all the representation objects associated with the index idx
-   *
-   * \param idx the corresponding input number with which the BaseData is associated
-   * \return Returns the desired BaseData if it exists for the given input; Returns nullptr
-   *         if no BaseData was found.
-   */
-  std::vector<RepresentationPointer> GetAllRepresentationObjects(unsigned int idx) const;
-
-  virtual void SetTransformPosition(
-    unsigned int index,
-    bool applyTransform); ///< if set to true, the filter will use the position part of the input navigation data at the
-                          ///< given index to transform the representation object. If set to false, it will not. If no
-                          ///< value is set, it defaults to true.
-  virtual bool GetTransformPosition(
-    unsigned int index) const; ///< returns whether position part of the input navigation data at the given index is
-                               ///< used for the transformation of the representation object.
-  virtual void TransformPositionOn(unsigned int index); ///< sets the TransformPosition flag to true for the given index
-  virtual void TransformPositionOff(
-    unsigned int index); ///< sets the TransformPosition flag to false for the given index
-
-  virtual void SetTransformOrientation(
-    unsigned int index,
-    bool applyTransform); ///< if set to true, the filter will use the orientation part of the input navigation data at
-                          ///< the given index to transform the representation object. If set to false, it will not. If
-                          ///< no value is set, it defaults to true.
-  virtual bool GetTransformOrientation(
-    unsigned int index) const; ///< returns whether orientation part of the input navigation data at the given index is
-                               ///< used for the transformation of the representation object.
-  virtual void TransformOrientationOn(
-    unsigned int index); ///< sets the TransformOrientation flag to true for the given index
-  virtual void TransformOrientationOff(
-    unsigned int index); ///< sets the TransformOrientation flag to false for the given index
-
-  /** @brief Defines an offset for a representation object. This offset is applied before the object is visualized.
-   *         If no offset is given, no offset will be used. To deactivate the offset just set it to nullptr. The offset
-   * is deactivated by default.
-   * @param index
-   * @param offset The new offset which will be set. Set to nullptr to deactivate the offset.
-   */
-  void SetOffset(int index, mitk::AffineTransform3D::Pointer offset);
-
-  /** Sets the rotation mode of this class. See documentation of enum RotationMode for details
-   *  on the different modes.
-   *  CAUTION: The rotation mode can only be changed for backward compatibility of old WRONG code.
-   *           PLEASE DO NOT CHANGE THE ROTATION MODE UNLESS YOU ARE KNOWING EXACTLY WHAT YOU ARE DOING!
-   */
-  virtual void SetRotationMode(RotationMode r);
-
-  /** @return Returns the offset of a represenation object. Returns nullptr if there is no offset. */
-  mitk::AffineTransform3D::Pointer GetOffset(int index);
-
-  /**
-   *\brief Get the number of added BaseData associated to NavigationData
-   * \return Returns the size of the internal map
-   */
-  RepresentationPointerMapSizeType GetNumberOfToolRepresentations() const { return m_RepresentationVectorMap.size(); }
-
-  /*
-   * \brief Transfer the information from the input to the associated BaseData
-   */
-  void GenerateData() override;
-  /**
+   /**
    * \brief Constructor
    **/
   SplineDataObjectVisualizationFilter(mitk::NavigationToolStorage *m_toolStorage,
@@ -224,6 +125,12 @@ public:
    * \brief Destructor
    **/
   ~SplineDataObjectVisualizationFilter() override;
+
+  mitk::BaseData::Pointer GetRepresentationObject(unsigned int idx) const;
+
+  void SetRepresentationObject(unsigned int idx, mitk::BaseData::Pointer data);
+
+  void SetRepresentationObjects(unsigned int idx, const std::vector<mitk::BaseData::Pointer> &data);
 
 
 protected:
