@@ -176,7 +176,6 @@ See LICENSE.txt or http://www.mitk.org for details.
 #include <vtkPlane.h>
 #include <vtkFloatArray.h>
 #include "vtkGarbageCollector.h"
-#include <vtkTubeFilter.h>
 #include <vtkQuadricDecimation.h>
 #include <vtkGenericSubdivisionErrorMetric.h>
 #include "vtkGeometricErrorMetric.h"
@@ -283,8 +282,6 @@ void SplineVisualisationTPMeasurments::StoreUISettings()
   settings.setValue("toolStorageFilename", QVariant(m_ToolStorageFilename));
   settings.setValue("VolumeSelectionBox", QVariant(m_Controls.m_SpVolumeSelectionBox->currentIndex()));
   settings.setValue("SimpleModeEnabled", QVariant(m_SimpleModeEnabled));
-  settings.setValue("OpenIGTLinkDataFormat", QVariant(m_Controls.m_SpOpenIGTLinkDataFormat->currentIndex()));
-  settings.setValue("EnableOpenIGTLinkMicroService", QVariant(m_Controls.m_SpEnableOpenIGTLinkMicroService->isChecked()));
   settings.endGroup();
 }
 //! [StoreUISettings]
@@ -308,18 +305,14 @@ void SplineVisualisationTPMeasurments::LoadUISettings()
   m_WorkerThread = new QThread();
   m_TrackingLoggingTimer = new QTimer();
   m_TimeoutTimer = new QTimer();
+  m_reconnect = true;
   numUpdates = 0;
   this->m_PointSetTimer = new QTimer(this);
   this->m_TrackingRenderTimer = new QTimer(this);
   // Update Timer @ timeout event
   m_SplineVis = false;
   QTimerEvent *timeEvent = new QTimerEvent(20);
-  int fps = 60;                                       // or 30
-  this->m_TrackingRenderTimer->setInterval(10 / fps); // 10/60
-
-  //this->connect(m_TrackingRenderTimer, SIGNAL(timeout()), this, SLOT(&TimerSlot()));
-  // this->m_TrackingRenderTimer->start(1000); 
-
+  this->m_TrackingRenderTimer->setInterval(10 / m_fps); // 10/60
   QWidget *viewParent = new QWidget();
     // Create toplevel widget with vertical layout
   QVBoxLayout *vlayout = new QVBoxLayout(viewParent);
@@ -351,7 +344,7 @@ void SplineVisualisationTPMeasurments::LoadUISettings()
   renderWindow.GetRenderer()->GetVtkRenderer()->ResetCamera();
 
   // Tell the multiWidget which DataStorage to render
-  mitk::BaseRenderer *renderer = renderWindow.GetRenderer();
+  mitk::BaseRenderer *renderer = mitk::BaseRenderer::Pointer();//renderWindow.GetRenderer();
   multiWidget->SetDataStorage(m_DataStorage);
   // Initialize views as axial, sagittal, coronar (from top-left to bottom)
   m_TimeGeometry = m_DataStorage->ComputeBoundingGeometry3D(m_DataStorage->GetAll());
@@ -384,9 +377,19 @@ void SplineVisualisationTPMeasurments::LoadUISettings()
  /* Create the ComboBox elements list (here we use QString) */
   QList<QString> stringsMethodList;
   QList<QString> stringsEMSensorList;
+  QList<QString> stringsGlobalROIList;
   stringsMethodList.append("2D Spline");
   stringsMethodList.append("3D Tube");
+  stringsMethodList.append("Contour");
   // stringsList.append("3d Tube + Third Eye Extention");
+
+  stringsGlobalROIList.append("arbitrary coordinates");
+  stringsGlobalROIList.append("arbitrary coordinates (#2)");
+  stringsGlobalROIList.append("arbitrary coordinates (#3)");
+  stringsGlobalROIList.append("duodenum coordinates");
+  stringsGlobalROIList.append("duodenum coordinates (#2)");
+  stringsGlobalROIList.append("esophagus and stomach coordinates");
+  stringsGlobalROIList.append("esophagus and stomach coordinates (#2)");
   stringsEMSensorList.append("1");
   stringsEMSensorList.append("2");
   stringsEMSensorList.append("3");
@@ -402,6 +405,8 @@ void SplineVisualisationTPMeasurments::LoadUISettings()
   m_Controls.VisMethodcomboBox->setCurrentIndex(0);
   m_Controls.NumEMTrackSensorCombobox->addItems(stringsEMSensorList);
   m_Controls.NumEMTrackSensorCombobox->setCurrentIndex(2);
+  m_Controls.m_globalROISelectionBox->addItems(stringsGlobalROIList);
+  m_Controls.m_globalROISelectionBox->setCurrentIndex(0);
 
   us::ModuleContext *context = us::GetModuleContext();
 
@@ -490,9 +495,14 @@ void SplineVisualisationTPMeasurments::LoadUISettings()
           this,
           [this, renderer]()
           {
-            IGTMeasurementRLEMSensor3DSpline(renderer, m_Controls.m_SplineTrackingDeviceSelectionWidget);
-            this->connect(m_TrackingRenderTimer, SIGNAL(timeout()), this, SLOT(TimerSlot()));
-            this->m_TrackingRenderTimer->start(1000); 
+            //IGTMeasurementRLEMSensor3DSpline(renderer, m_Controls.m_SplineTrackingDeviceSelectionWidget);
+            if (m_reconnect)
+            {
+              InitialiseTimerSlot();
+              // this->connect(m_TrackingRenderTimer, SIGNAL(timeout()), this, SLOT(UpdateTimerSlot()));
+              // this->m_TrackingRenderTimer->start(1000);
+              // m_reconnect = false;
+            }
           });
 
 
@@ -501,9 +511,14 @@ void SplineVisualisationTPMeasurments::LoadUISettings()
         this,
           [this, renderer]()
           {
-            IGTMeasurementRLEMSensor3DSpline(renderer, m_Controls.m_SplineTrackingDeviceSelectionWidget);
-            this->connect(m_TrackingRenderTimer, SIGNAL(timeout()), this, SLOT(TimerSlot()));
-            this->m_TrackingRenderTimer->start(1000); 
+           // IGTMeasurementRLEMSensor3DSpline(renderer, m_Controls.m_SplineTrackingDeviceSelectionWidget);
+            if (m_reconnect)
+            {
+              InitialiseTimerSlot();
+             // this->connect(m_TrackingRenderTimer, SIGNAL(timeout()), this, SLOT(UpdateTimerSlot()));
+             // this->m_TrackingRenderTimer->start(1000);
+             // m_reconnect = false;
+            }
           });
 
   connect(m_Controls.ToogleSplinesButtonIGTRTT,
@@ -561,15 +576,17 @@ void SplineVisualisationTPMeasurments::SpOnFreezeUnfreezeTracking(QWidget *paren
     {
       
       m_Worker->GetTrackingDeviceSource()->Freeze();
-      UpdateTimer(true, parent, renderer, m_DataStorage, m_toolStorage);
+      StopTimer();
       m_Controls.m_SpFreezeUnfreezeTrackingButton->setText("Unfreeze Tracking");
       m_Controls.m_SpTrackingFrozenLabel->setVisible(true);
     }
     else if (m_Controls.m_SpFreezeUnfreezeTrackingButton->text() == "Unfreeze Tracking")
     {
       m_Worker->GetTrackingDeviceSource()->UnFreeze();
+      this->m_TrackingRenderTimer->start(1000); 
       m_Controls.m_SpFreezeUnfreezeTrackingButton->setText("Freeze Tracking");
       m_Controls.m_SpTrackingFrozenLabel->setVisible(false);
+
     }
 }
 
@@ -596,12 +613,6 @@ void SplineVisualisationTPMeasurments::StartReadingPoints()
 {
   MITK_INFO << "Data was successfully read and loaded!" << std::endl;
   MITK_INFO << "Start QTimer..." << std::endl;
-
-  mitk::DataNode::Pointer datanode = mitk::DataNode::Pointer();
-  datanode->SetName("Tool_0");
-  datanode->SetBoolProperty("show contour", true);
-  datanode->SetFloatProperty("pointsize", 5);
-
   // update position (sequential player)
   connect(this->m_PointSetTimer,
           SIGNAL(timeout()),
@@ -728,7 +739,7 @@ void SplineVisualisationTPMeasurments::OnTrackingVolumeChanged(QString qstr)
   else
     m_TrackingVolumeNode->SetOpacity(0.25);
 
-  GlobalReinit();
+  // this->GlobalReinit();
 }
 
 void SplineVisualisationTPMeasurments::IGTMeasurementRLEMSensor3DSpline(mitk::BaseRenderer *renderer, QWidget *parent)
@@ -736,10 +747,14 @@ void SplineVisualisationTPMeasurments::IGTMeasurementRLEMSensor3DSpline(mitk::Ba
   if (m_Controls.m_SpStartStopTrackingButton->text() == "Start Tracking")
   {
     m_Controls.m_SpStartStopTrackingButton->setText("Stop Tracking");
+    m_reconnect = true;
   }
   else
   {
     m_Controls.m_SpStartStopTrackingButton->setText("Start Tracking");
+    StopTimer();
+    m_reconnect = false;
+    return;
   }
 
   // get TrackingToolboxAutoSave.IGTToolStorage
@@ -814,13 +829,14 @@ void SplineVisualisationTPMeasurments::IGTMeasurementRLEMSensor3DSpline(mitk::Ba
                    ->GetPointer()
               << std::endl;
 
-  UpdateTimer(false, parent, renderer, m_DataStorage, m_toolStorage);
+ m_Controls.m_SpTrackingFrozenLabel->setVisible(false);
+ m_Controls.m_TrackingControlLabel->setText("Status: connected");
+ qDebug() << "Start Update QTimer...";
 
   // refresh view and status widget
-  this->GlobalReinit();
+  //this->GlobalReinit();
 
   mitk::RenderingManager::GetInstance()->RequestUpdateAll();
-   
 
 }
 void SplineVisualisationTPMeasurments::StopTrackingMechanism() {
@@ -848,52 +864,78 @@ void SplineVisualisationTPMeasurments::GlobalReinit()
   mitk::RenderingManager::GetInstance()->InitializeViews(bounds);
 }
 
-void SplineVisualisationTPMeasurments::TimerSlot()
-{
+void SplineVisualisationTPMeasurments::InitialiseTimerSlot() {
   m_SplineReferencePointsDataNode = mitk::DataNode::New();
+  mitk::PointSet::Pointer m_SplineReferencePointSet = mitk::PointSet::New();
+  m_SplineReferencePointsDataNode->SetData(m_SplineReferencePointSet);
+  m_SplineReferencePointsDataNode->SetName("Spline Reference PointSet");
+  this->GetDataStorage()->Add(m_SplineReferencePointsDataNode);
   SplineDataObjectVisualizationFilter *m_splineDataObjectVisualisationfilter =
     new SplineDataObjectVisualizationFilter(this->m_toolStorage, renderer, m_DataStorage);
-  m_Toolcount =
-    m_Controls.m_SplineTrackingDeviceSelectionWidget->GetSelectedNavigationDataSource()->GetNumberOfOutputs();
-  m_NaviDataSourceSelection = m_Controls.m_SplineTrackingDeviceSelectionWidget;
+  MITK_INFO << "Initialise..." << std::endl;
+}
 
+
+void SplineVisualisationTPMeasurments::UpdateTimerSlot()
+{
+ 
+  m_Toolcount = m_Controls.m_SplineTrackingDeviceSelectionWidget->GetSelectedNavigationDataSource()->GetNumberOfOutputs();
+  m_NaviDataSourceSelection = m_Controls.m_SplineTrackingDeviceSelectionWidget;
+ 
+  int selectiontype = m_Controls.m_TrackingPointerSelectionBox->currentIndex();
   // update position (sequential player)
   SplineDataObjectVisualizationFilter::SplineReturnValues splineReturnValues =
     m_splineDataObjectVisualisationfilter->InputTrackingData(
-      m_NaviDataSourceSelection, m_DataStorage, renderer, m_Toolcount);
+      m_NaviDataSourceSelection, m_DataStorage, renderer, m_Toolcount, selectiontype);
 
-  this->GetDataStorage()->Add(splineReturnValues.splineDataNode);
-  m_SplineReferencePointsDataNode->SetData(splineReturnValues.m_SplineReferencePointSet);
-  m_SplineReferencePointsDataNode->SetName("Spline Reference PointSet");
-  this->GetDataStorage()->Add(m_SplineReferencePointsDataNode);
+  if (this->GetDataStorage()->GetNamedNode("Contour Datanode") == NULL || 
+      this->GetDataStorage()->GetNamedNode("Spline Function") == NULL || 
+      this->GetDataStorage()->GetNamedNode("Tube Function") == NULL)
+  {
+    this->GetDataStorage()->Add(splineReturnValues.splineDataNode); // TODO only once Add Update 
+  }
+  else
+  {
+    if (this->GetDataStorage()->GetNamedNode("Contour Datanode") != NULL)
+    {
+      this->GetDataStorage()->GetNamedNode("Contour Datanode")->SetData(splineReturnValues.splineDataNode->GetData());
+    } 
+        if (this->GetDataStorage()->GetNamedNode("Spline Function") != NULL)
+    {
+      this->GetDataStorage()->GetNamedNode("Spline Function")->SetData(splineReturnValues.splineDataNode->GetData());
+    } 
+            if (this->GetDataStorage()->GetNamedNode("Tube Function") != NULL)
+    {
+      this->GetDataStorage()->GetNamedNode("Tube Function")->SetData(splineReturnValues.splineDataNode->GetData());
+    } 
+
+  }
+  if (this->GetDataStorage()->GetNamedNode("Spline Reference PointSet") == NULL)
+  {
+    m_SplineReferencePointsDataNode->SetData(splineReturnValues.m_SplineReferencePointSet);
+    m_SplineReferencePointsDataNode->SetName("Spline Reference PointSet");
+    this->GetDataStorage()->Add(m_SplineReferencePointsDataNode);
+  }
+  else
+  {
+    this->GetDataStorage()
+      ->GetNamedNode("Spline Reference PointSet")
+      ->SetData(splineReturnValues.m_SplineReferencePointSet);
+  }
   qDebug() << "Update ... " << numUpdates << "";
   numUpdates++;
 }
 
-void SplineVisualisationTPMeasurments::UpdateTimer(bool stop,
-                                                   QWidget *parent,
-                                                   mitk::BaseRenderer *renderer,
-                                                   mitk::StandaloneDataStorage *m_DataStorage,
-                                                   mitk::NavigationToolStorage::Pointer m_toolstorage)
+void SplineVisualisationTPMeasurments::StopTimer()
 {
-  m_Controls.m_SpTrackingFrozenLabel->setVisible(false);
-  m_Controls.m_TrackingControlLabel->setText("Status: connected");
-  qDebug() << "Start Update QTimer...";
-
-
- 
-
-  if (stop)
-  {
     this->m_TrackingRenderTimer->stop();
     this->disconnect(m_TrackingRenderTimer, SIGNAL(timeout()),
                      this,
-                     SLOT(&TimerSlot()));
-    m_TrackingRenderTimer = NULL;
-    this->m_TrackingRenderTimer;
+                     SLOT(UpdateTimerSlot()));
+    m_TrackingRenderTimer = new QTimer();
+    this->m_TrackingRenderTimer->setInterval(10 / m_fps); // 100/60
+    this->m_TrackingRenderTimer->stop();
     MITK_INFO << "QMITK Timer was stopped" << std::endl;
-  }
-
 }
 
 
@@ -1128,7 +1170,7 @@ void SplineVisualisationTPMeasurments::MainSplineGenerationFunction(mitk::BaseRe
   // vtkActor
   vtkNew<vtkActor> pointActor;
   pointActor->SetMapper(pointMapper);
-  pointActor->GetProperty()->SetColor(colors->GetColor3d("Peacock").GetData());
+  pointActor->GetProperty()->SetColor(colors->GetColor3d("Red").GetData());
   // Setup render window, renderer, and interactor
   vtkNew<vtkRenderWindow> vtkrenderWindow;
   vtkrenderWindow->AddRenderer(vtkrenderer);
@@ -1171,10 +1213,6 @@ void SplineVisualisationTPMeasurments::MainSplineGenerationFunction(mitk::BaseRe
   // now create a new QmitkRenderWindow with this renderingManager as parameter
   // retrieve a possibly existing IRenderWindowPart
   // #4
-  mitk::Mapper *mitkmapper = mitk::Mapper::Pointer();
-  //mitkmapper->New();
-  //mitkmapper->SetDataNode(splineDataNode);
-  // #5
   mitk::VtkMapper *mitkVtkMapper = mitk::VtkMapper::Pointer();
   mitkVtkMapper->New();
   // caluclate object based geometric error 

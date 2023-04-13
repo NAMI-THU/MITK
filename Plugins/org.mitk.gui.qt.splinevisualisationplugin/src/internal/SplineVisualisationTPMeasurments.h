@@ -163,6 +163,7 @@ public:
   SplineVisualisationTPMeasurments();
   ~SplineVisualisationTPMeasurments();
 
+  void InitialiseTimerSlot();
 
   struct point
   {
@@ -207,10 +208,11 @@ public:
   QTimer *m_TrackingLoggingTimer;
   QTimer *m_TimeoutTimer;
   bool threeDVis;
-  bool m_connected;                                     ///> bool that is true when a tracking device is connected
   bool m_logging;                                       ///> bool which is true if logging is running, false if not
   bool m_ShowHideToolAxis;       ///> bool, which will be true, if the tool axis is visible during tracking
   int m_loggedFrames;            ///> stores the current number of logged frames if logging is on
+  bool m_reconnect;
+  int m_fps = 60; // or 30
   QString m_ToolStorageFilename; ///>stores the filename of the current tool storage
   QString m_AutoSaveFilename;    ///>a filename for auto saving tools if no m_ToolStorageFilename was given by the user
   bool m_SimpleModeEnabled = false;
@@ -298,15 +300,11 @@ public:
   QString SearchForLogfiles();
   virtual void ReadCSVPoints();
 
- void UpdateTimer(bool stop,
-                   QWidget *parent,
-                   mitk::BaseRenderer *renderer,
-                   mitk::StandaloneDataStorage *dataStorage,
-                   mitk::NavigationToolStorage::Pointer m_toolstorage);
+ void StopTimer();
   void SpOnFreezeUnfreezeTracking(QWidget *parent, mitk::StandaloneDataStorage *dataStorage);
 
  public slots:
-    void TimerSlot();
+    void UpdateTimerSlot();
  
  
   

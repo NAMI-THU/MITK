@@ -386,7 +386,7 @@ p, li { white-space: pre-wrap; }
             <item>
              <widget class="QSpinBox" name="m_PSReferenceSplineSpinBox">
               <property name="value">
-               <number>1</number>
+               <number>5</number>
               </property>
              </widget>
             </item>
@@ -497,8 +497,64 @@ p, li { white-space: pre-wrap; }
            <x>40</x>
            <y>110</y>
            <width>681</width>
-           <height>441</height>
+           <height>331</height>
           </rect>
+         </property>
+        </widget>
+        <widget class="QLabel" name="label_9">
+         <property name="geometry">
+          <rect>
+           <x>60</x>
+           <y>460</y>
+           <width>653</width>
+           <height>31</height>
+          </rect>
+         </property>
+         <property name="font">
+          <font>
+           <pointsize>10</pointsize>
+           <weight>75</weight>
+           <bold>true</bold>
+          </font>
+         </property>
+         <property name="text">
+          <string>Configure ROI  </string>
+         </property>
+         <property name="alignment">
+          <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignTop</set>
+         </property>
+        </widget>
+        <widget class="QComboBox" name="m_globalROISelectionBox">
+         <property name="geometry">
+          <rect>
+           <x>60</x>
+           <y>530</y>
+           <width>601</width>
+           <height>20</height>
+          </rect>
+         </property>
+        </widget>
+        <widget class="QLabel" name="label_10">
+         <property name="geometry">
+          <rect>
+           <x>60</x>
+           <y>490</y>
+           <width>653</width>
+           <height>31</height>
+          </rect>
+         </property>
+         <property name="font">
+          <font>
+           <pointsize>10</pointsize>
+           <weight>50</weight>
+           <bold>false</bold>
+          </font>
+         </property>
+         <property name="text">
+          <string>Choose for Global ROI type with predefined transformations and adjustments: </string>
+         </property>
+         <property name="alignment">
+          <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignTop</set>
          </property>
         </widget>
        </widget>
@@ -802,108 +858,20 @@ Mode</string>
         <attribute name="title">
          <string>Options</string>
         </attribute>
-        <widget class="QGroupBox" name="groupBox_2">
-         <property name="geometry">
-          <rect>
-           <x>10</x>
-           <y>291</y>
-           <width>661</width>
-           <height>95</height>
-          </rect>
-         </property>
-         <property name="title">
-          <string>Open IGT Link</string>
-         </property>
-         <layout class="QVBoxLayout" name="verticalLayout_15">
-          <item>
-           <widget class="QCheckBox" name="m_SpEnableOpenIGTLinkMicroService">
-            <property name="text">
-             <string>Enable Open IGT Link MicroService</string>
-            </property>
-            <property name="checked">
-             <bool>true</bool>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QLabel" name="label_7">
-            <property name="text">
-             <string>Select Open IGT Link Data Format:</string>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QComboBox" name="m_SpOpenIGTLinkDataFormat">
-            <item>
-             <property name="text">
-              <string>TRANSFORM</string>
-             </property>
-            </item>
-            <item>
-             <property name="text">
-              <string>QTDATA</string>
-             </property>
-            </item>
-            <item>
-             <property name="text">
-              <string>TDATA</string>
-             </property>
-            </item>
-            <item>
-             <property name="text">
-              <string>POSITION</string>
-             </property>
-            </item>
-           </widget>
-          </item>
-         </layout>
-        </widget>
-        <widget class="QGroupBox" name="groupBox_5">
-         <property name="geometry">
-          <rect>
-           <x>10</x>
-           <y>513</y>
-           <width>651</width>
-           <height>76</height>
-          </rect>
-         </property>
-         <property name="title">
-          <string>Tool Visualization Options</string>
-         </property>
-         <layout class="QGridLayout" name="gridLayout_5">
-          <item row="0" column="0">
-           <widget class="QCheckBox" name="m_SpShowHideToolProjectionCheckBox">
-            <property name="enabled">
-             <bool>true</bool>
-            </property>
-            <property name="text">
-             <string>Show Tool Projection</string>
-            </property>
-           </widget>
-          </item>
-          <item row="0" column="1">
-           <widget class="QComboBox" name="m_Sptoolselector"/>
-          </item>
-          <item row="1" column="0">
-           <widget class="QCheckBox" name="m_SpShowHideToolAxisCheckBox">
-            <property name="enabled">
-             <bool>false</bool>
-            </property>
-            <property name="text">
-             <string>Show Tool Axis</string>
-            </property>
-           </widget>
-          </item>
-         </layout>
-        </widget>
         <widget class="QGroupBox" name="m_UpdateRateOptionsGroupBox">
          <property name="geometry">
           <rect>
            <x>10</x>
            <y>50</y>
-           <width>671</width>
+           <width>711</width>
            <height>134</height>
           </rect>
+         </property>
+         <property name="font">
+          <font>
+           <weight>75</weight>
+           <bold>true</bold>
+          </font>
          </property>
          <property name="title">
           <string>Update Rate Options</string>
@@ -1057,11 +1025,17 @@ Mode</string>
         <widget class="QGroupBox" name="m_SpOtherOptionsGroupBox">
          <property name="geometry">
           <rect>
-           <x>10</x>
-           <y>392</y>
-           <width>331</width>
-           <height>115</height>
+           <x>20</x>
+           <y>700</y>
+           <width>721</width>
+           <height>191</height>
           </rect>
+         </property>
+         <property name="font">
+          <font>
+           <weight>50</weight>
+           <bold>false</bold>
+          </font>
          </property>
          <property name="title">
           <string>Other Options</string>
@@ -1071,13 +1045,6 @@ Mode</string>
            <widget class="QCheckBox" name="m_SpShowToolQuaternions">
             <property name="text">
              <string>Show Tool Quaternions</string>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QCheckBox" name="m_SpSimpleUI">
-            <property name="text">
-             <string>Simple UI</string>
             </property>
            </widget>
           </item>
@@ -1092,6 +1059,29 @@ Mode</string>
            <widget class="QCheckBox" name="m_SpInverseMode">
             <property name="text">
              <string>Inverse mode (Quaternions are stored inverse)</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QCheckBox" name="m_SpShowHideToolProjectionCheckBox">
+            <property name="enabled">
+             <bool>true</bool>
+            </property>
+            <property name="text">
+             <string>Show Tool Projection</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QComboBox" name="m_Sptoolselector"/>
+          </item>
+          <item>
+           <widget class="QCheckBox" name="m_SpShowHideToolAxisCheckBox">
+            <property name="enabled">
+             <bool>false</bool>
+            </property>
+            <property name="text">
+             <string>Show Tool Axis</string>
             </property>
            </widget>
           </item>
@@ -1121,12 +1111,12 @@ Mode</string>
           <rect>
            <x>10</x>
            <y>190</y>
-           <width>661</width>
-           <height>95</height>
+           <width>711</width>
+           <height>121</height>
           </rect>
          </property>
          <property name="title">
-          <string>Tracking Volume Options</string>
+          <string>Tracking Volumn Options</string>
          </property>
          <layout class="QVBoxLayout" name="verticalLayout_7">
           <item>
@@ -1144,6 +1134,12 @@ Mode</string>
           </item>
           <item>
            <widget class="QLabel" name="label_5">
+            <property name="maximumSize">
+             <size>
+              <width>12000</width>
+              <height>12000</height>
+             </size>
+            </property>
             <property name="text">
              <string>Select Model:</string>
             </property>
@@ -1153,6 +1149,207 @@ Mode</string>
            <widget class="QComboBox" name="m_SpVolumeSelectionBox"/>
           </item>
          </layout>
+        </widget>
+        <widget class="QScrollArea" name="m_globalROIAreaScrollContext">
+         <property name="geometry">
+          <rect>
+           <x>40</x>
+           <y>410</y>
+           <width>141</width>
+           <height>261</height>
+          </rect>
+         </property>
+         <property name="widgetResizable">
+          <bool>true</bool>
+         </property>
+         <widget class="QWidget" name="scrollAreaWidgetContents">
+          <property name="geometry">
+           <rect>
+            <x>0</x>
+            <y>0</y>
+            <width>139</width>
+            <height>259</height>
+           </rect>
+          </property>
+         </widget>
+        </widget>
+        <widget class="QLabel" name="regionOfIntrestLabel">
+         <property name="geometry">
+          <rect>
+           <x>20</x>
+           <y>330</y>
+           <width>151</width>
+           <height>21</height>
+          </rect>
+         </property>
+         <property name="font">
+          <font>
+           <weight>75</weight>
+           <bold>true</bold>
+          </font>
+         </property>
+         <property name="text">
+          <string>Region of Intrest Options</string>
+         </property>
+        </widget>
+        <widget class="QLabel" name="globalConstextLabel">
+         <property name="geometry">
+          <rect>
+           <x>40</x>
+           <y>370</y>
+           <width>151</width>
+           <height>21</height>
+          </rect>
+         </property>
+         <property name="text">
+          <string>Global ROI Context</string>
+         </property>
+        </widget>
+        <widget class="QLabel" name="globalConstextLabel_2">
+         <property name="geometry">
+          <rect>
+           <x>430</x>
+           <y>370</y>
+           <width>151</width>
+           <height>21</height>
+          </rect>
+         </property>
+         <property name="text">
+          <string>Local ROI Context</string>
+         </property>
+        </widget>
+        <widget class="QScrollArea" name="m_localROIContextScrollContext">
+         <property name="geometry">
+          <rect>
+           <x>430</x>
+           <y>410</y>
+           <width>141</width>
+           <height>261</height>
+          </rect>
+         </property>
+         <property name="widgetResizable">
+          <bool>true</bool>
+         </property>
+         <widget class="QWidget" name="scrollAreaWidgetContents_2">
+          <property name="geometry">
+           <rect>
+            <x>0</x>
+            <y>0</y>
+            <width>139</width>
+            <height>259</height>
+           </rect>
+          </property>
+         </widget>
+        </widget>
+        <widget class="QPushButton" name="m_addGloblaContextButton">
+         <property name="geometry">
+          <rect>
+           <x>200</x>
+           <y>510</y>
+           <width>75</width>
+           <height>23</height>
+          </rect>
+         </property>
+         <property name="text">
+          <string>Add</string>
+         </property>
+        </widget>
+        <widget class="QPushButton" name="m_removeGlobalContextButton">
+         <property name="geometry">
+          <rect>
+           <x>300</x>
+           <y>510</y>
+           <width>75</width>
+           <height>23</height>
+          </rect>
+         </property>
+         <property name="text">
+          <string>Remove</string>
+         </property>
+        </widget>
+        <widget class="QCheckBox" name="m_hideGlobalContextRadioB">
+         <property name="enabled">
+          <bool>true</bool>
+         </property>
+         <property name="geometry">
+          <rect>
+           <x>200</x>
+           <y>540</y>
+           <width>691</width>
+           <height>31</height>
+          </rect>
+         </property>
+         <property name="text">
+          <string>Hide Global Context</string>
+         </property>
+         <property name="checked">
+          <bool>false</bool>
+         </property>
+        </widget>
+        <widget class="QCheckBox" name="m_hideGlobalContextRadioB_2">
+         <property name="enabled">
+          <bool>true</bool>
+         </property>
+         <property name="geometry">
+          <rect>
+           <x>580</x>
+           <y>540</y>
+           <width>691</width>
+           <height>31</height>
+          </rect>
+         </property>
+         <property name="text">
+          <string>Hide Local Context</string>
+         </property>
+         <property name="checked">
+          <bool>false</bool>
+         </property>
+        </widget>
+        <widget class="QComboBox" name="m_GlobalROISelectionBox">
+         <property name="geometry">
+          <rect>
+           <x>200</x>
+           <y>450</y>
+           <width>181</width>
+           <height>20</height>
+          </rect>
+         </property>
+        </widget>
+        <widget class="QPushButton" name="pushButton_3">
+         <property name="geometry">
+          <rect>
+           <x>680</x>
+           <y>510</y>
+           <width>75</width>
+           <height>23</height>
+          </rect>
+         </property>
+         <property name="text">
+          <string>PushButton</string>
+         </property>
+        </widget>
+        <widget class="QPushButton" name="m_addlocalcontextButton">
+         <property name="geometry">
+          <rect>
+           <x>580</x>
+           <y>510</y>
+           <width>75</width>
+           <height>23</height>
+          </rect>
+         </property>
+         <property name="text">
+          <string>Add</string>
+         </property>
+        </widget>
+        <widget class="QComboBox" name="m_localROIContextSelectionBox">
+         <property name="geometry">
+          <rect>
+           <x>580</x>
+           <y>450</y>
+           <width>181</width>
+           <height>20</height>
+          </rect>
+         </property>
         </widget>
        </widget>
       </widget>

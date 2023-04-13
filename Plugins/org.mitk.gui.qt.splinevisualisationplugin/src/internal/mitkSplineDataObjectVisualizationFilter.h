@@ -72,7 +72,7 @@ public:
    */
  
 
-  mitk::DataStorage *m_threeDView;
+  mitk::DataStorage *m_threeDView; // TODO Smart pointer umstellen ::POinter
   mitk::NavigationToolStorage *m_toolStorage;
   mitk::BaseRenderer *renderer;
   mitk::StandaloneDataStorage *dataStorage;
@@ -92,9 +92,17 @@ public:
 
   mitk::NavigationDataObjectVisualizationFilter::RotationMode m_RotationMode; ///< defines the rotation mode Standard or Transposed, Standard is default
 
-  mitk::DataNode::Pointer GetSplineDataNode(std::vector<mitk::NavigationData::Pointer> vecEMToolData);
+  mitk::DataNode::Pointer GetSplineDataNode(std::vector<mitk::NavigationData::Pointer> vecEMToolData, int selectiontype);
 
-  mitk::DataNode::Pointer ConvertVTKSplineRep(vtkNew<vtkPoints> vtkSpPoints, vtkNew<vtkCellArray> vcells);
+
+  mitk::DataNode::Pointer ConvertVTK2DSplineRep(
+  vtkSmartPointer<vtkPoints> vtkSpPoints,
+  mitk::PointSet *splinePointSet, vtkSmartPointer<vtkCellArray> vcells,
+  mitk::BaseRenderer *renderer);
+
+   mitk::DataNode::Pointer ConvertVTK3DTubeRep(vtkSmartPointer<vtkPoints> vtkSpPoints,
+                                                vtkSmartPointer<vtkCellArray> vcells,
+                                                mitk::BaseRenderer *renderer);
 
   struct point
   {
@@ -109,11 +117,12 @@ public:
     mitk::PointSet::Pointer m_SplineReferencePointSet;
   };
 
-  SplineReturnValues SplineDataObjectVisualizationFilter::InputTrackingData(
+ SplineDataObjectVisualizationFilter::SplineReturnValues InputTrackingData(
     QmitkNavigationDataSourceSelectionWidget *navidatasourceselection,
     mitk::StandaloneDataStorage *dataStorage,
     mitk::BaseRenderer *renderer,
-    int currentSensoryIndex);
+    int currentSensoryIndex,
+    int selectiontype);
 
    /**
    * \brief Constructor
