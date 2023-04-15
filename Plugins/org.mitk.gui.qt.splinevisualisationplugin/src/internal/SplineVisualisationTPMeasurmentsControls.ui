@@ -331,10 +331,10 @@ p, li { white-space: pre-wrap; }
         <widget class="QFrame" name="m_TrackingControlsFrame">
          <property name="geometry">
           <rect>
-           <x>47</x>
-           <y>565</y>
+           <x>50</x>
+           <y>510</y>
            <width>671</width>
-           <height>261</height>
+           <height>241</height>
           </rect>
          </property>
          <property name="frameShape">
@@ -345,24 +345,16 @@ p, li { white-space: pre-wrap; }
          </property>
          <layout class="QVBoxLayout" name="verticalLayout_5">
           <item>
-           <widget class="QLabel" name="label_8">
-            <property name="font">
-             <font>
-              <pointsize>10</pointsize>
-              <weight>75</weight>
-              <bold>true</bold>
-             </font>
-            </property>
-            <property name="text">
-             <string>Tracking Control</string>
-            </property>
-            <property name="alignment">
-             <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignTop</set>
-            </property>
-           </widget>
-          </item>
-          <item>
            <layout class="QHBoxLayout" name="horizontalLayout">
+            <property name="spacing">
+             <number>6</number>
+            </property>
+            <property name="topMargin">
+             <number>1</number>
+            </property>
+            <property name="bottomMargin">
+             <number>7</number>
+            </property>
             <item>
              <spacer name="horizontalSpacer">
               <property name="orientation">
@@ -400,39 +392,16 @@ p, li { white-space: pre-wrap; }
            </widget>
           </item>
           <item>
-           <layout class="QHBoxLayout" name="horizontalLayout_2">
-            <item>
-             <spacer name="horizontalSpacer_2">
-              <property name="orientation">
-               <enum>Qt::Horizontal</enum>
-              </property>
-              <property name="sizeHint" stdset="0">
-               <size>
-                <width>40</width>
-                <height>20</height>
-               </size>
-              </property>
-             </spacer>
-            </item>
-            <item>
-             <widget class="QPushButton" name="m_SpStartStopTrackingButton">
-              <property name="minimumSize">
-               <size>
-                <width>142</width>
-                <height>0</height>
-               </size>
-              </property>
-              <property name="text">
-               <string>Start Tracking</string>
-              </property>
-             </widget>
-            </item>
-           </layout>
+           <widget class="QPushButton" name="ToogleSplinesButtonIGTRTT">
+            <property name="text">
+             <string>Activate Visualisation</string>
+            </property>
+           </widget>
           </item>
           <item>
-           <layout class="QHBoxLayout" name="horizontalLayout_11">
+           <layout class="QHBoxLayout" name="horizontalLayout_12">
             <item>
-             <spacer name="horizontalSpacer_9">
+             <spacer name="horizontalSpacer_11">
               <property name="orientation">
                <enum>Qt::Horizontal</enum>
               </property>
@@ -463,31 +432,11 @@ p, li { white-space: pre-wrap; }
                </size>
               </property>
               <property name="text">
-               <string>Freeze Tracking</string>
+               <string>Freeze Standard View</string>
               </property>
              </widget>
             </item>
            </layout>
-          </item>
-          <item>
-           <spacer name="horizontalSpacer_10">
-            <property name="orientation">
-             <enum>Qt::Horizontal</enum>
-            </property>
-            <property name="sizeHint" stdset="0">
-             <size>
-              <width>40</width>
-              <height>20</height>
-             </size>
-            </property>
-           </spacer>
-          </item>
-          <item>
-           <widget class="QPushButton" name="ToogleSplinesButtonIGTRTT">
-            <property name="text">
-             <string>Deactivate Splines</string>
-            </property>
-           </widget>
           </item>
          </layout>
         </widget>
@@ -497,15 +446,15 @@ p, li { white-space: pre-wrap; }
            <x>40</x>
            <y>110</y>
            <width>681</width>
-           <height>331</height>
+           <height>241</height>
           </rect>
          </property>
         </widget>
         <widget class="QLabel" name="label_9">
          <property name="geometry">
           <rect>
-           <x>60</x>
-           <y>460</y>
+           <x>50</x>
+           <y>370</y>
            <width>653</width>
            <height>31</height>
           </rect>
@@ -527,8 +476,8 @@ p, li { white-space: pre-wrap; }
         <widget class="QComboBox" name="m_globalROISelectionBox">
          <property name="geometry">
           <rect>
-           <x>60</x>
-           <y>530</y>
+           <x>70</x>
+           <y>440</y>
            <width>601</width>
            <height>20</height>
           </rect>
@@ -537,8 +486,8 @@ p, li { white-space: pre-wrap; }
         <widget class="QLabel" name="label_10">
          <property name="geometry">
           <rect>
-           <x>60</x>
-           <y>490</y>
+           <x>50</x>
+           <y>410</y>
            <width>653</width>
            <height>31</height>
           </rect>
@@ -552,6 +501,29 @@ p, li { white-space: pre-wrap; }
          </property>
          <property name="text">
           <string>Choose for Global ROI type with predefined transformations and adjustments: </string>
+         </property>
+         <property name="alignment">
+          <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignTop</set>
+         </property>
+        </widget>
+        <widget class="QLabel" name="label_8">
+         <property name="geometry">
+          <rect>
+           <x>50</x>
+           <y>480</y>
+           <width>653</width>
+           <height>31</height>
+          </rect>
+         </property>
+         <property name="font">
+          <font>
+           <pointsize>10</pointsize>
+           <weight>75</weight>
+           <bold>true</bold>
+          </font>
+         </property>
+         <property name="text">
+          <string>Tracking Control</string>
          </property>
          <property name="alignment">
           <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignTop</set>

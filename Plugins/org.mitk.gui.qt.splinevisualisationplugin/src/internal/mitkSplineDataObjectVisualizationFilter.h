@@ -71,7 +71,7 @@ public:
    *  use SetRotationMode to change the mode.
    */
  
-
+  bool m_resetRenderer;
   mitk::DataStorage *m_threeDView; // TODO Smart pointer umstellen ::POinter
   mitk::NavigationToolStorage *m_toolStorage;
   mitk::BaseRenderer *renderer;
@@ -79,6 +79,9 @@ public:
   mitk::TrackingDeviceType m_trackingDeviceType;
   mitk::Geometry3D *m_toolIconVisualization;
   SplineVisualisationTPMeasurments *splineTPMeasurements;
+
+  vtkNew<vtkRenderWindow> vtkrenderWindow;
+  vtkRenderer *vtkrenderer;
 
   mitk::VirtualTrackingDevice *Emtracker;
 

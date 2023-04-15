@@ -150,8 +150,7 @@ public:
   static mitk::NavigationData fixedNavigationData;
   Ui::SplineVisualisationTPMeasurmentsControls m_Controls;
   mitk::BaseRenderer *renderer;
-  // RL IGT Measurement Attributes  
-  bool m_SplineVis;
+  bool m_initialise;
   mitk::CameraVisualization::Pointer m_VirtualView; ///< filter to update 
   mitk::PointSet::Pointer m_SplinePointSet;
   mitk::PointSet::Pointer m_SplineReferencePointSet;
@@ -301,7 +300,7 @@ public:
   virtual void ReadCSVPoints();
 
  void StopTimer();
-  void SpOnFreezeUnfreezeTracking(QWidget *parent, mitk::StandaloneDataStorage *dataStorage);
+  void SpOnFreezeUnfreezeDisplay(QWidget *parent, mitk::StandaloneDataStorage *dataStorage);
 
  public slots:
     void UpdateTimerSlot();

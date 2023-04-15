@@ -105,6 +105,8 @@ found in the LICENSE file.
 #include <vtkQuadricDecimation.h>
 #include <vtkGenericDataSet.h>
 #include <vtkActor.h>
+#include <vtkViewport.h>
+#include <mitkIOUtil.h>
 
 SplineDataObjectVisualizationFilter::SplineDataObjectVisualizationFilter(mitk::NavigationToolStorage *m_toolStorage,
                                                                          mitk::BaseRenderer *renderer,
@@ -118,6 +120,8 @@ SplineDataObjectVisualizationFilter::SplineDataObjectVisualizationFilter(mitk::N
   this->m_toolStorage;
   this->renderer;
   this->dataStorage;
+  vtkrenderer = vtkRenderer::New();
+  m_resetRenderer = false;
 }
 
 
@@ -214,6 +218,7 @@ SplineDataObjectVisualizationFilter::SplineReturnValues SplineDataObjectVisualiz
  // Update all render windows
  mitk::RenderingManager::GetInstance()->ForceImmediateUpdateAll();
  SplineDataObjectVisualizationFilter::SplineReturnValues result = {splineNode, m_SplineReferencePointSet};
+
  return result;
 }
 
@@ -278,12 +283,12 @@ mitk::DataNode::Pointer SplineDataObjectVisualizationFilter::ConvertVTK2DSplineR
   mitk::PointSet *splinePointSet, vtkSmartPointer<vtkCellArray> vcells,
   mitk::BaseRenderer *renderer)
 {
-  mitk::PointSetVtkMapper3D *pointsetVTKMapper = mitk::PointSetVtkMapper3D::New(); 
-  mitk::SplineVtkMapper3D *splineVtkMapper = mitk::SplineVtkMapper3D::New(); // .GetPointer();
+  mitk::SplineVtkMapper3D::Pointer splineVtkMapper = mitk::SplineVtkMapper3D::New();
   vtkNew<vtkPolyData> polyData;
   vtkNew<vtkNamedColors> colors;
   // parametric spline class
   vtkNew<vtkParametricSpline> parametricspline;
+  vtkNew<vtkRenderWindowInteractor> renderWindowInteractor;
   // parametricspline->SetNumberOfPoints(8);
   parametricspline->SetPoints(vtkSpPoints);
   // the spline representation widget and the parametric function
@@ -291,6 +296,7 @@ mitk::DataNode::Pointer SplineDataObjectVisualizationFilter::ConvertVTK2DSplineR
   vtkNew<vtkSplineRepresentation> splineRepresentation;
   splineRepresentation->SetParametricSpline(parametricspline);
   splineWidget->SetRepresentation(splineRepresentation);
+  splineWidget->SetInteractor(renderWindowInteractor);
   // Parametric function for spline
   vtkNew<vtkParametricFunctionSource> functionSource;
   functionSource->SetParametricFunction(parametricspline);
@@ -324,8 +330,6 @@ mitk::DataNode::Pointer SplineDataObjectVisualizationFilter::ConvertVTK2DSplineR
   sphereAnchorPoint->SetRadius(0.1);
   sphereAnchorPoint->GetInput();
   sphereAnchorPoint->SetInputConnection(functionSource->GetOutputPort());
-  //dataStorage->Add(static_cast<mitk::DataNode>(actor));
-  //dataStorage->Add(sphereAnchorPoint);
   vtkNew<vtkActor> polydataActor;
   polydataActor->SetMapper(polydatamapper);
   polydataActor->GetProperty()->SetColor(colors->GetColor3d("DarkSlateGrey").GetData());
@@ -333,32 +337,27 @@ mitk::DataNode::Pointer SplineDataObjectVisualizationFilter::ConvertVTK2DSplineR
   polydataActor->GetProperty()->SetLineWidth(3.0);
   polydataActor->GetProperty()->SetColor(1.0, 0.0, 0.0);
 
-  //renderer->SetDataStorage(dataStorage);
   // make DataNode and PointSet as Data insertion
-
-  //mitk::Spline::Pointer spline = mitk::Spline::New();
-  mitk::ScalarType controlPoints[] = {0.0, 0.0, 0.0, 1.0, 1.0, 1.0};
-  mitk::ScalarType knots[] = {0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0, 1.0};
-  //spline->SetControlPoints(controlPoints, 3, 2);
-  //spline->SetKnots(knots, 8);
-
   mitk::DataNode::Pointer convertedDataNode = mitk::DataNode::New();
   convertedDataNode->SetName("Spline Function");
   convertedDataNode->SetData(splinePointSet);
-  //convertedDataNode->SetProperty("name", mitk::StringProperty::New("Spline Function"));
-  //convertedDataNode->SetProperty("opacity", mitk::FloatProperty::New(1));
-  //convertedDataNode->SetProperty("pointsize", mitk::FloatProperty::New(4.5));
-  //convertedDataNode->SetProperty("line width", mitk::IntProperty::New(3));
+  convertedDataNode->SetProperty("name", mitk::StringProperty::New("Spline Function"));
+  convertedDataNode->SetProperty("opacity", mitk::FloatProperty::New(1));
+  convertedDataNode->SetProperty("pointsize", mitk::FloatProperty::New(4.5));
+  convertedDataNode->SetProperty("line width", mitk::IntProperty::New(3));
   convertedDataNode->SetColor(1.0, 1.0, 0.0);
   convertedDataNode->SetVisibility(true);
 
-  // splineVtkMapper->SetInput(spline);
-  // splineVtkMapper->Clone();
-  splineVtkMapper->SetDebug(true);
-  splineVtkMapper->SetDefaultProperties(convertedDataNode, renderer, true );
+  //mitk::DataNode::Pointer node = mitk::DataNode::New();
+  //node->SetData(splinePointSet);
+  //mitk::SplineVtkMapper3D::Pointer mapper = mitk::SplineVtkMapper3D::New();
+  //node->SetMapper(mitk::BaseRenderer::StandardMapperSlot::Standard3D, mapper);
   
-  convertedDataNode->SetMapper(renderer->StandardMapperSlot::Standard3D, splineVtkMapper);
-  splineVtkMapper->SetSplineResolution(5);
+  // splineVtkMapper->SetInput(spline);
+  
+  convertedDataNode->SetMapper(mitk::BaseRenderer::StandardMapperSlot::Standard3D, splineVtkMapper);
+  
+  // splineVtkMapper->SetSplineResolution(5);
   //splineVtkMapper->SetDataNode(convertedDataNode); // Problem Error TODO set m_SplinesActor (Actor) somehow
   //splineVtkMapper->ApplyProperties(polydataActor, renderer);
   //splineVtkMapper->UpdateVtkTransform(renderer);
@@ -370,17 +369,30 @@ mitk::DataNode::Pointer SplineDataObjectVisualizationFilter::ConvertVTK2DSplineR
 
   //convertedDataNode = splineVtkMapper->GetDataNode();
 
-  vtkNew<vtkRenderWindow> vtkrenderWindow;
-  vtkRenderer *vtkrenderer = vtkRenderer::New();
+  // reset window 
+  if (m_resetRenderer)
+  {
+  vtkrenderWindow->RemoveRenderer(vtkrenderer);
+  vtkrenderer->New();
+  vtkrenderer->SetBackground(colors->GetColor3d("Black").GetData());
+  vtkrenderer->RemoveAllViewProps();
+  vtkrenderer->ResetCamera();
   vtkrenderWindow->AddRenderer(vtkrenderer);
-  // vtkRenderWindow Interactor
+  vtkrenderWindow->Render();
+  }
+  // initialise window renderer
+  vtkrenderer->New();
+  vtkrenderWindow->SetDesiredUpdateRate(60.0);
   vtkrenderer->AddActor(polydataActor);
   vtkrenderer->AddActor(splineFuncActor);
   vtkrenderer->SetBackground(colors->GetColor3d("Black").GetData());
   vtkrenderWindow->SetSize(800, 800);
   vtkrenderWindow->AddRenderer(vtkrenderer);
+  // vtkRenderWindow Interactor
+  vtkrenderWindow->SetInteractor(renderWindowInteractor);
   // Render the scene
   vtkrenderWindow->Render();
+  m_resetRenderer = true;
   return convertedDataNode;
 }
 
@@ -388,9 +400,7 @@ mitk::DataNode::Pointer SplineDataObjectVisualizationFilter::ConvertVTK2DSplineR
                                             vtkSmartPointer<vtkCellArray> vcells,
                                             mitk::BaseRenderer *renderer)
 {
-  mitk::VtkMapper *vtkMapper = mitk::VtkMapper::Pointer();
-  mitk::SplineVtkMapper3D *splineVtkMapper = mitk::SplineVtkMapper3D::Pointer();
-  mitk::PointSetVtkMapper3D *pointVtkMapper3d = mitk::PointSetVtkMapper3D::Pointer();
+  mitk::SplineVtkMapper3D::Pointer splineVtkMapper = mitk::SplineVtkMapper3D::Pointer();
   // #1
   vtkNew<vtkNamedColors> colors;
   // parametric spline class
@@ -466,8 +476,7 @@ mitk::DataNode::Pointer SplineDataObjectVisualizationFilter::ConvertVTK2DSplineR
 
   mitk::DataNode::Pointer convertedDataNode = mitk::DataNode::New();
   convertedDataNode->SetName("Tube Pointset");
-  // convertedDataNode->SetData(vtkrenderer->GetActors()->GetItemAsObject())
-
+  // convertedDataNode->SetData(vtkrenderer->GetActors()->GetItemAsObject();
   convertedDataNode->SetProperty("name", mitk::StringProperty::New("Tube Function"));
   convertedDataNode->SetProperty("opacity", mitk::FloatProperty::New(1));
   convertedDataNode->SetProperty("pointsize", mitk::FloatProperty::New(4.5));
