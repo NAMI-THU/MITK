@@ -40,6 +40,7 @@ found in the LICENSE file.
 #include <mitkStandaloneDataStorage.h>
 #include <Rendering/mitkNavigationDataObjectVisualizationFilter.h>
 #include "../../../org.mitk.gui.qt.igttracking/src/internal/QmitkMITKIGTTrackingToolboxView.h"
+#include <mitkSplineVtkMapper3D.h>
 
 
 class SplineVisualisationTPMeasurments;
@@ -71,43 +72,7 @@ public:
    *  use SetRotationMode to change the mode.
    */
  
-  bool m_resetRenderer;
-  mitk::DataStorage *m_threeDView; // TODO Smart pointer umstellen ::POinter
-  mitk::NavigationToolStorage *m_toolStorage;
-  mitk::BaseRenderer *renderer;
-  mitk::StandaloneDataStorage *dataStorage;
-  mitk::TrackingDeviceType m_trackingDeviceType;
-  mitk::Geometry3D *m_toolIconVisualization;
-  SplineVisualisationTPMeasurments *splineTPMeasurements;
-
-  vtkNew<vtkRenderWindow> vtkrenderWindow;
-  vtkRenderer *vtkrenderer;
-
-  mitk::VirtualTrackingDevice *Emtracker;
-
-  mitk::DataNode *SplineDataNode;
-  mitk::NavigationData *EmTool0, *EmTool1, *EmTool2, *EmTool3;
-  mitk::TrackingDeviceSource *Emsource;
-
-  QTimer *m_TrackingLoggingTimer;
-
-  mitk::NavigationDataObjectVisualizationFilter::RepresentationVectorPointerMap m_RepresentationVectorMap;
-
-  mitk::NavigationDataObjectVisualizationFilter::RotationMode m_RotationMode; ///< defines the rotation mode Standard or Transposed, Standard is default
-
-  mitk::DataNode::Pointer GetSplineDataNode(std::vector<mitk::NavigationData::Pointer> vecEMToolData, int selectiontype);
-
-
-  mitk::DataNode::Pointer ConvertVTK2DSplineRep(
-  vtkSmartPointer<vtkPoints> vtkSpPoints,
-  mitk::PointSet *splinePointSet, vtkSmartPointer<vtkCellArray> vcells,
-  mitk::BaseRenderer *renderer);
-
-   mitk::DataNode::Pointer ConvertVTK3DTubeRep(vtkSmartPointer<vtkPoints> vtkSpPoints,
-                                                vtkSmartPointer<vtkCellArray> vcells,
-                                                mitk::BaseRenderer *renderer);
-
-  struct point
+struct point
   {
     double x;
     double y;
@@ -119,6 +84,55 @@ public:
     mitk::DataNode::Pointer splineDataNode;
     mitk::PointSet::Pointer m_SplineReferencePointSet;
   };
+  bool m_resetRenderer;
+  QString tempString = " ";
+  QTimer *m_TrackingLoggingTimer;
+  unsigned int m_MouseMotion;
+  int NumberOfHandles;
+
+  mitk::NavigationToolStorage::Pointer m_toolStorage;
+  mitk::BaseRenderer::Pointer renderer;
+  mitk::StandaloneDataStorage::Pointer dataStorage;
+  mitk::TrackingDeviceType::pointer m_trackingDeviceType;
+  mitk::Geometry3D::Pointer m_toolIconVisualization;
+  mitk::VirtualTrackingDevice::Pointer Emtracker;
+  mitk::NavigationData::Pointer EmTool0, EmTool1, EmTool2, EmTool3;
+  mitk::TrackingDeviceSource::Pointer Emsource;
+  mitk::DataInteractor::Pointer dataInteractor;
+  mitk::PointSet::Pointer m_SplineReferencePointSet;
+  mitk::DataNode::Pointer splineNode;
+  mitk::SplineVtkMapper3D::Pointer splineVtkMapper;
+
+  SplineVisualisationTPMeasurments *splineTPMeasurements;
+  vtkRenderWindow *vtkrenderWindow;
+  vtkRenderer *vtkrenderer;
+  SplineDataObjectVisualizationFilter::SplineReturnValues result;
+
+  mitk::NavigationDataObjectVisualizationFilter::RepresentationVectorPointerMap m_RepresentationVectorMap;
+
+  mitk::NavigationDataObjectVisualizationFilter::RotationMode m_RotationMode; ///< defines the rotation mode Standard or Transposed, Standard is default
+
+ double SplineDataObjectVisualizationFilter::getRangeValue(vtkSmartPointer<vtkPoints> vtkSpPoints, char dimension);
+
+
+SplineReturnValues GetSplineDataNode(
+    std::vector<mitk::NavigationData::Pointer> vecEMToolData, int selectiontype);
+
+  SplineDataObjectVisualizationFilter::SplineReturnValues ConvertVTKparametricSplineRep(vtkSmartPointer<vtkPoints> vtkSpPoints,
+                                                mitk::PointSet *splinePointSet,
+                                                vtkSmartPointer<vtkCellArray> vcells,
+                                                mitk::BaseRenderer *renderer);
+
+   SplineDataObjectVisualizationFilter::SplineReturnValues ConvertVTK3DTubeRep(vtkSmartPointer<vtkPoints> vtkSpPoints,
+                                                                              mitk::PointSet *splinePointSet,
+                                                                              vtkSmartPointer<vtkCellArray> vcells,
+                                                                              mitk::BaseRenderer *renderer);
+
+  SplineDataObjectVisualizationFilter::SplineReturnValues ConvertVTKkochanekSplineRep(
+     vtkSmartPointer<vtkPoints> vtkSpPoints,
+     mitk::PointSet *splinePointSet,
+     vtkSmartPointer<vtkCellArray> vcells,
+     mitk::BaseRenderer *renderer);
 
  SplineDataObjectVisualizationFilter::SplineReturnValues InputTrackingData(
     QmitkNavigationDataSourceSelectionWidget *navidatasourceselection,
@@ -144,8 +158,21 @@ public:
 
   void SetRepresentationObjects(unsigned int idx, const std::vector<mitk::BaseData::Pointer> &data);
 
+  virtual void OnLeftButtonDownEvent(vtkRenderWindowInteractor *vtkrenderinteractor,
+                                vtkRenderer *vtkrenderer,
+                                vtkRenderWindow *vtkrenderwindow);
 
-protected:
+void PickerInteractionCallback(vtkObject *vtkNotUsed,
+                                 unsigned long event,
+                                 void *clientdata,
+                                 void *calldata,
+                                 vtkRenderWindowInteractor *vtkrenderwindowinteractor,
+                                 vtkRenderer *vtkrenderer,
+                                 vtkRenderWindow *vtkrenderwindow);
+
+double randomSplineValue(double startoffset, double splineRangeval);
+
+ protected:
   typedef std::map<itk::ProcessObject::DataObjectPointerArraySizeType, bool> BooleanInputMap;
   typedef std::map<unsigned int, mitk::AffineTransform3D::Pointer> OffsetPointerMap;
 

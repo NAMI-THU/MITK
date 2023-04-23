@@ -378,18 +378,21 @@ void SplineVisualisationTPMeasurments::LoadUISettings()
   QList<QString> stringsMethodList;
   QList<QString> stringsEMSensorList;
   QList<QString> stringsGlobalROIList;
-  stringsMethodList.append("2D Spline");
+  stringsMethodList.append("Parametric Spline");
   stringsMethodList.append("3D Tube");
   stringsMethodList.append("Contour");
+  stringsMethodList.append("Kochanek Spline");
+  stringsMethodList.append("vtk Spline Widget 2");
   // stringsList.append("3d Tube + Third Eye Extention");
 
   stringsGlobalROIList.append("arbitrary coordinates");
   stringsGlobalROIList.append("arbitrary coordinates (#2)");
-  stringsGlobalROIList.append("arbitrary coordinates (#3)");
   stringsGlobalROIList.append("duodenum coordinates");
-  stringsGlobalROIList.append("duodenum coordinates (#2)");
+  stringsGlobalROIList.append("duodenum coordinates (small)");
+  stringsGlobalROIList.append("duodenum coordinates (big)");
   stringsGlobalROIList.append("esophagus and stomach coordinates");
-  stringsGlobalROIList.append("esophagus and stomach coordinates (#2)");
+  stringsGlobalROIList.append("esophagus and stomach coordinates (small)");
+  stringsGlobalROIList.append("esophagus and stomach coordinates (big)");
   stringsEMSensorList.append("1");
   stringsEMSensorList.append("2");
   stringsEMSensorList.append("3");
@@ -490,9 +493,8 @@ void SplineVisualisationTPMeasurments::LoadUISettings()
           this,
           [this, parent]()
           { 
-                         SpOnFreezeUnfreezeDisplay(parent, m_DataStorage);
-
-    }
+           SpOnFreezeUnfreezeDisplay(parent, m_DataStorage);
+       }
     );
 
   connect(m_Controls.ToogleSplinesButtonIGTRTT,
@@ -500,8 +502,6 @@ void SplineVisualisationTPMeasurments::LoadUISettings()
           this,
           [this, renderer]()
           {
-           
-
             IGTMeasurementRLEMSensor3DSpline(renderer, m_Controls.m_SplineTrackingDeviceSelectionWidget);
             if (m_initialise)
             {
@@ -732,6 +732,10 @@ void SplineVisualisationTPMeasurments::IGTMeasurementRLEMSensor3DSpline(mitk::Ba
     m_reconnect = false;
     return;
   }
+  if (m_Controls.m_SplineTrackingDeviceSelectionWidget->GetSelectedNavigationDataSource()->GetNumberOfOutputs() == NULL)
+  {
+    
+  }
 
   // get TrackingToolboxAutoSave.IGTToolStorage
   SplineDataObjectVisualizationFilter *splineDataObjectVisFilter;
@@ -850,15 +854,25 @@ void SplineVisualisationTPMeasurments::InitialiseTimerSlot() {
     new SplineDataObjectVisualizationFilter(this->m_toolStorage, renderer, m_DataStorage);
   int selectiontype = m_Controls.m_TrackingPointerSelectionBox->currentIndex();
 
-  
+  m_Toolcount = m_Controls.m_SplineTrackingDeviceSelectionWidget->GetSelectedNavigationDataSource()->GetNumberOfOutputs();
+  m_NaviDataSourceSelection = m_Controls.m_SplineTrackingDeviceSelectionWidget;
+
   if ( selectiontype == 0)
   {
     mitk::DataNode::Pointer splineDataNode = mitk::DataNode::New();
     mitk::PointSet::Pointer splinePS = mitk::PointSet::New();
+    mitk::SplineVtkMapper3D::Pointer splineVtkMapper = mitk::SplineVtkMapper3D::New();
     splineDataNode->SetName("Spline Function");
     splineDataNode->SetData(splinePS);
     splineDataNode->SetVisibility(true);
     this->GetDataStorage()->Add(splineDataNode);
+    this->GetDataStorage()->GetNamedNode("Spline Function")->SetProperty("pointsize", mitk::FloatProperty::New(3));
+    this->GetDataStorage()->GetNamedNode("Spline Function")->SetProperty("line width", mitk::IntProperty::New(3));
+    this->GetDataStorage()->GetNamedNode("Spline Function")->SetVisibility(true);
+    splineVtkMapper->SetSplineResolution(3);
+    this->GetDataStorage()
+      ->GetNamedNode("Spline Function")
+      ->SetMapper(mitk::BaseRenderer::StandardMapperSlot::Standard3D, splineVtkMapper);
   }
   if (selectiontype == 1)
   {
@@ -868,6 +882,9 @@ void SplineVisualisationTPMeasurments::InitialiseTimerSlot() {
     tubeDataNode->SetData(tubePS);
     tubeDataNode->SetVisibility(true);
     this->GetDataStorage()->Add(tubeDataNode);
+    this->GetDataStorage()->GetNamedNode("Tube Function")->SetProperty("pointsize", mitk::FloatProperty::New(3));
+    this->GetDataStorage()->GetNamedNode("Tube Function")->SetProperty("line width", mitk::IntProperty::New(3));
+    this->GetDataStorage()->GetNamedNode("Tube Function")->SetVisibility(true);
   }
   if (selectiontype == 2)
   {
@@ -875,8 +892,20 @@ void SplineVisualisationTPMeasurments::InitialiseTimerSlot() {
       mitk::PointSet::Pointer contourPS = mitk::PointSet::New();
       contourDataNode->SetName("Contour Datanode");
       contourDataNode->SetData(contourPS);
+      contourDataNode->SetProperty("name", mitk::StringProperty::New("Contour Datanode"));
+      contourDataNode->SetProperty("opacity", mitk::FloatProperty::New(1));
+      contourDataNode->SetProperty("pointsize", mitk::FloatProperty::New(4.5));
+      contourDataNode->SetColor(0.0, 1.0, 1.0);
       contourDataNode->SetVisibility(true);
       this->GetDataStorage()->Add(contourDataNode);
+      this->GetDataStorage()
+        ->GetNamedNode("Contour Datanode")
+        ->SetBoolProperty("show contour", mitk::BoolProperty::New(true));
+      this->GetDataStorage()
+        ->GetNamedNode("Contour Datanode")
+        ->SetProperty("contoursize", mitk::FloatProperty::New(2.0));
+      this->GetDataStorage()->GetNamedNode("Contour Datanode")->SetVisibility(true);
+      
   }
   
   MITK_INFO << "Initialise..." << std::endl;
@@ -885,54 +914,43 @@ void SplineVisualisationTPMeasurments::InitialiseTimerSlot() {
 
 void SplineVisualisationTPMeasurments::UpdateTimerSlot()
 {
- 
-  m_Toolcount = m_Controls.m_SplineTrackingDeviceSelectionWidget->GetSelectedNavigationDataSource()->GetNumberOfOutputs();
-  m_NaviDataSourceSelection = m_Controls.m_SplineTrackingDeviceSelectionWidget;
- 
   int selectiontype = m_Controls.m_TrackingPointerSelectionBox->currentIndex();
   // update position (sequential player)
   SplineDataObjectVisualizationFilter::SplineReturnValues splineReturnValues =
     m_splineDataObjectVisualisationfilter->InputTrackingData(
       m_NaviDataSourceSelection, m_DataStorage, renderer, m_Toolcount, selectiontype);
 
-  if (selectiontype == 2)
-  {
-    this->GetDataStorage()->GetNamedNode("Contour Datanode")->SetData(splineReturnValues.splineDataNode->GetData());
-    this->GetDataStorage()->GetNamedNode("Contour Datanode")->SetBoolProperty("show contour", mitk::BoolProperty::New(true));
-    this->GetDataStorage()->GetNamedNode("Contour Datanode")->SetProperty("contoursize", mitk::FloatProperty::New(2.0));
-    this->GetDataStorage()->GetNamedNode("Contour Datanode")->SetVisibility(true);
-    this->GetDataStorage()->GetNamedNode("Contour Datanode")->Update();
-  }
-  
   if (selectiontype == 0)
   {
     this->GetDataStorage()->GetNamedNode("Spline Function")->SetData(splineReturnValues.splineDataNode->GetData());
-    this->GetDataStorage()->GetNamedNode("Spline Function")->SetProperty("pointsize", mitk::FloatProperty::New(4));
-    this->GetDataStorage()->GetNamedNode("Spline Function")->SetProperty("line width", mitk::IntProperty::New(3));
-    this->GetDataStorage()->GetNamedNode("Spline Function")->SetVisibility(true);
+    // convert Datanode
+   
     this->GetDataStorage()->GetNamedNode("Spline Function")->Update();
   }
- 
+
   if (selectiontype == 1)
   {
     this->GetDataStorage()->GetNamedNode("Tube Function")->SetData(splineReturnValues.splineDataNode->GetData());
-    this->GetDataStorage()->GetNamedNode("Tube Function")->SetProperty("pointsize", mitk::FloatProperty::New(3));
-    this->GetDataStorage()->GetNamedNode("Tube Function")->SetProperty("line width", mitk::IntProperty::New(3));
-    this->GetDataStorage()->GetNamedNode("Tube Function")->SetVisibility(true);
     this->GetDataStorage()->GetNamedNode("Tube Function")->Update();
   }
-
+  if (selectiontype == 2)
+  { 
+    this->GetDataStorage()->GetNamedNode("Contour Datanode")->SetData(splineReturnValues.splineDataNode->GetData());
+    this->GetDataStorage()->GetNamedNode("Contour Datanode")->Update();
+  }
   if (this->GetDataStorage()->GetNamedNode("Spline Reference PointSet") == NULL)
   {
     m_SplineReferencePointsDataNode->SetData(splineReturnValues.m_SplineReferencePointSet);
-    m_SplineReferencePointsDataNode->SetName("Spline Reference PointSet");
     this->GetDataStorage()->Add(m_SplineReferencePointsDataNode);
+    this->GetDataStorage()->GetNamedNode("Spline Reference PointSet")->Update();
   }
   else
   {
     this->GetDataStorage()
       ->GetNamedNode("Spline Reference PointSet")
       ->SetData(splineReturnValues.m_SplineReferencePointSet);
+    this->GetDataStorage()->GetNamedNode("Spline Reference PointSet")->Update();
+
   }
   qDebug() << "Update ... " << numUpdates << "";
   numUpdates++;
