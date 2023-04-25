@@ -78,12 +78,19 @@ struct point
     double y;
     double z;
   };
+  
+  struct EvaluateReturnValues
+  {
+    mitk::PointSet::Pointer structReferencePointSet;
+    QString QtempString;
+  };
 
   struct SplineReturnValues
   {
     mitk::DataNode::Pointer splineDataNode;
     mitk::PointSet::Pointer m_SplineReferencePointSet;
   };
+
   bool m_resetRenderer;
   QString tempString = " ";
   QTimer *m_TrackingLoggingTimer;
@@ -91,7 +98,6 @@ struct point
   int NumberOfHandles;
 
   mitk::NavigationToolStorage::Pointer m_toolStorage;
-  mitk::BaseRenderer::Pointer renderer;
   mitk::StandaloneDataStorage::Pointer dataStorage;
   mitk::TrackingDeviceType::pointer m_trackingDeviceType;
   mitk::Geometry3D::Pointer m_toolIconVisualization;
@@ -112,41 +118,28 @@ struct point
 
   mitk::NavigationDataObjectVisualizationFilter::RotationMode m_RotationMode; ///< defines the rotation mode Standard or Transposed, Standard is default
 
- double SplineDataObjectVisualizationFilter::getRangeValue(vtkSmartPointer<vtkPoints> vtkSpPoints, char dimension);
+ SplineReturnValues GetSplineDataNode(std::vector<mitk::NavigationData::Pointer> vecEMToolData, int selectiontype);
 
+  SplineDataObjectVisualizationFilter::SplineReturnValues ConvertVTKparametricSplineRep(
+  mitk::PointSet::Pointer AnchorPointSet);
 
-SplineReturnValues GetSplineDataNode(
-    std::vector<mitk::NavigationData::Pointer> vecEMToolData, int selectiontype);
+   SplineDataObjectVisualizationFilter::SplineReturnValues ConvertVTK3DTubeRep(mitk::PointSet::Pointer AnchorPointSet);
 
-  SplineDataObjectVisualizationFilter::SplineReturnValues ConvertVTKparametricSplineRep(vtkSmartPointer<vtkPoints> vtkSpPoints,
-                                                mitk::PointSet *splinePointSet,
-                                                vtkSmartPointer<vtkCellArray> vcells,
-                                                mitk::BaseRenderer *renderer);
-
-   SplineDataObjectVisualizationFilter::SplineReturnValues ConvertVTK3DTubeRep(vtkSmartPointer<vtkPoints> vtkSpPoints,
-                                                                              mitk::PointSet *splinePointSet,
-                                                                              vtkSmartPointer<vtkCellArray> vcells,
-                                                                              mitk::BaseRenderer *renderer);
+  void ExecuteVtkRendering();
 
   SplineDataObjectVisualizationFilter::SplineReturnValues ConvertVTKkochanekSplineRep(
-     vtkSmartPointer<vtkPoints> vtkSpPoints,
-     mitk::PointSet *splinePointSet,
-     vtkSmartPointer<vtkCellArray> vcells,
-     mitk::BaseRenderer *renderer);
+     mitk::PointSet::Pointer AnchorPointSet);
 
  SplineDataObjectVisualizationFilter::SplineReturnValues InputTrackingData(
     QmitkNavigationDataSourceSelectionWidget *navidatasourceselection,
-    mitk::StandaloneDataStorage *dataStorage,
-    mitk::BaseRenderer *renderer,
+    mitk::StandaloneDataStorage::Pointer dataStorage,
     int currentSensoryIndex,
     int selectiontype);
 
    /**
    * \brief Constructor
    **/
-  SplineDataObjectVisualizationFilter(mitk::NavigationToolStorage *m_toolStorage,
-                                      mitk::BaseRenderer *renderer,
-                                      mitk::StandaloneDataStorage *dataStorage);
+  SplineDataObjectVisualizationFilter(mitk::NavigationToolStorage::Pointer m_toolStorage, mitk::StandaloneDataStorage::Pointer dataStorage);
   /**
    * \brief Destructor
    **/

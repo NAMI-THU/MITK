@@ -133,15 +133,19 @@ class SplineDataObjectVisualizationFilter;
 
 public:
 
-  // typedef SplineVisualisationTPMeasurments::Pointer splineTPMeasurements;
+  struct EvaluateReturnValues
+  {
+    mitk::PointSet::Pointer structReferencePointSet;
+    QString QtempString;
+  };
 
   static const std::string VIEW_ID;
   QTimer *m_PointSetTimer;
   QmitkAbstractView *qmitkabtractview;
   static mitk::VirtualTrackingDevice::Pointer tracker;
-  static vtkKochanekSpline *xspline;
-  static vtkKochanekSpline *yspline;
-  static vtkKochanekSpline *zspline;
+  mitk::PointSet::Pointer m_RefPoints;
+  QString QtempString;
+
   static vtkTreeLayoutStrategy treeStrategy;
   static vtkParametricSpline para;
   vtkGraphLayout *treeLayout;
@@ -163,6 +167,8 @@ public:
   ~SplineVisualisationTPMeasurments();
 
   void InitialiseTimerSlot();
+
+  void UpdateMethod3D();
 
   struct point
   {
@@ -206,7 +212,6 @@ public:
   QTimer *m_TrackingRenderTimer;
   QTimer *m_TrackingLoggingTimer;
   QTimer *m_TimeoutTimer;
-  bool threeDVis;
   bool m_logging;                                       ///> bool which is true if logging is running, false if not
   bool m_ShowHideToolAxis;       ///> bool, which will be true, if the tool axis is visible during tracking
   int m_loggedFrames;            ///> stores the current number of logged frames if logging is on
@@ -224,6 +229,7 @@ public:
   vtkSmartPointer<vtkPolyData> m_SplinePolyData;
   vtkSmartPointer<vtkUnsignedCharArray> m_SplineColors;
   vtkSmartPointer<vtkDataSet> m_SplineIdDataSet;
+
   TrackVis_header m_TrackVisHeader;
   itk::TimeStamp m_UpdateTime2D;
   itk::TimeStamp m_UpdateTime3D;
@@ -268,9 +274,14 @@ public:
   virtual void CreateQtPartControl(QWidget *parent);
 
   virtual void SetFocus() override;
-
+  void StopTrackingMechanism();
   /// \brief called by QmitkFunctionality when DataManager's selection has changed
-  virtual void OnSelectionChanged(berry::IWorkbenchPart::Pointer source, const QList<mitk::DataNode::Pointer> &nodes) override;
+  SplineVisualisationTPMeasurments::EvaluateReturnValues SplineVisualisationTPMeasurments::generateSplinePoints(
+    mitk::PointSet::Pointer Anchorpoints);
+
+  virtual void OnSelectionChanged(berry::IWorkbenchPart::Pointer source,
+                                                                          const QList<mitk::DataNode::Pointer> &nodes)
+    override;
   void OnTrackingVolumeChanged(QString qstr);
   void IGTMeasurementRLEMSensor3DSpline(mitk::BaseRenderer *renderer, QWidget *parent);
   void GlobalReinit();
@@ -284,20 +295,19 @@ public:
   void DeactivateActivateSpline(bool deactivate);
   vector<mitk::Vector3D> InputMitkVector3DConversion();
   std::vector<point> GetCSVImportData();
-  void MainSplineGenerationFunction(mitk::BaseRenderer *renderer, bool csvImport, bool threeDVis);
+  void MainSplineRenderFunction(mitk::BaseRenderer *renderer, bool csvImport, bool threeDVis);
 
   void ObjectBasedGeometricErrorMeasure(vtkPoints *vtkSpPoints,
                                         vtkParametricSpline *parametricspline,
                                         vtkPolyData *polyData);
 
-  void StopTrackingMechanism();
-  void SetSplinePolyData(vtkSmartPointer<vtkPolyData> fiberPD, bool updateGeometry);
-  void SetSplineWeights(float newWeight);
+vtkPoints* SplineVisualisationTPMeasurments::convertMITKintoVTKPointset(mitk::PointSet::Pointer pointSet);
+
   void GenerateArrayIds();
   void LogsToOutputWindow();
-  std::string GetStringElementFromList(list<std::string> ElementList, int idx);
+ std::string GetStringElementFromList(list<std::string> ElementList, int idx);
   QString SearchForLogfiles();
-  virtual void ReadCSVPoints();
+ virtual void ReadCSVPoints();
 
  void StopTimer();
   void SpOnFreezeUnfreezeDisplay(QWidget *parent, mitk::StandaloneDataStorage *dataStorage);
