@@ -79,11 +79,6 @@ struct point
     double z;
   };
   
-  struct EvaluateReturnValues
-  {
-    mitk::PointSet::Pointer structReferencePointSet;
-    QString QtempString;
-  };
 
   struct SplineReturnValues
   {

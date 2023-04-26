@@ -407,17 +407,13 @@ void SplineDataObjectVisualizationFilter::PickerInteractionCallback(vtkObject *v
    // parametric spline class
    vtkNew<vtkParametricSpline> parametricspline;
    parametricspline->SetPoints(splineTPMeasurements->convertMITKintoVTKPointset(AnchorPointSet));
-   vtkNew<vtkRenderWindowInteractor> renderWindowInteractor;
    mitk::PointSet::Pointer refPoints = mitk::PointSet::New();
    vtkNew<vtkSplineWidget> splinewidget;
    splinewidget->SetParametricSpline(parametricspline);
-   SplineVisualisationTPMeasurments::EvaluateReturnValues evaluateReturnResult;
    // create a loop to evaluate the parametric coordinate u from [0,1] u[0] , u[1], u[2],
    // Using void Evaluate(double u[3], double Pt[3], double Du[9]) override
-   evaluateReturnResult = splineTPMeasurements->generateSplinePoints(AnchorPointSet);
-   tempString = evaluateReturnResult.QtempString;
-   refPoints = evaluateReturnResult.structReferencePointSet;
-  
+  refPoints = splineTPMeasurements->generateSplinePoints(AnchorPointSet);
+  tempString = splineTPMeasurements->vtkQStringTextBlock(AnchorPointSet, refPoints);
   textSource->SetInput(tempString.toLocal8Bit().data());
   textSource->GetTextProperty()->SetFontSize(18);
   textSource->GetTextProperty()->SetJustificationToLeft();
@@ -515,7 +511,6 @@ void SplineDataObjectVisualizationFilter::PickerInteractionCallback(vtkObject *v
   vtkrenderWindow->SetSize(1000, 1000);
   vtkrenderWindow->AddRenderer(vtkrenderer);
   // vtkRenderWindow Interactor
-  vtkrenderWindow->SetInteractor(renderWindowInteractor);
   // Render the scene
   int *winSize = vtkrenderWindow->GetSize();
   double size[2] = {0};

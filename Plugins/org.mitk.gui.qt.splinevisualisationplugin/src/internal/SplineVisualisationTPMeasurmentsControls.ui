@@ -25,14 +25,14 @@
      <item>
       <widget class="QTabWidget" name="AllQTabsWidget">
        <property name="currentIndex">
-        <number>1</number>
+        <number>0</number>
        </property>
        <widget class="QWidget" name="threeDsplineInstrumentTracking">
         <property name="enabled">
          <bool>true</bool>
         </property>
         <attribute name="title">
-         <string>3D Spline Instrument Tracking</string>
+         <string>Static Spline Evaluation</string>
         </attribute>
         <widget class="QTextEdit" name="textEdit">
          <property name="enabled">
@@ -60,19 +60,6 @@ p, li { white-space: pre-wrap; }
 &lt;p style=&quot; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;Logs								&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
          </property>
         </widget>
-        <widget class="QPushButton" name="ShowPointSet">
-         <property name="geometry">
-          <rect>
-           <x>10</x>
-           <y>710</y>
-           <width>141</width>
-           <height>41</height>
-          </rect>
-         </property>
-         <property name="text">
-          <string>Start Reading Pointset</string>
-         </property>
-        </widget>
         <widget class="QLabel" name="labelWarning">
          <property name="geometry">
           <rect>
@@ -95,20 +82,7 @@ p, li { white-space: pre-wrap; }
           <enum>QFrame::Raised</enum>
          </property>
          <property name="text">
-          <string>Please select an image first!</string>
-         </property>
-        </widget>
-        <widget class="QPushButton" name="StopPointSet">
-         <property name="geometry">
-          <rect>
-           <x>270</x>
-           <y>710</y>
-           <width>141</width>
-           <height>41</height>
-          </rect>
-         </property>
-         <property name="text">
-          <string>Stop Reading Pointset</string>
+          <string>Please select an Pointset first!</string>
          </property>
         </widget>
         <widget class="QLabel" name="PointsetReaderLabel">
@@ -132,8 +106,8 @@ p, li { white-space: pre-wrap; }
         <widget class="QPushButton" name="ToogleSplinesButton">
          <property name="geometry">
           <rect>
-           <x>540</x>
-           <y>710</y>
+           <x>440</x>
+           <y>760</y>
            <width>141</width>
            <height>41</height>
           </rect>
@@ -142,26 +116,26 @@ p, li { white-space: pre-wrap; }
           <string>Deactivate Splines </string>
          </property>
         </widget>
-        <widget class="QPushButton" name="ExampleSplinesGen">
+        <widget class="QPushButton" name="EvaluatePointsSplinesGen">
          <property name="geometry">
           <rect>
-           <x>540</x>
-           <y>790</y>
+           <x>160</x>
+           <y>760</y>
            <width>141</width>
            <height>41</height>
           </rect>
          </property>
          <property name="text">
-          <string>Show Example Splines</string>
+          <string>Evaluate Points</string>
          </property>
         </widget>
         <widget class="QGroupBox" name="groupBox_3">
          <property name="geometry">
           <rect>
            <x>10</x>
-           <y>110</y>
-           <width>681</width>
-           <height>261</height>
+           <y>150</y>
+           <width>691</width>
+           <height>331</height>
           </rect>
          </property>
          <property name="sizePolicy">
@@ -176,21 +150,6 @@ p, li { white-space: pre-wrap; }
          <layout class="QVBoxLayout" name="verticalLayout_4">
           <item>
            <widget class="QmitkPointListWidget" name="pointSplineSetListWidget" native="true"/>
-          </item>
-         </layout>
-        </widget>
-        <widget class="QWidget" name="verticalLayoutWidget">
-         <property name="geometry">
-          <rect>
-           <x>10</x>
-           <y>390</y>
-           <width>681</width>
-           <height>80</height>
-          </rect>
-         </property>
-         <layout class="QVBoxLayout" name="fieldforQtmitkSingleNodeSelectionWidget">
-          <item>
-           <widget class="QmitkSingleNodeSelectionWidget" name="selectedPointSetWidget" native="true"/>
           </item>
          </layout>
         </widget>
@@ -268,10 +227,45 @@ p, li { white-space: pre-wrap; }
           <string>Visualisation Selection Configuration</string>
          </property>
         </widget>
+        <widget class="QmitkSingleNodeSelectionWidget" name="selectedPointSetWidget" native="true">
+         <property name="geometry">
+          <rect>
+           <x>133</x>
+           <y>111</y>
+           <width>571</width>
+           <height>40</height>
+          </rect>
+         </property>
+         <property name="sizePolicy">
+          <sizepolicy hsizetype="Preferred" vsizetype="Minimum">
+           <horstretch>0</horstretch>
+           <verstretch>0</verstretch>
+          </sizepolicy>
+         </property>
+         <property name="minimumSize">
+          <size>
+           <width>0</width>
+           <height>40</height>
+          </size>
+         </property>
+        </widget>
+        <widget class="QLabel" name="selectedPointSetLabel">
+         <property name="geometry">
+          <rect>
+           <x>10</x>
+           <y>100</y>
+           <width>101</width>
+           <height>51</height>
+          </rect>
+         </property>
+         <property name="text">
+          <string>Selected point set</string>
+         </property>
+        </widget>
        </widget>
        <widget class="QWidget" name="IGTMeasurementRT">
         <attribute name="title">
-         <string>Spline Generation (IGTMeasurement RT)</string>
+         <string>Realtime Spline Evaluation </string>
         </attribute>
         <widget class="Line" name="line">
          <property name="geometry">
@@ -1340,7 +1334,7 @@ Mode</string>
   <customwidget>
    <class>QmitkSingleNodeSelectionWidget</class>
    <extends>QWidget</extends>
-   <header>QmitkSingleNodeSelectionWidget.h</header>
+   <header location="global">QmitkSingleNodeSelectionWidget.h</header>
    <container>1</container>
   </customwidget>
   <customwidget>
