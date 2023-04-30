@@ -2,9 +2,9 @@
 <plugin>
 
   <extension point="org.blueberry.ui.views">
-    <view id="org.mitk.views.splinevisualisationtpmeasurments"
-          name="splineVisualisationTPMeasurments"
-          class="SplineVisualisationTPMeasurments"
+    <view id="org.mitk.views.splinevisualisationplugin"
+          name="splineVisualisationPlugin"
+          class="SplineVisualisationPlugin"
           icon="resources/icon.xpm" />
   </extension>
 
