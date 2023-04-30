@@ -387,19 +387,6 @@ void SplineDataObjectVisualizationFilter::PickerInteractionCallback(vtkObject *v
  SplineDataObjectVisualizationFilter::SplineReturnValues
    SplineDataObjectVisualizationFilter::ConvertVTKparametricSplineRep(mitk::PointSet::Pointer AnchorPointSet)
  {
-   //vtkSpPoints->Reset();
-   // splinePointSet = mitk::PointSet::New();
-
-   //vtkSpPoints->InsertNextPoint(100.4, 146.2, -214);
-   //vtkSpPoints->InsertNextPoint(106.6, 90.8, -214);
-   //vtkSpPoints->InsertNextPoint(69.3, 60.4, -214);
-   //vtkSpPoints->InsertNextPoint(69.01, 60.4, -213.4);
-   //vtkSpPoints->InsertNextPoint(18.3, 44.26, -214.4);
-   //vtkSpPoints->InsertNextPoint(50.09, 12.9, -214);
-   //vtkSpPoints->InsertNextPoint(123.47, 16.6, -214.3);
-   //vtkSpPoints->InsertNextPoint(156, -53, -213.4);
-
-
    vtkNew<vtkNamedColors> colors;
    vtkSPtrNew(textSource, vtkTextActor);
    tempString = "";
@@ -412,7 +399,7 @@ void SplineDataObjectVisualizationFilter::PickerInteractionCallback(vtkObject *v
    splinewidget->SetParametricSpline(parametricspline);
    // create a loop to evaluate the parametric coordinate u from [0,1] u[0] , u[1], u[2],
    // Using void Evaluate(double u[3], double Pt[3], double Du[9]) override
-  refPoints = splineTPMeasurements->generateSplinePoints(AnchorPointSet);
+   refPoints = splineTPMeasurements->generateSplinePoints(parametricspline, AnchorPointSet);
   tempString = splineTPMeasurements->vtkQStringTextBlock(AnchorPointSet, refPoints);
   textSource->SetInput(tempString.toLocal8Bit().data());
   textSource->GetTextProperty()->SetFontSize(18);
@@ -478,8 +465,6 @@ void SplineDataObjectVisualizationFilter::PickerInteractionCallback(vtkObject *v
   convertedDataNode->SetData(AnchorPointSet);
   convertedDataNode->SetProperty("name", mitk::StringProperty::New("Spline Function"));
   convertedDataNode->SetProperty("pointsize", mitk::FloatProperty::New(4.5));
-  //convertedDataNode->SetProperty("contoursize", mitk::FloatProperty::New(1.0));
-  //convertedDataNode->SetProperty("show contour", mitk::BoolProperty::New(true));
   convertedDataNode->SetProperty("line width", mitk::IntProperty::New(3));
   convertedDataNode->SetColor(1.0, 1.0, 0.0);
   convertedDataNode->SetVisibility(true);
@@ -770,7 +755,7 @@ void SplineDataObjectVisualizationFilter::PickerInteractionCallback(vtkObject *v
   tubeActor->GetProperty()->SetOpacity(0.75); // Make the tube have some transparency.
   tubeActor->SetMapper(vtkPolyDatamapper);
   // Read the data
-  vtkNew<vtkDataReader> vtkdatareader; //= vtkDataReader::New();
+  vtkNew<vtkDataReader> vtkdatareader;
   vtkdatareader->SetInputConnection(functionSource->GetOutputPort());
   vtkdatareader->SetFileName(functionSource->GetClassName());
   // Actor

@@ -11,12 +11,5 @@ mitk_create_plugin(
   
 )
 
-# ../../../org.mitk.gui.qt.igttracking/src/internal/ ../../../mitk/Modules/IGT/DataManagement/
-#set(_my_prov_file "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/MyApp.provisioning")
-#set(_my_plugins
-#  org_mitk_gui_qt_splinevisualisationplugin
-#  org.mitk.gui.qt.igttracking
-#)
-#FunctionCreateProvisioningFile(FILE ${_my_prov_file} PLUGINS ${_my_plugins})
 
 

@@ -170,12 +170,10 @@ public:
   vtkSmartPointer<vtkUnsignedCharArray> m_SplineColors;
   vtkSmartPointer<vtkDataSet> m_SplineIdDataSet;
 
-  itk::TimeStamp m_UpdateTime2D;
-  itk::TimeStamp m_UpdateTime3D;
   mitk::BaseGeometry *geometry;
   QThread *m_WorkerThread;
   SplineDataObjectVisualizationFilter *m_splineDataObjectVisualisationfilter;
-  mitk::NavigationDataObjectVisualizationFilter::Pointer m_ToolVisualizationFilter; ///> holds the
+  mitk::NavigationDataObjectVisualizationFilter::Pointer m_ToolVisualizationFilter; //> holds the
   mitk::NavigationToolStorage::Pointer m_toolStorage;
   mitk::TrackingDeviceData m_TrackingDeviceData;
   mitk::DataNode::Pointer m_TrackingVolumeNode;
@@ -183,19 +181,15 @@ public:
   QmitkNavigationDataSourceSelectionWidget *m_NaviDataSourceSelection;
 
   QTimer *m_PointSetTimer;
-  QmitkAbstractView *qmitkabtractview;
+  QmitkAbstractView::Pointer qmitkabtractview;
   static mitk::VirtualTrackingDevice::Pointer tracker;
   mitk::PointSet::Pointer m_RefPoints;
   QString QtempString;
 
-  static vtkTreeLayoutStrategy treeStrategy;
-  static vtkParametricSpline para;
-  vtkGraphLayout *treeLayout;
-  vtkVolume16Reader *v16;
+  static vtkParametricSpline parametricSpline;
   static mitk::TrackingDeviceSource source;
   static mitk::NavigationData fixedNavigationData;
   Ui::SplineVisualisationTPMeasurmentsControls m_Controls;
-  mitk::BaseRenderer *renderer;
   mitk::CameraVisualization::Pointer m_VirtualView; ///< filter to update 
   mitk::PointSet::Pointer m_SplinePointSet;
   mitk::PointSet::Pointer m_SplineReferencePointSet;
@@ -210,8 +204,7 @@ public:
 
   void InitialiseTimerSlot();
 
-  void UpdateMethod3D();
-
+  void UpdateRenderingManagerInstance();
 
   void StoreUISettings();
 
@@ -223,7 +216,8 @@ public:
 
   void StopTrackingMechanism();
 
-  mitk::PointSet::Pointer SplineVisualisationTPMeasurments::generateSplinePoints(mitk::PointSet::Pointer Anchorpoints);
+  mitk::PointSet::Pointer generateSplinePoints(vtkParametricSpline *parametricspline,
+                                               mitk::PointSet::Pointer Anchorpoints);
 
   virtual void OnSelectionChanged(berry::IWorkbenchPart::Pointer source,const QList<mitk::DataNode::Pointer> &nodes)
     override;
@@ -253,13 +247,11 @@ public:
   void RenderWindowPartDeactivated(mitk::IRenderWindowPart *renderWindowPart);
   void DeactivateActivateSpline(bool deactivate);
   std::vector<point> GetCSVImportData();
-  void CommonSplineRenderFunction(mitk::BaseRenderer *renderer, bool csvImport);
+  void CommonSplineRenderFunction(mitk::BaseRenderer *renderer);
 
   void ParametricObjectBasedGeometricErrorMeasure(vtkPoints *vtkSpPoints,
                                         vtkParametricSpline *parametricspline,
                                         vtkPolyData *polyData);
-
-  void StartSplineGenerationUpdate();
 
 vtkPoints* SplineVisualisationTPMeasurments::convertMITKintoVTKPointset(mitk::PointSet::Pointer pointSet);
 
