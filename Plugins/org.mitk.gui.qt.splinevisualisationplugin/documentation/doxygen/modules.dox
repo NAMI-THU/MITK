@@ -3,7 +3,7 @@
   \ingroup MITKPlugins
 
   \brief The Spline Visualisation Plugin is both a static and dynamic tracking mechanism of (EM) Sensors, to deliver a coherent continuous representation of vtk inherited spline methods 
-  for path visualisation of possible endoscopic equipment while traveling through a patients abdomen. Several diffrent predefined options for targeting the correct region of intrest, sensor count and visualisation method (2D and 3D) 
+  for path visualisation of possible endoscopic equipment while traveling through a patients abdomen. Several diffrent predefined options for targeting the correct region of interest, sensor count and visualisation method (2D and 3D) 
   exist. 
 
 */
