@@ -176,7 +176,7 @@ SplineDataObjectVisualizationFilter::SplineReturnValues SplineDataObjectVisualiz
   MITK_INFO << "Position EMtool 0" << EmTool0->GetPosition();
   vecEMBaseData.push_back(EmTool0);
 
-  if (currentSensoryIndex == 2 || currentSensoryIndex == 3 || currentSensoryIndex == 4)
+  if (currentSensoryIndex >= 2)
   {
     Emtracker->SetBounds(bounds);
     Emtracker->GetToolByName(navidatasourceselection->GetSelectedNavigationDataSource()->GetOutput(1)->GetName());
@@ -187,7 +187,7 @@ SplineDataObjectVisualizationFilter::SplineReturnValues SplineDataObjectVisualiz
     MITK_INFO << "Position EMtool 1" << EmTool1->GetPosition();
     vecEMBaseData.push_back(EmTool1);
 
-    if (currentSensoryIndex == 3 || currentSensoryIndex == 4)
+    if (currentSensoryIndex >= 3)
     {
       Emtracker->SetBounds(bounds);
       Emtracker->GetToolByName(navidatasourceselection->GetSelectedNavigationDataSource()->GetOutput(2)->GetName());
@@ -198,7 +198,7 @@ SplineDataObjectVisualizationFilter::SplineReturnValues SplineDataObjectVisualiz
       MITK_INFO << "Position EMtool 2" << EmTool2->GetPosition();
       vecEMBaseData.push_back(EmTool2);
 
-      if (currentSensoryIndex == 4)
+      if (currentSensoryIndex >= 4)
       {
         Emtracker->SetBounds(bounds);
         Emtracker->AddTool(navidatasourceselection->GetSelectedNavigationDataSource()
@@ -277,117 +277,13 @@ SplineDataObjectVisualizationFilter::SplineReturnValues SplineDataObjectVisualiz
   {
     result = SplineDataObjectVisualizationFilter::ConvertKochanekSplineRepresentation(splinePointSet);
   }
+  if (selectiontype == 4)
+  {
+    result = SplineDataObjectVisualizationFilter::ConvertCardinalSplineRepresentation(splinePointSet);
+  }
 
   return result;
 }
-
-void SplineDataObjectVisualizationFilter::PickerInteractionCallback(vtkObject *vtkNotUsed(object),
-                               unsigned long event,
-                               void *clientdata,
-                               void *vtkNotUsed(calldata),
-                               vtkRenderWindowInteractor *vtkrenderwindowinteractor,
-                               vtkRenderer *vtkrenderer, 
-                               vtkRenderWindow *vtkrenderwindow)
-{
-  vtkInteractorStyleTrackballCamera *style = (vtkInteractorStyleTrackballCamera *)clientdata;
-  vtkNew<vtkPicker> picker;
-  // int m_MouseMotion;
-  switch (event)
-  {
-    case vtkCommand::LeftButtonPressEvent:
-      m_MouseMotion = 0;
-      style->OnLeftButtonDown();
-      OnLeftButtonDownEvent( vtkrenderwindowinteractor, vtkrenderer, vtkrenderWindow);
-      break;
-
-    case vtkCommand::LeftButtonReleaseEvent:
-      if (m_MouseMotion == 0)
-      {
-
-        int *pick = vtkrenderwindowinteractor->GetEventPosition();
-        picker->Pick((double)pick[0], (double)pick[1], 0.0, vtkrenderer);
-      }
-      style->OnLeftButtonUp();
-      break;
-    case vtkCommand::MouseMoveEvent:
-      m_MouseMotion = 1;
-      style->OnMouseMove();
-      break;
-  }
-}
-
- void SplineDataObjectVisualizationFilter::OnLeftButtonDownEvent(vtkRenderWindowInteractor *vtkrenderinteractor,
-                                                           vtkRenderer *vtkrenderer,
-                                                           vtkRenderWindow *vtkrenderwindow)
-{
-  vtkNew<vtkNamedColors> colors;
-  int *clickPos = vtkrenderinteractor->GetEventPosition();
-  // get the position in the renderwindow.
-  int *clickPosition = vtkrenderWindow->GetInteractor()->GetEventPosition();
-  const int x = clickPosition[0];
-  const int y = clickPosition[1];
-  const int z = clickPosition[2];
-
-  // Transform screen coordinates to "world coordinates" i.e. into real coordinates.
-  vtkSmartPointer<vtkCoordinate> coordinate = vtkSmartPointer<vtkCoordinate>::New();
-  coordinate->SetCoordinateSystemToDisplay();
-  coordinate->SetValue(x, y, z);
-  double *worldCoordinates = coordinate->GetComputedWorldValue(vtkrenderer);
-  double worldX(worldCoordinates[0]), worldY(worldCoordinates[1]), worldZ(worldCoordinates[2]);
-
-  MITK_INFO << "selected point: x:" << (worldCoordinates[0]) << " y: " << (worldCoordinates[1])
-            << " z: " << (worldCoordinates[2]) << std::endl;
-
-  tempString.append("Selected Point:  x: " + QString::number(worldCoordinates[0], 'G', 5) +
-                    " y: " + QString::number(worldCoordinates[1], 'G', 5) +
-                    " z: " + QString::number(worldCoordinates[2], 'G', 5) + "\n");
-
-  // Pick from this location.
-  vtkNew<vtkPropPicker> picker;
-  //vtkPoint selectedPoints = picker->GetPickPosition();
-  //picker->Pick3DPoint(clickPos, vtkrenderer);
-
-  double *pos = picker->GetPickPosition();
-  MITK_INFO << "Pick position (world coordinates) are: " << pos[0] << " " << pos[1] << " " << pos[2] << std::endl;
-
-  auto pickedActor = picker->GetActor();
-  if (pickedActor == nullptr)
-  {
-    MITK_INFO << "No actor picked." << std::endl;
-  }
-  else
-  {
-    std::cout << "Picked actor: " << picker->GetActor() << std::endl;
-    // Create a sphere
-    vtkNew<vtkSphereSource> sphereSource;
-    sphereSource->SetCenter(pos[0], pos[1], pos[2]);
-    sphereSource->SetRadius(0.1);
-
-    // Create a mapper and actor
-    vtkNew<vtkPolyDataMapper> mapper;
-    mapper->SetInputConnection(sphereSource->GetOutputPort());
-
-    vtkNew<vtkActor> actor;
-    actor->SetMapper(mapper);
-    actor->GetProperty()->SetColor(colors->GetColor3d("MistyRose").GetData());
-
-    vtkrenderer->AddActor(actor);
-    // Forward events
-    SplineDataObjectVisualizationFilter::OnLeftButtonDownEvent(vtkrenderinteractor, vtkrenderer, vtkrenderwindow);
-  }
-}
-
-
- double SplineDataObjectVisualizationFilter::randomSplineValue(double startoffset, double splineRangeval)
-{
-   // Providing a seed value
-   srand((unsigned)time(NULL));
-
-    // Retrieve a random number between 100 and 200
-   double random = abs(startoffset) + (rand() % (int) abs(round(splineRangeval)));
-
-   return random;
- }
 
 
  SplineDataObjectVisualizationFilter::SplineReturnValues
@@ -405,7 +301,7 @@ void SplineDataObjectVisualizationFilter::PickerInteractionCallback(vtkObject *v
    splinewidget->SetParametricSpline(parametricspline);
    // create a loop to evaluate the parametric coordinate u from [0,1] u[0] , u[1], u[2],
    // Using void Evaluate(double u[3], double Pt[3], double Du[9]) override
-   refPoints = splineTPMeasurements->GenerateSplinePoints(parametricspline, NULL, NULL, AnchorPointSet);
+  refPoints = splineTPMeasurements->GenerateSplinePoints(parametricspline, NULL, NULL, AnchorPointSet);
   tempString = splineTPMeasurements->vtkQStringTextBlock(AnchorPointSet, refPoints);
   textSource->SetInput(tempString.toLocal8Bit().data());
   textSource->GetTextProperty()->SetFontSize(18);
@@ -507,13 +403,6 @@ void SplineDataObjectVisualizationFilter::PickerInteractionCallback(vtkObject *v
   double size[2] = {0};
   textSource->GetSize(vtkrenderer, size);
   textSource->SetPosition(winSize[0] - size[0] - 30, winSize[1] - size[1] - 10);
-  vtkNew<vtkPropPicker> picker;
-  vtkCallbackCommand *pickerCommand = vtkCallbackCommand::New();
-  pickerCommand->SetClientData(picker);
-  picker->AddObserver(vtkCommand::LeftButtonPressEvent, pickerCommand);
-  picker->AddObserver(vtkCommand::MouseMoveEvent, pickerCommand);
-  picker->AddObserver(vtkCommand::LeftButtonReleaseEvent, pickerCommand);
-  picker->AddObserver(vtkCommand::EndPickEvent, pickerCommand);
 
   vtkrenderWindow->Render();
   m_resetRenderer = true;
@@ -647,13 +536,6 @@ void SplineDataObjectVisualizationFilter::PickerInteractionCallback(vtkObject *v
    double size[2] = {0};
    textSource->GetSize(vtkrenderer, size);
    textSource->SetPosition(winSize[0] - size[0] - 30, winSize[1] - size[1] - 10);
-   vtkNew<vtkPropPicker> picker;
-   vtkCallbackCommand *pickerCommand = vtkCallbackCommand::New();
-   pickerCommand->SetClientData(picker);
-   picker->AddObserver(vtkCommand::LeftButtonPressEvent, pickerCommand);
-   picker->AddObserver(vtkCommand::MouseMoveEvent, pickerCommand);
-   picker->AddObserver(vtkCommand::LeftButtonReleaseEvent, pickerCommand);
-   picker->AddObserver(vtkCommand::EndPickEvent, pickerCommand);
 
    vtkrenderWindow->Render();
    m_resetRenderer = true;
@@ -692,9 +574,9 @@ void SplineDataObjectVisualizationFilter::PickerInteractionCallback(vtkObject *v
   }
 
   vtkNew<vtkRenderWindowInteractor> renderWindowInteractor;
-  vtkNew<vtkPoints> refPoints;
   vtkNew<vtkSplineWidget2> splineWidget;
   vtkNew<vtkSplineRepresentation> splinerepresent;
+  mitk::PointSet::Pointer refPoints = mitk::PointSet::New();
   splineWidget->SetRepresentation(splinerepresent);
   splineWidget->SetInteractor(renderWindowInteractor);
   splineWidget->SetPriority(1.0);
@@ -702,56 +584,7 @@ void SplineDataObjectVisualizationFilter::PickerInteractionCallback(vtkObject *v
 
   // create a  loop to evaluate the kochanek coordinate u from [0,1] u[0] , u[1], u[2],
   // Using void Evaluate(double t) override;
-  double dt = .1;
-  int i = 0;
-  for (double u0 = 0; u0 <= 1.0; u0 = u0 + .05)
-  {
-    for (double u1 = 0; u1 <= 1.0; u1 = u1 + .05)
-    {
-      for (double u2 = 0; u2 <= 1.0; u2 = u2 + .05)
-      {
-        u[0] = (double)u0;
-        u[1] = (double)u1;
-        u[2] = (double)u2;
-        MITK_INFO << "U values : "
-                  << "x: " << u[0] << " y: " << u[1] << " z: " << u[2] << std::endl;
-       
-
-        double t_x = (u[0] < 0.0 ? 0.0 : (u[0] > 1.0 ? 1.0 : u[0]));
-        double t_y = (u[1] < 0.0 ? 0.0 : (u[1] > 1.0 ? 1.0 : u[1]));
-        double t_z = (u[2] < 0.0 ? 0.0 : (u[2] > 1.0 ? 1.0 : u[2]));
-
-        // Evaluate the spline at the parameter t
-        // kochanekspline->Evaluate(u[0]); // set double t 
-        Pt[0] = kochanekspline->Evaluate(t_x);
-        Pt[1] = kochanekspline->Evaluate(t_y);
-        Pt[2] = kochanekspline->Evaluate(t_z);
-
-        // check for anchor points and remove them from the reference points
-        for (auto iter = AnchorPointSet->Begin(); iter != AnchorPointSet->End(); iter++)
-        {
-          if (((round(iter.Value()[0] * 100.0) / 100.0) != (round(Pt[0] * 100.0) / 100.0) ||
-               (round(iter.Value()[1] * 100.0) / 100.0) != (round(Pt[1] * 100.0) / 100.0) ||
-               (round(iter.Value()[2] * 100.0) / 100.0) != (round(Pt[2] * 100.0) / 100.0)) &&
-              ((round(lastPt[0] * 100.0) / 100.0) != (round(Pt[0] * 100.0) / 100.0) ||
-               (round(lastPt[1] * 100.0) / 100.0) != (round(Pt[1] * 100.0) / 100.0) ||
-               (round(lastPt[2] * 100.0) / 100.0) != (round(Pt[2] * 100.0) / 100.0)))
-          {
-            i = i + 1;
-            refPoints->InsertNextPoint(Pt);
-            lastPt[0] = Pt[0];
-            lastPt[1] = Pt[1];
-            lastPt[2] = Pt[2];
-            MITK_INFO << "PT values (Ref Points) @ " << i << " : "
-                      << " x: " << Pt[0] << " @t_x: " << t_x << " y: " << Pt[1] << " @t_y: " << t_y << " z: " << Pt[2]
-                      << " @t_z: " << t_z << std::endl;
-            tempString.append("Ref. Point " + QString::number(i) + " x: " + QString::number(Pt[0]) +
-                              " y: " + QString::number(Pt[1]) + " z: " + QString::number(Pt[2]) + "\n");
-          }
-        }
-      }
-    }
-  }
+  refPoints = splineTPMeasurements->GenerateSplinePoints(NULL, NULL, kochanekspline, AnchorPointSet);
 
   textSource->SetInput(tempString.toLocal8Bit().data());
   textSource->GetTextProperty()->SetFontSize(18);
@@ -844,14 +677,6 @@ void SplineDataObjectVisualizationFilter::PickerInteractionCallback(vtkObject *v
   double size[2] = {0}; 
   textSource->GetSize(vtkrenderer, size);
   textSource->SetPosition(winSize[0] - size[0] - 30, winSize[1] - size[1] - 10);
-  vtkNew<vtkPropPicker> picker;
-  vtkCallbackCommand *pickerCommand = vtkCallbackCommand::New();
-  pickerCommand->SetClientData(picker);
-  picker->AddObserver(vtkCommand::LeftButtonPressEvent, pickerCommand);
-  picker->AddObserver(vtkCommand::MouseMoveEvent, pickerCommand);
-  picker->AddObserver(vtkCommand::LeftButtonReleaseEvent, pickerCommand);
-  picker->AddObserver(vtkCommand::EndPickEvent, pickerCommand);
-
   vtkrenderWindow->Render();
   m_resetRenderer = true;
 

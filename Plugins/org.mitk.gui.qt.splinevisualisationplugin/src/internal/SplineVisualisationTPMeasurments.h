@@ -154,11 +154,16 @@ public:
   float m_TubeRadius; // 3D Tube radius for the 3d tube splatting
   int m_TubeSides; // 3d Tube Sides 
   int m_LineWidth; // Line Width of the Spline Visualisation
-  bool m_Lighting; // boolean Lighting of the 
+  bool m_Lighting; // boolean Lighting of the 3d View ´Visualisation
   int numUpdates;
   bool m_initialise;
   unsigned int m_Toolcount;
   static const std::string VIEW_ID;
+  QTimer *m_PointSetTimer;
+  QmitkAbstractView::Pointer qmitkabtractview;
+  static mitk::VirtualTrackingDevice::Pointer tracker;
+  QString QtempString;
+  Ui::SplineVisualisationTPMeasurmentsControls m_Controls; // Plug-In UI Controls 
 
   vtkSmartPointer<vtkFloatArray> m_SplineWeights;
   vtkSmartPointer<vtkPolyData> m_SplinePolyData;
@@ -169,25 +174,17 @@ public:
   QThread *m_WorkerThread;
   SplineDataObjectVisualizationFilter *m_SplineDataObjectVisualisationfilter;
   mitk::NavigationDataObjectVisualizationFilter::Pointer m_ToolVisualizationFilter; //> holds the
-  mitk::NavigationToolStorage::Pointer m_toolStorage;
+  mitk::NavigationToolStorage::Pointer m_ToolStorage;
   mitk::TrackingDeviceData m_TrackingDeviceData;
   mitk::DataNode::Pointer m_TrackingVolumeNode;
-  mitk::DataStorage *tempDataStorage;
   QmitkNavigationDataSourceSelectionWidget *m_NaviDataSourceSelection;
 
-  QTimer *m_PointSetTimer;
-  QmitkAbstractView::Pointer qmitkabtractview;
-  static mitk::VirtualTrackingDevice::Pointer tracker;
-  mitk::PointSet::Pointer m_RefPoints;
-  QString QtempString;
-
   static vtkParametricSpline parametricSpline;
-  static mitk::TrackingDeviceSource source;
+  static mitk::TrackingDeviceSource Source;
   static mitk::NavigationData fixedNavigationData;
-  Ui::SplineVisualisationTPMeasurmentsControls m_Controls;
   mitk::CameraVisualization::Pointer m_VirtualView; ///< filter to update 
-  mitk::PointSet::Pointer m_SplinePointSet;
-  mitk::PointSet::Pointer m_SplineReferencePointSet;
+  mitk::PointSet::Pointer m_SplinePointSet; // all Evaluated points on the calculated spline
+  mitk::PointSet::Pointer m_SplineReferencePointSet; // all Selected Reference Points on the calculated spline
   mitk::NavigationData::Pointer m_PointSetRecordingNavigationData;
   mitk::NavigationData::Pointer m_NavigationData; ///< navigation data 
   mitk::NavigationData::Pointer m_NavigationDataLastUpdate; ///< this is the position of the tracker from the last call of update(); it is used to check the difference and decide if the visualization must be updated

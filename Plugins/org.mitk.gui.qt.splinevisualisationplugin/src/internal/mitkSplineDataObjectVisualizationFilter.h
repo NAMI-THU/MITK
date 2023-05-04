@@ -116,8 +116,14 @@ public:
 
   mitk::NavigationDataObjectVisualizationFilter::RotationMode m_RotationMode; ///< defines the rotation mode Standard or Transposed, Standard is default
 
+  /*
+  * \brief Get the Spline Datanode from the selected converted VTK Spline Reprensentation Visualisation kind
+  */
  SplineReturnValues GetSplineDataNode(std::vector<mitk::NavigationData::Pointer> vecEMToolData, int selectiontype);
 
+ /*
+ * \brief Get the converted parametric spline representation for the Standard 3D View 
+ */
   SplineDataObjectVisualizationFilter::SplineReturnValues ConvertParametricSplineRepresentation(
   mitk::PointSet::Pointer AnchorPointSet);
 
@@ -152,18 +158,6 @@ public:
   void SetRepresentationObject(unsigned int idx, mitk::BaseData::Pointer data);
 
   void SetRepresentationObjects(unsigned int idx, const std::vector<mitk::BaseData::Pointer> &data);
-
-  virtual void OnLeftButtonDownEvent(vtkRenderWindowInteractor *vtkrenderinteractor,
-                                vtkRenderer *vtkrenderer,
-                                vtkRenderWindow *vtkrenderwindow);
-
-void PickerInteractionCallback(vtkObject *vtkNotUsed,
-                                 unsigned long event,
-                                 void *clientdata,
-                                 void *calldata,
-                                 vtkRenderWindowInteractor *vtkrenderwindowinteractor,
-                                 vtkRenderer *vtkrenderer,
-                                 vtkRenderWindow *vtkrenderwindow);
 
 double randomSplineValue(double startoffset, double splineRangeval);
 

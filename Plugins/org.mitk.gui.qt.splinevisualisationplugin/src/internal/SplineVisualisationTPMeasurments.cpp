@@ -187,7 +187,6 @@ See LICENSE.txt or http://www.mitk.org for details.
 #include <mitkVtkLayerController.h>
 #include <vtkCardinalSpline.h>
 
-
 #define vtkSPtr vtkSmartPointer
 #define vtkSPtrNew(Var, Type) vtkSPtr<Type> Var = vtkSPtr<Type>::New();
 
@@ -316,7 +315,8 @@ void SplineVisualisationTPMeasurments::LoadUISettings()
   numUpdates = 0;
   m_initialise = true;
   QtempString = "";
-  m_RefPoints = mitk::PointSet::New();
+  m_SplineReferencePointSet = mitk::PointSet::New();
+  m_SplinePointSet = mitk::PointSet::New();
   m_DataStorage = mitk::StandaloneDataStorage::New();
   this->m_PointSetTimer = new QTimer(this);
   this->m_TrackingRenderTimer = new QTimer(this);
@@ -367,9 +367,9 @@ void SplineVisualisationTPMeasurments::LoadUISettings()
     try
     {
       mitk::NavigationToolStorageDeserializer::Pointer m_NTSDeserializer = mitk::NavigationToolStorageDeserializer::New(this->GetDataStorage());
-      m_toolStorage->UnRegisterMicroservice();
-      m_toolStorage = m_NTSDeserializer->Deserialize(m_ToolStorageFilename.toStdString());
-      m_toolStorage->RegisterAsMicroservice();
+      m_ToolStorage->UnRegisterMicroservice();
+      m_ToolStorage = m_NTSDeserializer->Deserialize(m_ToolStorageFilename.toStdString());
+      m_ToolStorage->RegisterAsMicroservice();
     }
     catch (const mitk::IGTException& e)
     {
@@ -621,9 +621,9 @@ void SplineVisualisationTPMeasurments::PrepareRTEMSensorTracking(mitk::BaseRende
   mitk::RenderingManager::GetInstance()->InitializeViews(geo);
   multiWidget->setEnabled(true);
 
-  m_toolStorage = mitk::NavigationToolStorage::New(GetDataStorage());
-  m_toolStorage->SetName("TrackingToolbox Default Storage");
-  m_toolStorage->RegisterAsMicroservice();
+  m_ToolStorage = mitk::NavigationToolStorage::New(GetDataStorage());
+  m_ToolStorage->SetName("TrackingToolbox Default Storage");
+  m_ToolStorage->RegisterAsMicroservice();
   m_DataStorage = mitk::StandaloneDataStorage::New();
   m_Trackingdevicedata = new mitk::TrackingDeviceData();
   // initialize worker thread
@@ -720,8 +720,7 @@ void SplineVisualisationTPMeasurments::InitialiseTimerSlot() {
   m_SplineReferencePointsDataNode->SetData(m_SplineReferencePointSet);
   m_SplineReferencePointsDataNode->SetName("Spline Reference PointSet");
   this->GetDataStorage()->Add(m_SplineReferencePointsDataNode);
-  m_SplineDataObjectVisualisationfilter =
-    new SplineDataObjectVisualizationFilter(this->m_toolStorage, m_DataStorage);
+  m_SplineDataObjectVisualisationfilter = new SplineDataObjectVisualizationFilter(this->m_ToolStorage, m_DataStorage);
   int selectiontype = m_Controls.m_TrackingPointerSelectionBox->currentIndex();
 
   m_Toolcount = m_Controls.m_SplineTrackingDeviceSelectionWidget->GetSelectedNavigationDataSource()->GetNumberOfOutputs();
@@ -802,6 +801,7 @@ void SplineVisualisationTPMeasurments::UpdateTimerSlot()
   {
     this->GetDataStorage()->GetNamedNode("Spline Function")->SetData(splineReturnValues.splineDataNode->GetData());
     this->GetDataStorage()->GetNamedNode("Spline Function")->Modified(); 
+
     UpdateRenderingManagerInstance(true);
   }
 
@@ -867,7 +867,7 @@ void SplineVisualisationTPMeasurments::CombinedSpline3dMapperUpdate(mitk::BaseRe
   // convert Datanode
   mitk::DataNode::Pointer Referencepointsdatanode3D = mitk::DataNode::New();
   Referencepointsdatanode3D->SetName("Reference (3D) Points");
-  Referencepointsdatanode3D->SetData(m_RefPoints);
+  Referencepointsdatanode3D->SetData(m_SplineReferencePointSet);
   Referencepointsdatanode3D->SetProperty("color", mitk::ColorProperty::New(0.0f, 0.0f, 1.0f)); // set to blue
   Referencepointsdatanode3D->SetProperty("line width", mitk::IntProperty::New(2));
   splinevtkmapper->SetDataNode(Referencepointsdatanode3D);
@@ -945,20 +945,11 @@ mitk::PointSet::Pointer SplineVisualisationTPMeasurments::GenerateSplinePoints(
   {
     parametricspline->SetPoints(ConvertMITKIntoVTKPointset(Anchorpoints));
   }
-  if (kochanekspline != NULL)
-  {
-    //kochanekspline->
-  }
-  if (cardinalspline != NULL)
-  {
-    //cardinalspline->Set
-  }
-
-  mitk::PointSet::Pointer refPoints = mitk::PointSet::New();
   // create a loop to evaluate the parametric coordinate u from [0,1] u[0] , u[1], u[2],
   // Using void Evaluate(double u[3], double Pt[3], double Du[9]) override
   double dt = .1;
   int i = 0;
+  int j = 0;
   for (double u0 = 0; u0 <= 1.0; u0 = u0 + .05)
   {
     for (double u1 = 0; u1 <= 1.0; u1 = u1 + .05)
@@ -969,7 +960,23 @@ mitk::PointSet::Pointer SplineVisualisationTPMeasurments::GenerateSplinePoints(
         u[1] = (double)u1;
         u[2] = (double)u2;
         // Evaluate the spline at the parameter t
-        parametricspline->Evaluate(u, Pt, Du);
+        if (parametricspline != NULL)
+        {
+          parametricspline->Evaluate(u, Pt, Du);
+        }
+        if (kochanekspline != NULL)
+        {
+          Pt[0] = kochanekspline->Evaluate(u[0]);
+          Pt[1] = kochanekspline->Evaluate(u[1]);
+          Pt[2] = kochanekspline->Evaluate(u[2]);
+        }
+        if (cardinalspline != NULL)
+        {
+          Pt[0] = cardinalspline->Evaluate(u[0]);
+          Pt[1] = cardinalspline->Evaluate(u[1]);
+          Pt[2] = cardinalspline->Evaluate(u[2]);
+        }
+        m_SplinePointSet->InsertPoint(j, Pt, 0);
 
         // check for anchor points and remove them from the reference points
         for (auto iter = Anchorpoints->Begin(); iter != Anchorpoints->End(); iter++)
@@ -986,15 +993,16 @@ mitk::PointSet::Pointer SplineVisualisationTPMeasurments::GenerateSplinePoints(
             lastPt[1] = Pt[1];
             lastPt[2] = Pt[2];
              MITK_INFO << "PT values (Ref Points) @ " << i << " : " << " x: " << Pt[0] << " y: " << Pt[1] << " z: " << Pt[2] << std::endl;
-            refPoints->InsertPoint(i, Pt, 0);
+            m_SplineReferencePointSet->InsertPoint(i, Pt, 0);
 
           }
         }
+        j = j + 1;
       }
     }
   }
 
-  return refPoints;
+  return m_SplineReferencePointSet;
 
 }
 
@@ -1002,7 +1010,7 @@ mitk::PointSet::Pointer SplineVisualisationTPMeasurments::GenerateSplinePoints(
 void SplineVisualisationTPMeasurments::CommonSplineRenderFunction(mitk::BaseRenderer *renderer)
 {
   int i = 0;
-  bool ok;
+  bool ok{}, ok_method{};
 
   mitk::PointSet::Pointer splinePointSet = mitk::PointSet::New();
   vector<mitk::Point3D> selectedDataset;
@@ -1012,21 +1020,12 @@ void SplineVisualisationTPMeasurments::CommonSplineRenderFunction(mitk::BaseRend
     qAllDatasetsStringList.append("Select a CSV File...");
     qAllDatasetsStringList.append("Current selected pointset dataset (Widget)");
 
-    do
-    {
-      bool ok_method;
-
-      QString datasetSelectionText = QInputDialog::getItem(QApplication::activeWindow(),
+    QString datasetSelectionText = QInputDialog::getItem(QApplication::activeWindow(),
                                                                      tr("Select a Method..."),
                                                                      tr("Select the Method of the dataset retrival:"),
                                                                      qAllDatasetsStringList,
                                                                      0,
                                                                      &ok_method);
-      if (!ok_method)
-      {
-        // cancel was pressed, break out of the loop
-        return;
-      }
 
     if (datasetSelectionText.toStdString() == "Select a CSV File...")
     {
@@ -1058,7 +1057,7 @@ void SplineVisualisationTPMeasurments::CommonSplineRenderFunction(mitk::BaseRend
       }
       windowName = "CSV import spline";
     }
-    if (datasetSelectionText.toStdString() == "Current selected pointset dataset (Widget)")
+    else if (datasetSelectionText.toStdString() == "Current selected pointset dataset (Widget)" )
     {
       if (m_Controls.pointSplineSetListWidget->GetPointSet() == nullptr ||
           m_Controls.selectedPointSetWidget->GetSelectedNode()->GetData() == nullptr)
@@ -1075,9 +1074,11 @@ void SplineVisualisationTPMeasurments::CommonSplineRenderFunction(mitk::BaseRend
       windowName = "Current selected pointset dataset (Widget) Spline";
 
     }
+    else if (!ok_method)
+    {
+      return;
+    }
 
-    } while (windowName == "");
-    
     // Enter the name of the point set
     QString pointset_text = QInputDialog::getText(QApplication::activeWindow(),
                                                   tr("Add point set..."),
@@ -1124,8 +1125,8 @@ void SplineVisualisationTPMeasurments::CommonSplineRenderFunction(mitk::BaseRend
   functionSource->Update();
 
   // get anchor and reference Points from the spline 
-  m_RefPoints = GenerateSplinePoints(parametricspline, NULL, NULL,  splinePointSet);
-  QtempString = vtkQStringTextBlock(splinePointSet, m_RefPoints);
+  m_SplineReferencePointSet = GenerateSplinePoints(parametricspline, NULL, NULL, splinePointSet);
+  QtempString = vtkQStringTextBlock(splinePointSet, m_SplineReferencePointSet);
 
   textPointInfo->SetInput(QtempString.toLocal8Bit().data());
   textPointInfo->GetTextProperty()->SetFontSize(18);
@@ -1180,49 +1181,46 @@ void SplineVisualisationTPMeasurments::CommonSplineRenderFunction(mitk::BaseRend
   vtkrenderer->AddActor(pointActor);
   vtkrenderer->AddActor(textPointInfo);
   vtkrenderer->SetBackground(colors->GetColor3d("Black").GetData());
+  mitk::DataNode::Pointer AllSplinePointsDatanode = mitk::DataNode::New();
+  AllSplinePointsDatanode->SetData(m_SplinePointSet);
+  AllSplinePointsDatanode->SetProperty("pointsize", mitk::IntProperty::New(5));
+  // changes to the name so that the datastorage can copy the datanode
+  AllSplinePointsDatanode->SetName("Measured Points");
+
   // DataNode add to the Datastorage
-  m_DataStorage = mitk::StandaloneDataStorage::New();
-  m_DataStorage->GetAll();
-  // execute combined Update for Spline Mapper
+  this->m_DataStorage = mitk::StandaloneDataStorage::New();
+
+  for (int i = 0; i < this->GetDataStorage()->GetAll()->Size(); i++)
+  { 
+    this->m_DataStorage->Add(this->GetDataStorage()->GetAll()->GetElement(i).GetPointer());
+  }
+  // execute combined Update for Spline Mappser
   mitk::SplineVtkMapper3D::Pointer splinevtkmapper = mitk::SplineVtkMapper3D::New();
+ 
   // convert Datanode
-  mitk::DataNode::Pointer Referencepointsdatanode3D = mitk::DataNode::New();
-  Referencepointsdatanode3D->SetName("Reference (3D) Points");
-  Referencepointsdatanode3D->SetData(m_RefPoints);
-  Referencepointsdatanode3D->SetProperty("color", mitk::ColorProperty::New(0.0f, 0.0f, 1.0f)); // set to blue
-  Referencepointsdatanode3D->SetProperty("line width", mitk::IntProperty::New(2));
-  splinevtkmapper->SetDataNode(Referencepointsdatanode3D);
+  mitk::DataNode::Pointer Referencepointsdatanode = mitk::DataNode::New();
+  Referencepointsdatanode->SetData(m_SplineReferencePointSet);
+  Referencepointsdatanode->SetProperty("color", mitk::ColorProperty::New(0.0f, 0.0f, 1.0f)); // set to blue 
+  Referencepointsdatanode->SetProperty("line width", mitk::IntProperty::New(2));
+  splinevtkmapper->SetDataNode(Referencepointsdatanode);
   splinevtkmapper->SetSplineResolution(1000);
-  Referencepointsdatanode3D->SetMapper(mitk::BaseRenderer::StandardMapperSlot::Standard3D, splinevtkmapper);
+  Referencepointsdatanode->SetMapper(mitk::BaseRenderer::StandardMapperSlot::Standard3D, splinevtkmapper);
   splinevtkmapper->UpdateSpline();
   this->m_DataStorage->Add(splinevtkmapper->GetDataNode());
-  this->m_DataStorage->Add(Anchorpointsdatanode);
-  this->m_DataStorage->Add(Referencepointsdatanode3D);
-  this->m_DataStorage->Add(this->GetDataStorage()->GetNamedNode("CSV Points Datanode"));
-  auto geo = m_DataStorage->ComputeBoundingGeometry3D(m_DataStorage->GetAll());
-  mitk::RenderingManager::GetInstance()->InitializeViews(geo);
-  // let the q widget know about the render window part (crosshair updates)
-  QWidget *viewParent = new QWidget();
-  QmitkStdMultiWidget *mw = new QmitkStdMultiWidget(viewParent);
-  mw->ResetCrosshair();
-  // adjust the ViewDirection of the mitk::BaseRenderer to show the cross-hair again
-  mw->SetCrosshairVisibility(true);
-  mw->SetDataStorage(this->m_DataStorage);
-  mw->setObjectName("mw");
-  this->m_DataStorage->Add(mw->GetDataStorage()->GetNamedNode("mw")); // TODO maybe add datasstorage before setting the new
-  // mw node copy everything into mw node
+  if (datasetSelectionText.toStdString() == "Select a CSV File...")
+  {
+    this->m_DataStorage->Add(this->GetDataStorage()->GetNamedNode("CSV Points Datanode"));
+  }
+
   renderer->SetDataStorage(this->m_DataStorage);
   // intitalise Views to add to the RenderingManager instance
-  mitk::RenderingManager::GetInstance()->InitializeViews(
-    this->m_DataStorage->ComputeBoundingGeometry3D(m_DataStorage->GetAll()));
+  mitk::RenderingManager::GetInstance()->InitializeViews(this->m_DataStorage->ComputeBoundingGeometry3D(m_DataStorage->GetAll()));
   renderer->SetMapperID(mitk::BaseRenderer::StandardMapperSlot::Standard3D);
-  mitk::RenderingManager::GetInstance()->InitializeViews(
-    this->GetDataStorage()->ComputeBoundingGeometry3D(this->GetDataStorage()->GetAll()));
+  mitk::RenderingManager::GetInstance()->InitializeViews(this->GetDataStorage()->ComputeBoundingGeometry3D(this->GetDataStorage()->GetAll()));
   mitk::RenderingManager::GetInstance()->InitializeViewsByBoundingObjects(this->m_DataStorage);
   mitk::RenderingManager::GetInstance()->InitializeViews(m_DataStorage->ComputeVisibleBoundingGeometry3D());
   // add standalone datstorage to the RenderingManager
   mitk::RenderingManager::GetInstance()->SetDataStorage(m_DataStorage);
-
   // A interactor pipeline
   splineWidget->SetInteractor(renderWindowInteractor);
   // vtk Render and Window interactor
@@ -1252,13 +1250,11 @@ void SplineVisualisationTPMeasurments::ParametricObjectBasedGeometricErrorMeasur
                                                                   vtkParametricSpline *parametricspline,
                                                                   vtkPolyData *polyData)
 {
-  // Initialize the dataset / storage 
-  //vtkNew<vtkGenericDataSet*> genericDataset;
-  //genericDataset->GetPointer()->SetFieldData(polyData->GetFieldData());
-  
+  // Initialize the iterator with the dataset / storage ;
+  vtkPointSet *pointSet = dynamic_cast<vtkPointSet *>(vtkSpPoints);
   // setting the geometric error metric threshold for the spline dataset
-  //vtkGeometricErrorMetric *geometricError = vtkGeometricErrorMetric::New();
-  //geometricError->SetRelativeGeometricTolerance(0.01, genericDataset); // 0.001
+  vtkGeometricErrorMetric *geometricError = vtkGeometricErrorMetric::New();
+  // geometricError->SetRelativeGeometricTolerance(0.01, pointSet->SafeDownCast(dynamic_cast<vtkGenericDataSet *>(pointSet))); // 0.001
 
   // for the attribute error metric
   vtkAttributesErrorMetric *attributesError = vtkAttributesErrorMetric::New();
@@ -1271,8 +1267,8 @@ void SplineVisualisationTPMeasurments::ParametricObjectBasedGeometricErrorMeasur
   decimate->VolumePreservationOn();
   decimate->Update();
 
-    vtkNew<vtkPolyData> decimated;
-    decimated->ShallowCopy(decimate->GetOutput());
+  vtkNew<vtkPolyData> decimated;
+  decimated->ShallowCopy(decimate->GetOutput());
 
     for (int iter =0; iter+2 < vtkSpPoints->GetNumberOfPoints(); iter++)
     {
