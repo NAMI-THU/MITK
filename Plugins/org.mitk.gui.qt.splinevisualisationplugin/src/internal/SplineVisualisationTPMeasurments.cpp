@@ -314,9 +314,9 @@ void SplineVisualisationTPMeasurments::LoadUISettings()
   m_reconnect = true;
   numUpdates = 0;
   m_initialise = true;
+  m_reExecute = false;
   QtempString = "";
   m_SplineReferencePointSet = mitk::PointSet::New();
-  m_SplinePointSet = mitk::PointSet::New();
   m_DataStorage = mitk::StandaloneDataStorage::New();
   this->m_PointSetTimer = new QTimer(this);
   this->m_TrackingRenderTimer = new QTimer(this);
@@ -624,7 +624,6 @@ void SplineVisualisationTPMeasurments::PrepareRTEMSensorTracking(mitk::BaseRende
   m_ToolStorage = mitk::NavigationToolStorage::New(GetDataStorage());
   m_ToolStorage->SetName("TrackingToolbox Default Storage");
   m_ToolStorage->RegisterAsMicroservice();
-  m_DataStorage = mitk::StandaloneDataStorage::New();
   m_Trackingdevicedata = new mitk::TrackingDeviceData();
   // initialize worker thread
   m_ToolVisualizationFilter = mitk::NavigationDataObjectVisualizationFilter::New();  
@@ -687,7 +686,7 @@ void SplineVisualisationTPMeasurments::PrepareRTEMSensorTracking(mitk::BaseRende
   //this->GlobalReinit();
 
  // mitk::Renderwindow update 
- UpdateRenderingManagerInstance(false);
+ UpdateRenderingManagerInstance();
 }
 void SplineVisualisationTPMeasurments::StopTrackingMechanism() {
   // stop tracking
@@ -780,11 +779,7 @@ void SplineVisualisationTPMeasurments::InitialiseTimerSlot() {
   MITK_INFO << "Initialise..." << std::endl;
 }
 
-void SplineVisualisationTPMeasurments::UpdateRenderingManagerInstance( bool threeDbool) {
-  if (threeDbool)
-  {
-    // mitk::RenderingManager::GetInstance()->RequestUpdate(this->GetRenderWindowPart()->GetQmitkRenderWindow("THREE_D")->GetVtkRenderWindow());
-  }
+void SplineVisualisationTPMeasurments::UpdateRenderingManagerInstance() {
   mitk::RenderingManager::GetInstance()->RequestUpdateAll();
   mitk::RenderingManager::GetInstance()->ForceImmediateUpdateAll();
 }
@@ -802,27 +797,27 @@ void SplineVisualisationTPMeasurments::UpdateTimerSlot()
     this->GetDataStorage()->GetNamedNode("Spline Function")->SetData(splineReturnValues.splineDataNode->GetData());
     this->GetDataStorage()->GetNamedNode("Spline Function")->Modified(); 
 
-    UpdateRenderingManagerInstance(true);
+    UpdateRenderingManagerInstance();
   }
 
   if (selectiontype == 1)
   {
     this->GetDataStorage()->GetNamedNode("Tube Function")->SetData(splineReturnValues.splineDataNode->GetData());
     this->GetDataStorage()->GetNamedNode("Tube Function")->Modified(); 
-    UpdateRenderingManagerInstance(true);
+    UpdateRenderingManagerInstance();
   }
   if (selectiontype == 2)
   { 
     this->GetDataStorage()->GetNamedNode("Contour Datanode")->SetData(splineReturnValues.splineDataNode->GetData());
     this->GetDataStorage()->GetNamedNode("Contour Datanode")->Modified(); 
-    UpdateRenderingManagerInstance(true);
+    UpdateRenderingManagerInstance();
   }
   if (this->GetDataStorage()->GetNamedNode("Spline Reference PointSet") == NULL)
   {
     m_SplineReferencePointsDataNode->SetData(splineReturnValues.m_SplineReferencePointSet);
     this->GetDataStorage()->Add(m_SplineReferencePointsDataNode);
     this->GetDataStorage()->GetNamedNode("Spline Reference PointSet")->Modified();
-    UpdateRenderingManagerInstance(true);
+    UpdateRenderingManagerInstance();
   }
   else
   {
@@ -830,7 +825,7 @@ void SplineVisualisationTPMeasurments::UpdateTimerSlot()
       ->GetNamedNode("Spline Reference PointSet")
       ->SetData(splineReturnValues.m_SplineReferencePointSet);
     this->GetDataStorage()->GetNamedNode("Spline Reference PointSet")->Modified();
-    UpdateRenderingManagerInstance(true);
+    UpdateRenderingManagerInstance();
 
   }
   qDebug() << "Update ... " << numUpdates << "";
@@ -859,14 +854,14 @@ vtkPoints* SplineVisualisationTPMeasurments::ConvertMITKIntoVTKPointset(mitk::Po
   return vtkpoints;
 }
 
-void SplineVisualisationTPMeasurments::CombinedSpline3dMapperUpdate(mitk::BaseRenderer::Pointer renderer,
+void SplineVisualisationTPMeasurments::CombinedSplineMapperUpdate(mitk::BaseRenderer::Pointer renderer,
                                                                     mitk::DataNode::Pointer Anchorpointsdatanode)
 {
   // execute combined Update for Spline Mapper
   mitk::SplineVtkMapper3D::Pointer splinevtkmapper = mitk::SplineVtkMapper3D::New();
   // convert Datanode
   mitk::DataNode::Pointer Referencepointsdatanode3D = mitk::DataNode::New();
-  Referencepointsdatanode3D->SetName("Reference (3D) Points");
+  Referencepointsdatanode3D->SetName("Reference Points");
   Referencepointsdatanode3D->SetData(m_SplineReferencePointSet);
   Referencepointsdatanode3D->SetProperty("color", mitk::ColorProperty::New(0.0f, 0.0f, 1.0f)); // set to blue
   Referencepointsdatanode3D->SetProperty("line width", mitk::IntProperty::New(2));
@@ -881,15 +876,6 @@ void SplineVisualisationTPMeasurments::CombinedSpline3dMapperUpdate(mitk::BaseRe
   auto geo = m_DataStorage->ComputeBoundingGeometry3D(m_DataStorage->GetAll());
   mitk::RenderingManager::GetInstance()->InitializeViews(geo);
   // let the q widget know about the render window part (crosshair updates)
-  QWidget *viewParent = new QWidget();
-  QmitkStdMultiWidget *mw = new QmitkStdMultiWidget(viewParent);
-  mw->ResetCrosshair();
-  // adjust the ViewDirection of the mitk::BaseRenderer to show the cross-hair again
-  mw->SetCrosshairVisibility(true);
-  mw->SetDataStorage(this->m_DataStorage);
-  mw->setObjectName("mw");
-  this->m_DataStorage->Add(
-    mw->GetDataStorage()->GetNamedNode("mw")); // TODO maybe add datasstorage before setting the new
   // mw node copy everything into mw node
   renderer->SetDataStorage(this->m_DataStorage);
   // intitalise Views to add to the RenderingManager instance
@@ -939,7 +925,8 @@ mitk::PointSet::Pointer SplineVisualisationTPMeasurments::GenerateSplinePoints(
   double Pt[3] = {0.0, 0.0, 0.0};
   double lastPt[3] = {0.0, 0.0, 0.0};
   double Du[9] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
-  
+  double step = .025; // changes the paramteric coordinate step for the evaluation distance between points
+    int i = 0;
   // the spline Range with absolute values
   if (parametricspline != NULL)
   {
@@ -947,14 +934,11 @@ mitk::PointSet::Pointer SplineVisualisationTPMeasurments::GenerateSplinePoints(
   }
   // create a loop to evaluate the parametric coordinate u from [0,1] u[0] , u[1], u[2],
   // Using void Evaluate(double u[3], double Pt[3], double Du[9]) override
-  double dt = .1;
-  int i = 0;
-  int j = 0;
-  for (double u0 = 0; u0 <= 1.0; u0 = u0 + .05)
+  for (double u0 = 0; u0 <= 1.0; u0 = u0 + step)
   {
-    for (double u1 = 0; u1 <= 1.0; u1 = u1 + .05)
+    for (double u1 = 0; u1 <= 1.0; u1 = u1 + step)
     {
-      for (double u2 = 0; u2 <= 1.0; u2 = u2 + .05)
+      for (double u2 = 0; u2 <= 1.0; u2 = u2 + step)
       {
         u[0] = (double)u0;
         u[1] = (double)u1;
@@ -976,8 +960,7 @@ mitk::PointSet::Pointer SplineVisualisationTPMeasurments::GenerateSplinePoints(
           Pt[1] = cardinalspline->Evaluate(u[1]);
           Pt[2] = cardinalspline->Evaluate(u[2]);
         }
-        m_SplinePointSet->InsertPoint(j, Pt, 0);
-
+        
         // check for anchor points and remove them from the reference points
         for (auto iter = Anchorpoints->Begin(); iter != Anchorpoints->End(); iter++)
         {
@@ -997,7 +980,6 @@ mitk::PointSet::Pointer SplineVisualisationTPMeasurments::GenerateSplinePoints(
 
           }
         }
-        j = j + 1;
       }
     }
   }
@@ -1029,31 +1011,18 @@ void SplineVisualisationTPMeasurments::CommonSplineRenderFunction(mitk::BaseRend
 
     if (datasetSelectionText.toStdString() == "Select a CSV File...")
     {
-      StartReadPointSet();
-      mitk::Point3D p0,p1,p2,p3,p4,p5,p6,p7,p8,p9,p10,p11,p12 ;
-      mitk::FillVector3D(p0, X_Tool0[1], Y_Tool0[1], Z_Tool0[1]);
-      mitk::FillVector3D(p1 , X_Tool1[1], Y_Tool1[1], Z_Tool1[1]);
-      mitk::FillVector3D(p2 , X_Tool2[1], Y_Tool2[1], Z_Tool2[1]);
-      mitk::FillVector3D(p3, X_Tool0[15], Y_Tool0[15], Z_Tool0[15]);
-      mitk::FillVector3D(p4, X_Tool1[15], Y_Tool1[15], Z_Tool1[15]);
-      mitk::FillVector3D(p5, X_Tool2[15], Y_Tool2[15], Z_Tool2[15]);
-      mitk::FillVector3D(p6, X_Tool0[30], Y_Tool0[30], Z_Tool0[30]);
-      mitk::FillVector3D(p7, X_Tool1[30], Y_Tool1[30], Z_Tool1[30]);
-      mitk::FillVector3D( p8, X_Tool2[30], Y_Tool2[30], Z_Tool2[30]);
-      mitk::FillVector3D( p9, X_Tool0[45], Y_Tool0[45], Z_Tool0[45]);
-      mitk::FillVector3D( p10, X_Tool1[45], Y_Tool1[45], Z_Tool1[45]);
-      mitk::FillVector3D( p11, X_Tool2[45], Y_Tool2[45], Z_Tool2[45]);
-      mitk::FillVector3D( p12, X_Tool0[50], Y_Tool0[50], Z_Tool0[50]);
-      vector<mitk::Point3D> csvImportsample = {p0, p1, p2, p3, p4, p5, p6, p7, p7, p9, p10, p11, p12};
-      for (auto sPoint : csvImportsample)
+      mitk::PointSet::Pointer tempPointSet = StartReadPointSet();
+
+      for (auto iter = tempPointSet->Begin(); iter != tempPointSet->End(); iter++)
       {
-        MITK_INFO << "Vtk Spline Pointset " << sPoint[0] << " " << sPoint[1] << " " << sPoint[2] << " "
-                  << ";"
-                  << "\n"
-                  << std::endl;
         // aquire the mitk 3d Point
-        splinePointSet->InsertPoint(i, sPoint, 0);
-        i++;
+        if (iter.Index() % 5 == 0)
+        {
+          MITK_INFO << "CSV Spline Pointset " << iter.Value()[0] << " " << iter.Value()[1] << " " << iter.Value()[2]
+                    << std::endl;
+            splinePointSet->InsertPoint(i, iter.Value(), 0);
+            i++;
+        } 
       }
       windowName = "CSV import spline";
     }
@@ -1072,7 +1041,6 @@ void SplineVisualisationTPMeasurments::CommonSplineRenderFunction(mitk::BaseRend
       tempSelectedDN->SetData(m_Controls.selectedPointSetWidget->GetSelectedNode()->GetData());
       splinePointSet = m_Controls.pointSplineSetListWidget->GetPointSet();
       windowName = "Current selected pointset dataset (Widget) Spline";
-
     }
     else if (!ok_method)
     {
@@ -1080,13 +1048,13 @@ void SplineVisualisationTPMeasurments::CommonSplineRenderFunction(mitk::BaseRend
     }
 
     // Enter the name of the point set
-    QString pointset_text = QInputDialog::getText(QApplication::activeWindow(),
+    QString pointsetText = QInputDialog::getText(QApplication::activeWindow(),
                                                   tr("Add point set..."),
                                                   tr("Enter name for the point set"),
                                                   QLineEdit::Normal,
                                                   tr("Spline Anchor PointSet"),
                                                   &ok);
-  if (!ok || pointset_text.isEmpty())
+  if (!ok || pointsetText.isEmpty())
   {
     QMessageBox msgWarning;
     msgWarning.setText("Warning message:\n Point set name was empty. Stopping operation.");
@@ -1096,11 +1064,17 @@ void SplineVisualisationTPMeasurments::CommonSplineRenderFunction(mitk::BaseRend
     return;
   }
 
+  if (m_reExecute)
+  {
+    this->GetDataStorage()->Remove(this->GetDataStorage()->GetNamedNode(pointsetText.toStdString())); // Anchorpointsdatanode
+    this->GetDataStorage()->Remove(this->GetDataStorage()->GetNamedNode("Selected Measured Points")); // Referencepointsdatanode3D
+    this->GetDataStorage()->Remove(this->GetDataStorage()->GetNamedNode("CSV Points Datanode"));
+  }
   // standalone vtk window
   vtkNew<vtkNamedColors> colors;
   // DataNode added to the DataStorage
   mitk::DataNode::Pointer Anchorpointsdatanode = mitk::DataNode::New();
-  Anchorpointsdatanode->SetName(pointset_text.toStdString());
+  Anchorpointsdatanode->SetName(pointsetText.toStdString());
   Anchorpointsdatanode->SetData(splinePointSet);
   Anchorpointsdatanode->SetColor(1.0f, 1.0f, 0.0f); // red
   Anchorpointsdatanode->SetProperty("pointsize", mitk::FloatProperty::New(5.0));
@@ -1170,7 +1144,6 @@ void SplineVisualisationTPMeasurments::CommonSplineRenderFunction(mitk::BaseRend
   vtkNew<vtkActor> pointActor;
   pointActor->SetMapper(pointMapper);
   pointActor->GetProperty()->SetColor(colors->GetColor3d("White").GetData());
-
   // Setup render window, renderer, and interactor
   vtkNew<vtkRenderWindow> vtkrenderWindow;
   vtkrenderWindow->AddRenderer(vtkrenderer);
@@ -1181,46 +1154,41 @@ void SplineVisualisationTPMeasurments::CommonSplineRenderFunction(mitk::BaseRend
   vtkrenderer->AddActor(pointActor);
   vtkrenderer->AddActor(textPointInfo);
   vtkrenderer->SetBackground(colors->GetColor3d("Black").GetData());
-  mitk::DataNode::Pointer AllSplinePointsDatanode = mitk::DataNode::New();
-  AllSplinePointsDatanode->SetData(m_SplinePointSet);
-  AllSplinePointsDatanode->SetProperty("pointsize", mitk::IntProperty::New(5));
   // changes to the name so that the datastorage can copy the datanode
-  AllSplinePointsDatanode->SetName("Measured Points");
-
-  // DataNode add to the Datastorage
-  this->m_DataStorage = mitk::StandaloneDataStorage::New();
-
-  for (int i = 0; i < this->GetDataStorage()->GetAll()->Size(); i++)
-  { 
-    this->m_DataStorage->Add(this->GetDataStorage()->GetAll()->GetElement(i).GetPointer());
-  }
-  // execute combined Update for Spline Mappser
-  mitk::SplineVtkMapper3D::Pointer splinevtkmapper = mitk::SplineVtkMapper3D::New();
- 
-  // convert Datanode
   mitk::DataNode::Pointer Referencepointsdatanode = mitk::DataNode::New();
   Referencepointsdatanode->SetData(m_SplineReferencePointSet);
-  Referencepointsdatanode->SetProperty("color", mitk::ColorProperty::New(0.0f, 0.0f, 1.0f)); // set to blue 
+  Referencepointsdatanode->SetProperty("color", mitk::ColorProperty::New(0.0f, 0.0f, 1.0f)); // set to blue
   Referencepointsdatanode->SetProperty("line width", mitk::IntProperty::New(2));
+  Referencepointsdatanode->SetProperty("pointsize", mitk::IntProperty::New(5));
+  Referencepointsdatanode->SetName("Selected Measured Points");
+  // execute combined Update for Spline Mapper
+  mitk::SplineVtkMapper3D::Pointer splinevtkmapper = mitk::SplineVtkMapper3D::New();
+  // convert Datanode
   splinevtkmapper->SetDataNode(Referencepointsdatanode);
   splinevtkmapper->SetSplineResolution(1000);
   Referencepointsdatanode->SetMapper(mitk::BaseRenderer::StandardMapperSlot::Standard3D, splinevtkmapper);
   splinevtkmapper->UpdateSpline();
-  this->m_DataStorage->Add(splinevtkmapper->GetDataNode());
+  this->GetDataStorage()->Add(splinevtkmapper->GetDataNode());
+
   if (datasetSelectionText.toStdString() == "Select a CSV File...")
   {
-    this->m_DataStorage->Add(this->GetDataStorage()->GetNamedNode("CSV Points Datanode"));
+    this->GetDataStorage()->Add(this->GetDataStorage()->GetNamedNode("CSV Points Datanode"));
   }
 
+  // add all dataNodes to the standalone datastorage
+  for (int i = 0; i < this->GetDataStorage()->GetAll()->Size(); i++)
+  {
+    this->m_DataStorage->Add(this->GetDataStorage()->GetAll()->GetElement(i).GetPointer());
+  }
   renderer->SetDataStorage(this->m_DataStorage);
   // intitalise Views to add to the RenderingManager instance
   mitk::RenderingManager::GetInstance()->InitializeViews(this->m_DataStorage->ComputeBoundingGeometry3D(m_DataStorage->GetAll()));
   renderer->SetMapperID(mitk::BaseRenderer::StandardMapperSlot::Standard3D);
   mitk::RenderingManager::GetInstance()->InitializeViews(this->GetDataStorage()->ComputeBoundingGeometry3D(this->GetDataStorage()->GetAll()));
   mitk::RenderingManager::GetInstance()->InitializeViewsByBoundingObjects(this->m_DataStorage);
-  mitk::RenderingManager::GetInstance()->InitializeViews(m_DataStorage->ComputeVisibleBoundingGeometry3D());
+  mitk::RenderingManager::GetInstance()->InitializeViews(this->m_DataStorage->ComputeVisibleBoundingGeometry3D());
   // add standalone datstorage to the RenderingManager
-  mitk::RenderingManager::GetInstance()->SetDataStorage(m_DataStorage);
+  mitk::RenderingManager::GetInstance()->SetDataStorage(this->m_DataStorage);
   // A interactor pipeline
   splineWidget->SetInteractor(renderWindowInteractor);
   // vtk Render and Window interactor
@@ -1239,10 +1207,10 @@ void SplineVisualisationTPMeasurments::CommonSplineRenderFunction(mitk::BaseRend
   splineWidget->On();
   renderWindowInteractor->Initialize();
   renderWindowInteractor->Start();
-  UpdateRenderingManagerInstance(true);
+  this->m_reExecute = true;
+  UpdateRenderingManagerInstance();
   // Error Caluculation: caluclate object based geometric error
   // ParametricObjectBasedGeometricErrorMeasure(convertMITKintoVTKPointset(splinePointSet), parametricspline, polyData);
-
 
 }
 
@@ -1344,7 +1312,7 @@ void SplineVisualisationTPMeasurments::RenderWindowPartDeactivated(mitk::IRender
 }
 
 
-void SplineVisualisationTPMeasurments::StartReadPointSet()
+mitk::PointSet::Pointer SplineVisualisationTPMeasurments::StartReadPointSet()
 {
   //StartReadingPoints();
   ReadCSVPoints();
@@ -1353,22 +1321,40 @@ void SplineVisualisationTPMeasurments::StartReadPointSet()
   // create a DataNode and set the PointSet as Data for the entity
   mitk::DataNode::Pointer AllCSVpointsdatanode = mitk::DataNode::New();
 
-  for (int i = 0; i < this->X_Tool1.size(); i++)
+  for (int i = 0; i < this->TimeStamp_Tool0.size(); i++)
   {
-    MITK_INFO << this->X_Tool0[i] << " ; " << this->Y_Tool0[i] << " ; " << this->Z_Tool0[i] << "\n" << std::endl;
-    double coordinates[] = {this->X_Tool1[i], this->Y_Tool1[i], this->Z_Tool1[i]};
-    mitk::Point3D Point3D(coordinates);
-    AllCSVpointset->InsertPoint(Point3D);
-  }
+    MITK_INFO << " CSV point Tool0 " << i << " : " << this->X_Tool0[i] << " ; " << this->Y_Tool0[i] << " ; " << this->Z_Tool0[i] << std::endl;
+    double coordinates0[] = {this->X_Tool0[i], this->Y_Tool0[i], this->Z_Tool0[i]};
+    mitk::Point3D firstPoint3D(coordinates0);
+    AllCSVpointset->InsertPoint(firstPoint3D);
 
+    if (800.0 > X_Tool1[i] > 0.0 || 800.0 > Y_Tool1[i] > 0.0 || 800.0 > Z_Tool1[i] > 0.0)
+    {
+      MITK_INFO << " CSV point Tool1 " << i << " : " << this->X_Tool1[i] << " ; " << this->Y_Tool1[i] << " ; "
+                << this->Z_Tool1[i] << std::endl;
+      double coordinates1[] = {this->X_Tool1[i], this->Y_Tool1[i], this->Z_Tool1[i]};
+      mitk::Point3D secPoint3D(coordinates1);
+      AllCSVpointset->InsertPoint(secPoint3D);
+    }
+    if (800.0 > X_Tool2[i] != 0.0 || 800.0 > Y_Tool2[i] > 0.0 || 800.0 > Z_Tool2[i] > 0.0)
+    {
+      MITK_INFO << " CSV point Tool2 " << i << " : " << this->X_Tool2[i] << " ; " << this->Y_Tool2[i] << " ; "
+                << this->Z_Tool2[i] << std::endl;
+
+      double coordinates2[] = {this->X_Tool2[i], this->Y_Tool2[i], this->Z_Tool2[i]};
+      mitk::Point3D thirdPoint3D(coordinates2);
+      AllCSVpointset->InsertPoint(thirdPoint3D);
+    }
+ 
+  }
+  // 
   AllCSVpointsdatanode->SetName("CSV Points Datanode");
   AllCSVpointsdatanode->SetData(AllCSVpointset);
-
   // DataNode added to the DataStorage
   this->GetDataStorage()->Add(AllCSVpointsdatanode);
   mitk::RenderingManager::GetInstance()->RequestUpdateAll();
-
   couter_coordinates = couter_coordinates + 1;
+  return AllCSVpointset;
 }
 
 
@@ -1400,11 +1386,13 @@ void SplineVisualisationTPMeasurments::ReadCSVPoints()
 
   //get first line and remove it from reading process
   std::getline(file, subString);
-  std::string delimiter = ";";
-
-  // iterate through the entire file and selct each tool value
-  while (std::getline(file, subString, ';'))
+  const char *delimiter = ";";
+  int countOfEntries = std::count(subString.begin(), subString.end(), *delimiter);
+  MITK_INFO << "Test:" << " k : " << k << " Line : " << subString << " count of entries : " << countOfEntries << std::endl;
+  // iterate through the entire file and select each tool value
+  while (std::getline(file, subString, *delimiter))
   {
+    MITK_INFO << "Test:" << " k : " << k << " sum: " << sum << " Line: " << subString << std::endl;
     if (k == TimeStamp_Tool0.size())
     {
       break;
@@ -1413,167 +1401,181 @@ void SplineVisualisationTPMeasurments::ReadCSVPoints()
         {
       case 0:
         this->TimeStamp_Tool0[k] = stold(subString);
-        MITK_INFO << "TimeStamp_Tool0 " << sum << ":" << std::endl << subString << std::endl;
+        MITK_INFO << "TimeStamp_Tool0 " << sum << ": " << subString << std::endl;
         sum++;
         break;
 
       case 1:
         this->Valid_Tool0[k] = stold(subString);
-        MITK_INFO << "Valid_Tool0 " << sum << ":" << std::endl << subString << std::endl;
+        MITK_INFO << "Valid_Tool0 " << sum << ": " << subString << std::endl;
         sum++;
         break;
 
       case 2:
         this->X_Tool0[k] = stold(subString);
-        MITK_INFO << "X_Tool0 " << sum << ":" << std::endl << subString << std::endl;
+        MITK_INFO << "X_Tool0 " << sum << ": " << subString << std::endl;
          sum++;
         break;
 
       case 3:
         this->Y_Tool0[k] = stold(subString);
-        MITK_INFO << "Y_Tool0 " << sum << ":" << std::endl << subString << std::endl;
+        MITK_INFO << "Y_Tool0 " << sum << ":" << subString << std::endl;
         sum++;
         break;
 
       case 4:
         this->Z_Tool0[k] = stold(subString);
-        MITK_INFO << "Z_Tool0 " << sum << ":" << std::endl << subString << std::endl;
+        MITK_INFO << "Z_Tool0 " << sum << ":" << subString << std::endl;
         sum++;
         break;
 
       case 5:
         this->QX_Tool0[k] = stold(subString);
-        MITK_INFO << "QX_Tool0 " << sum << ":" << std::endl << subString << std::endl;
+        MITK_INFO << "QX_Tool0 " << sum << ":" << subString << std::endl;
         sum++;
         break;
 
       case 6:
         this->QY_Tool0[k] = stold(subString);
-        MITK_INFO << "QY_Tool0 " << sum << ":" << std::endl << subString << std::endl;
+        MITK_INFO << "QY_Tool0 " << sum << ":" << subString << std::endl;
         sum++;
         break;
 
       case 7:
         this->QZ_Tool0[k] = stold(subString);
-        MITK_INFO << "QZ_Tool0 " << sum << ":" << std::endl << subString << std::endl;
+        MITK_INFO << "QZ_Tool0 " << sum << ":" << subString << std::endl;
         sum++;
         break;
 
       case 8:
         this->QR_Tool0[k] = stold(subString);
-        MITK_INFO << "QR_Tool0 " << sum << ":" << std::endl << subString << std::endl;
-        sum++;
+        MITK_INFO << "QR_Tool0 " << sum << ":" << subString << std::endl;
+        if (countOfEntries == 9)
+        {
+          sum = 0;
+          k++;
+        }
+        else
+        {
+          sum++;
+        }
         break;
       case 9:
         this->TimeStamp_Tool1[k] = stold(subString);
-        MITK_INFO << "TimeStamp_Tool1 " << sum << ":" << std::endl << subString << std::endl;
+        MITK_INFO << "TimeStamp_Tool1 " << sum << ":" << subString << std::endl;
         sum++;
         break;
 
       case 10:
         this->TimeStamp_Tool1[k] = stold(subString);
-        MITK_INFO << "TimeStamp_Tool1 " << sum << ":" << std::endl << subString << std::endl;
+        MITK_INFO << "TimeStamp_Tool1 " << sum << ":" << subString << std::endl;
         sum++;
         break;
 
       case 11:
         this->Valid_Tool1[k] = stold(subString);
-        MITK_INFO << "Valid_Tool1 " << sum << ":" << std::endl << subString << std::endl;
+        MITK_INFO << "Valid_Tool1 " << sum << ":" << subString << std::endl;
         sum++;
         break;
       case 12:
         this->X_Tool1[k] = stold(subString);
-        MITK_INFO << "X_Tool1 " << sum << ":" << std::endl << subString << std::endl;
+        MITK_INFO << "X_Tool1 " << sum << ":" << subString << std::endl;
         sum++;
         break;
 
       case 13:
         this->Y_Tool1[k] = stold(subString);
-        MITK_INFO << "Y_Tool1 " << sum << ":" << std::endl << subString << std::endl;
+        MITK_INFO << "Y_Tool1 " << sum << ":" << subString << std::endl;
         sum++;
         break;
 
       case 14:
         this->Z_Tool1[k] = stold(subString);
-        MITK_INFO << "Z_Tool1 " << sum << ":" << std::endl << subString << std::endl;
+        MITK_INFO << "Z_Tool1 " << sum << ":" << subString << std::endl;
         sum++;
         break;
 
       case 15:
         this->QX_Tool1[k] = stold(subString);
-        MITK_INFO << "QX_Tool1 " << sum << ":" << std::endl << subString << std::endl;
+        MITK_INFO << "QX_Tool1 " << sum << ":" << subString << std::endl;
         sum++;
         break;
 
       case 16:
         this->QY_Tool1[k] = stold(subString);
-        MITK_INFO << "QY_Tool1 " << sum << ":" << std::endl << subString << std::endl;
+        MITK_INFO << "QY_Tool1 " << sum << ":" << subString << std::endl;
         sum++;
         break;
 
       case 17:
         this->QZ_Tool1[k] = stold(subString);
-        MITK_INFO << "QZ_Tool1 " << sum << ":" << std::endl << subString << std::endl;
+        MITK_INFO << "QZ_Tool1 " << sum << ":" << subString << std::endl;
         sum++;
         break;
       case 18:
         this->QR_Tool1[k] = stold(subString);
-        MITK_INFO << "QR_Tool1 " << sum << ":" << std::endl << subString << std::endl;
-        sum++;
+        MITK_INFO << "QR_Tool1 " << sum << ":" << subString << std::endl;
+        if (countOfEntries == 18)
+        {
+          sum = 0;
+          k++;
+        }
+        else
+        {
+          sum++;
+        }
         break;
 
       case 19:
         this->TimeStamp_Tool2[k] = stold(subString);
-        MITK_INFO << "TimeStamp_Tool2 " << sum << ":" << std::endl << subString << std::endl;
+        MITK_INFO << "TimeStamp_Tool2 " << sum << ":" << subString << std::endl;
         sum++;
         break;
 
       case 20:
         this->Valid_Tool2[k] = stold(subString);
-        MITK_INFO << "Valid_Tool2 " << sum << ":" << std::endl << subString << std::endl;
+        MITK_INFO << "Valid_Tool2 " << sum << ":" << subString << std::endl;
         sum++;
         break;
       case 21:
         this->X_Tool2[k] = stold(subString);
-        MITK_INFO << "X_Tool2 " << sum << ":" << std::endl << subString << std::endl;
+        MITK_INFO << "X_Tool2 " << sum << ":" << subString << std::endl;
         sum++;
         break;
       case 22:
         this->Y_Tool2[k] = stold(subString);
-        MITK_INFO << "Y_Tool2 " << sum << ":" << std::endl << subString << std::endl;
+        MITK_INFO << "Y_Tool2 " << sum << ":" << subString << std::endl;
         sum++;
         break;
       case 23:
         this->Z_Tool2[k] = stold(subString);
-        MITK_INFO << "Z_Tool2 " << sum << ":" << std::endl << subString << std::endl;
+        MITK_INFO << "Z_Tool2 " << sum << ":" << subString << std::endl;
         sum++;
         break;
 
       case 24:
         this->QX_Tool2[k] = stold(subString);
-        MITK_INFO << "QX_Tool2 " << sum << ":" << std::endl << subString << std::endl;
+        MITK_INFO << "QX_Tool2 " << sum << ":" << subString << std::endl;
         sum++;
         break;
 
       case 25:
         this->QY_Tool2[k] = stold(subString);
-        MITK_INFO << "QY_Tool2 " << sum << ":" << std::endl << subString << std::endl;
+        MITK_INFO << "QY_Tool2 " << sum << ":" << subString << std::endl;
         sum++;
         break;
 
       case 26:
         this->QZ_Tool2[k] = stold(subString);
-        MITK_INFO << "QZ_Tool2 " << sum << ":" << std::endl << subString << std::endl;
+        MITK_INFO << "QZ_Tool2 " << sum << ":" << subString << std::endl;
         sum++;
         break;
 
       case 27:
         pos = subString.find("\n");
         this->QR_Tool2[k] = stold(subString); 
-        MITK_INFO << "QR_Tool2 " << sum << ":" << std::endl << subString << std::endl; 
-
-
-        sum = 1;
+        MITK_INFO << "QR_Tool2 " << sum << ":" << subString << std::endl; 
+        sum = 0; // sum=1;
         k++;
         break;
 

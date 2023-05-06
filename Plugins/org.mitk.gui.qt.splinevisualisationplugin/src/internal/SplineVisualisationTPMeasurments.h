@@ -145,6 +145,7 @@ public:
   bool m_ShowHideToolAxis; ///> bool, which will be true, if the tool axis is visible during tracking
   int m_loggedFrames;      ///> stores the current number of logged frames if logging is on
   bool m_reconnect; 
+  bool m_reExecute; // check if already executed otherwise 
   int m_fps = 60;                // or 30
   QString m_ToolStorageFilename; ///>stores the filename of the current tool storage
   QString m_AutoSaveFilename;    ///>a filename for auto saving tools if no m_ToolStorageFilename was given by the user
@@ -183,8 +184,7 @@ public:
   static mitk::TrackingDeviceSource Source;
   static mitk::NavigationData fixedNavigationData;
   mitk::CameraVisualization::Pointer m_VirtualView; ///< filter to update 
-  mitk::PointSet::Pointer m_SplinePointSet; // all Evaluated points on the calculated spline
-  mitk::PointSet::Pointer m_SplineReferencePointSet; // all Selected Reference Points on the calculated spline
+  mitk::PointSet::Pointer m_SplineReferencePointSet; // all selected evaluated reference Points on the calculated spline
   mitk::NavigationData::Pointer m_PointSetRecordingNavigationData;
   mitk::NavigationData::Pointer m_NavigationData; ///< navigation data 
   mitk::NavigationData::Pointer m_NavigationDataLastUpdate; ///< this is the position of the tracker from the last call of update(); it is used to check the difference and decide if the visualization must be updated
@@ -201,7 +201,7 @@ public:
 
   void InitialiseTimerSlot();
 
-  void UpdateRenderingManagerInstance(bool threeDbool);
+  void UpdateRenderingManagerInstance();
 
   void StoreUISettings();
 
@@ -213,7 +213,7 @@ public:
 
   void StopTrackingMechanism();
 
-  void CombinedSpline3dMapperUpdate(mitk::BaseRenderer::Pointer renderer,
+  void CombinedSplineMapperUpdate(mitk::BaseRenderer::Pointer renderer,
                                     mitk::DataNode::Pointer Anchorpointsdatanode);
 
   mitk::PointSet::Pointer GenerateSplinePoints(vtkParametricSpline *parametricspline,
@@ -238,7 +238,7 @@ public:
    */
   void StartReadingCSVFile();
 
-  void StartReadPointSet();
+  mitk::PointSet::Pointer StartReadPointSet();
 
   void StopReadPointSet();
 
@@ -262,15 +262,14 @@ QString SplineVisualisationTPMeasurments::vtkQStringTextBlock(mitk::PointSet::Po
   void GenerateArrayIds();
   void LogsToOutputWindow();
   QString SearchForLogfiles();
- virtual void ReadCSVPoints();
+  virtual void ReadCSVPoints();
 
- void StopTimer();
+  void StopTimer();
   void SpOnFreezeUnfreezeDisplay(QWidget *parent, mitk::StandaloneDataStorage *dataStorage);
 
  public slots:
     void UpdateTimerSlot();
  
-  
  protected:
   // PointSet
   static std::vector<double> TimeStamp_Tool0;
