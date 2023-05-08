@@ -302,7 +302,7 @@ SplineDataObjectVisualizationFilter::SplineReturnValues SplineDataObjectVisualiz
    // create a loop to evaluate the parametric coordinate u from [0,1] u[0] , u[1], u[2],
    // Using void Evaluate(double u[3], double Pt[3], double Du[9]) override
   refPoints = splineTPMeasurements->GenerateSplinePoints(parametricspline, NULL, NULL, AnchorPointSet);
-  tempString = splineTPMeasurements->vtkQStringTextBlock(AnchorPointSet, refPoints);
+  tempString = splineTPMeasurements->VtkQStringTextBlock(AnchorPointSet, refPoints);
   textSource->SetInput(tempString.toLocal8Bit().data());
   textSource->GetTextProperty()->SetFontSize(18);
   textSource->GetTextProperty()->SetJustificationToLeft();
@@ -442,7 +442,7 @@ SplineDataObjectVisualizationFilter::SplineReturnValues SplineDataObjectVisualiz
    // create a loop to evaluate the parametric coordinate u from [0,1] @ u[0], u[1], u[2],
    // Using void Evaluate(double u[3], double Pt[3], double Du[9]) override
    refPoints = splineTPMeasurements->GenerateSplinePoints(NULL, cardinalspline, NULL, AnchorPointSet);
-   tempString = splineTPMeasurements->vtkQStringTextBlock(AnchorPointSet, refPoints);
+   tempString = splineTPMeasurements->VtkQStringTextBlock(AnchorPointSet, refPoints);
    textSource->SetInput(tempString.toLocal8Bit().data());
    textSource->GetTextProperty()->SetFontSize(18);
    textSource->GetTextProperty()->SetJustificationToLeft();

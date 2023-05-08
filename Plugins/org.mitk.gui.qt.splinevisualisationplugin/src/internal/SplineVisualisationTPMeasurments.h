@@ -141,14 +141,17 @@ public:
   QTimer *m_TrackingRenderTimer; 
   QTimer *m_TrackingLoggingTimer;
   QTimer *m_TimeoutTimer;
+  QTimer *m_PointSetTimer;
   bool m_logging;          ///> bool which is true if logging is running, false if not
   bool m_ShowHideToolAxis; ///> bool, which will be true, if the tool axis is visible during tracking
   int m_loggedFrames;      ///> stores the current number of logged frames if logging is on
+  int m_Selectiontype;
   bool m_reconnect; 
   bool m_reExecute; // check if already executed otherwise 
   int m_fps = 60;                // or 30
   QString m_ToolStorageFilename; ///>stores the filename of the current tool storage
   QString m_AutoSaveFilename;    ///>a filename for auto saving tools if no m_ToolStorageFilename was given by the user
+  QString QtempString;
   bool m_SimpleModeEnabled = false;
   bool m_tracking; // bool which is true if tracking is running, false if not tool visualization filter second filter of
                    // the IGT pipeline) 
@@ -160,10 +163,8 @@ public:
   bool m_initialise;
   unsigned int m_Toolcount;
   static const std::string VIEW_ID;
-  QTimer *m_PointSetTimer;
   QmitkAbstractView::Pointer qmitkabtractview;
   static mitk::VirtualTrackingDevice::Pointer tracker;
-  QString QtempString;
   Ui::SplineVisualisationTPMeasurmentsControls m_Controls; // Plug-In UI Controls 
 
   vtkSmartPointer<vtkFloatArray> m_SplineWeights;
@@ -171,13 +172,14 @@ public:
   vtkSmartPointer<vtkUnsignedCharArray> m_SplineColors;
   vtkSmartPointer<vtkDataSet> m_SplineIdDataSet;
 
-  mitk::BaseGeometry *geometry; 
+  mitk::BaseGeometry::Pointer geometry; 
   QThread *m_WorkerThread;
   SplineDataObjectVisualizationFilter *m_SplineDataObjectVisualisationfilter;
   mitk::NavigationDataObjectVisualizationFilter::Pointer m_ToolVisualizationFilter; //> holds the
   mitk::NavigationToolStorage::Pointer m_ToolStorage;
   mitk::TrackingDeviceData m_TrackingDeviceData;
   mitk::DataNode::Pointer m_TrackingVolumeNode;
+  mitk::BaseRenderer::Pointer renderer;
   QmitkNavigationDataSourceSelectionWidget *m_NaviDataSourceSelection;
 
   static vtkParametricSpline parametricSpline;
@@ -242,6 +244,8 @@ public:
 
   void StopReadPointSet();
 
+  void WriteToCSVFile(mitk::PointSet::Pointer input);
+
  /*
  * \brief for spline Generation
  */
@@ -256,7 +260,7 @@ public:
 
 vtkPoints *SplineVisualisationTPMeasurments::ConvertMITKIntoVTKPointset(mitk::PointSet::Pointer pointSet);
 
-QString SplineVisualisationTPMeasurments::vtkQStringTextBlock(mitk::PointSet::Pointer Anchorpoints,
+QString SplineVisualisationTPMeasurments::VtkQStringTextBlock(mitk::PointSet::Pointer Anchorpoints,
                                                               mitk::PointSet::Pointer ReferenceSplinepoints);
 
   void GenerateArrayIds();

@@ -262,6 +262,43 @@ p, li { white-space: pre-wrap; }
           <string>Selected point set</string>
          </property>
         </widget>
+        <widget class="QCheckBox" name="checkBox">
+         <property name="geometry">
+          <rect>
+           <x>130</x>
+           <y>710</y>
+           <width>261</width>
+           <height>31</height>
+          </rect>
+         </property>
+         <property name="maximumSize">
+          <size>
+           <width>16777215</width>
+           <height>16777215</height>
+          </size>
+         </property>
+         <property name="font">
+          <font>
+           <pointsize>11</pointsize>
+          </font>
+         </property>
+         <property name="text">
+          <string>Activate VTK RenderWindow </string>
+         </property>
+        </widget>
+        <widget class="QPushButton" name="SavePointsetasCSV">
+         <property name="geometry">
+          <rect>
+           <x>420</x>
+           <y>490</y>
+           <width>241</width>
+           <height>41</height>
+          </rect>
+         </property>
+         <property name="text">
+          <string>Save selected pointset as CSV </string>
+         </property>
+        </widget>
        </widget>
        <widget class="QWidget" name="IGTMeasurementRT">
         <attribute name="title">
