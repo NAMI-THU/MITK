@@ -158,8 +158,9 @@ public:
   float m_TubeRadius; // 3D Tube radius for the 3d tube splatting
   int m_TubeSides; // 3d Tube Sides 
   int m_LineWidth; // Line Width of the Spline Visualisation
-  bool m_Lighting; // boolean Lighting of the 3d View ´Visualisation
+  bool m_Lighting; // boolean Lighting of the 3d ViewVisualisation
   int numUpdates;
+  int m_splineresolution; // sets the resolution for cardinal and kochanek splines 
   bool m_initialise;
   unsigned int m_Toolcount;
   static const std::string VIEW_ID;
@@ -215,18 +216,17 @@ public:
 
   void StopTrackingMechanism();
 
-  void CombinedSplineMapperUpdate(mitk::BaseRenderer::Pointer renderer,
-                                    mitk::DataNode::Pointer Anchorpointsdatanode);
+  void CombinedSplineMapperUpdate(mitk::DataNode::Pointer Referencepointsdatanode);
 
   mitk::PointSet::Pointer GenerateSplinePoints(vtkParametricSpline *parametricspline,
-                                               vtkCardinalSpline *cardinalspline,
-                                               vtkKochanekSpline *kochanekspline,
                                                mitk::PointSet::Pointer Anchorpoints);
+
+  void Combined3DTubeMapperUpdate(mitk::DataNode::Pointer datanode);
 
   virtual void OnSelectionChanged(berry::IWorkbenchPart::Pointer source,const QList<mitk::DataNode::Pointer> &nodes)
     override;
 
-   void OnCurrentSelectionChanged(QmitkSingleNodeSelectionWidget::NodeList /*nodes*/);
+   void OnCurrentSelectionChanged(QmitkSingleNodeSelectionWidget::NodeList nodes);
 
 
   void OnTrackingVolumeChanged(QString qstr);
@@ -315,6 +315,7 @@ QString SplineVisualisationTPMeasurments::VtkQStringTextBlock(mitk::PointSet::Po
   static long couter_coordinates;
   mitk::TrackingDeviceData *m_Trackingdevicedata;
   mitk::StandaloneDataStorage::Pointer m_DataStorage;
+
   mitk::TimeGeometry::ConstPointer m_TimeGeometry; // This comes from which ever image is dropped, so not visible outside this class.
   QmitkMITKIGTTrackingToolboxViewWorker *m_Worker;
 

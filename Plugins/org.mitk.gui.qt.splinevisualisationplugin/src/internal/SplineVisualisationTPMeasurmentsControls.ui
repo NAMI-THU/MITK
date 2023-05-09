@@ -25,7 +25,7 @@
      <item>
       <widget class="QTabWidget" name="AllQTabsWidget">
        <property name="currentIndex">
-        <number>0</number>
+        <number>1</number>
        </property>
        <widget class="QWidget" name="threeDsplineInstrumentTracking">
         <property name="enabled">
@@ -262,7 +262,7 @@ p, li { white-space: pre-wrap; }
           <string>Selected point set</string>
          </property>
         </widget>
-        <widget class="QCheckBox" name="checkBox">
+        <widget class="QCheckBox" name="checkBoxVTKVisualisation">
          <property name="geometry">
           <rect>
            <x>130</x>
@@ -386,6 +386,13 @@ p, li { white-space: pre-wrap; }
             <property name="bottomMargin">
              <number>7</number>
             </property>
+            <item>
+             <widget class="QCheckBox" name="checkBoxVTKVisRT">
+              <property name="text">
+               <string>Activate VTK RenderWindow </string>
+              </property>
+             </widget>
+            </item>
             <item>
              <spacer name="horizontalSpacer">
               <property name="orientation">

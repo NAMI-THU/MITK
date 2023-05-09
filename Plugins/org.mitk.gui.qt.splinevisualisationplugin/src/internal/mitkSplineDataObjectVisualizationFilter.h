@@ -90,6 +90,7 @@ public:
   };
 
   bool m_resetRenderer; // resets the Rendering mechanism 
+  bool m_showVTKSubwindow; // optional VTK Renderwindow with spline   
   QString tempString = " "; // a temporare QString for point output in the VTK Renderwindow
   QTimer *m_TrackingLoggingTimer; // the Tracking logging Timer for aborting operations
   unsigned int m_MouseMotion; //  mouse motion count for the picker intergration
@@ -139,7 +140,8 @@ public:
     QmitkNavigationDataSourceSelectionWidget *navidatasourceselection,
     mitk::StandaloneDataStorage::Pointer dataStorage,
     int currentSensoryIndex,
-    int selectiontype);
+    int selectiontype,
+    bool resetRenderer);
 
   void ExecuteVtkRendering();
 
