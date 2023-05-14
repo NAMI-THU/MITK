@@ -85,7 +85,7 @@ public:
   // and also a splineDatanode for the Mapping into the 3d Window.  
   struct SplineReturnValues
   {
-    mitk::DataNode::Pointer splineDataNode;
+    mitk::DataNode::Pointer outputDataNode;
     mitk::PointSet::Pointer m_SplineReferencePointSet;
   };
 

@@ -220,18 +220,16 @@ SplineDataObjectVisualizationFilter::SplineReturnValues SplineDataObjectVisualiz
   // get datanode for datastorage
   result = GetSplineDataNode(vecEMBaseData, selectiontype);
 
+  if (selectiontype != 2)
+  {
   // Filter for rendering the spline at correct postion and orientation
   this->SetInput(0, Emsource->GetOutput());
-  this->SetRepresentationObject(0, result.splineDataNode->GetData());
-
+  this->SetRepresentationObject(0, result.outputDataNode->GetData());
+  }
   Emsource->Connect();
   this->mitk::NavigationDataToNavigationDataFilter::GenerateData();
   // Update the spline position
   this->Update();
-  // Update rendering
-  mitk::RenderingManager::GetInstance()->RequestUpdateAll();
-  // Update all render windows
-  mitk::RenderingManager::GetInstance()->ForceImmediateUpdateAll();
 
  return result;
 }
@@ -273,7 +271,7 @@ SplineDataObjectVisualizationFilter::SplineReturnValues SplineDataObjectVisualiz
   {
     outputDataNode->SetName("Contour Datanode");
     outputDataNode->SetData(splinePointSet);
-    SplineDataObjectVisualizationFilter::SplineReturnValues result = {outputDataNode, m_SplineReferencePointSet};
+    SplineDataObjectVisualizationFilter::SplineReturnValues result = {outputDataNode, splinePointSet};
   }  
   if (selectiontype == 3)
   {

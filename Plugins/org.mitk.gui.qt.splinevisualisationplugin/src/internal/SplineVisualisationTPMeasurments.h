@@ -216,10 +216,10 @@ public:
 
   void StopTrackingMechanism();
 
-  void CombinedSplineMapperUpdate(mitk::DataNode::Pointer Referencepointsdatanode);
+  void CombinedSplineMapperUpdate(mitk::DataNode::Pointer Referencepointsdatanode, bool spline);
 
-  mitk::PointSet::Pointer GenerateSplinePoints(vtkParametricSpline *parametricspline,
-                                               mitk::PointSet::Pointer Anchorpoints);
+
+  mitk::PointSet::Pointer GenerateSplinePoints(vtkParametricSpline *parametricspline, mitk::PointSet::Pointer Anchorpoints);
 
   void Combined3DTubeMapperUpdate(mitk::DataNode::Pointer datanode);
 
@@ -252,27 +252,36 @@ public:
   void RenderWindowPartActivated(mitk::IRenderWindowPart *renderWindowPart);
   void RenderWindowPartDeactivated(mitk::IRenderWindowPart *renderWindowPart);
   void DeactivateActivateSpline(bool deactivate);
+
   void CommonSplineRenderFunction(mitk::BaseRenderer *renderer);
 
+  void CommonTubeRenderFunction(mitk::BaseRenderer *renderer, vtkParametricSpline *spline);
+  
   void ParametricObjectBasedGeometricErrorMeasure(vtkPoints *vtkSpPoints,
                                         vtkParametricSpline *parametricspline,
                                         vtkPolyData *polyData);
 
-vtkPoints *SplineVisualisationTPMeasurments::ConvertMITKIntoVTKPointset(mitk::PointSet::Pointer pointSet);
+   vtkPoints *SplineVisualisationTPMeasurments::ConvertMITKIntoVTKPointset(mitk::PointSet::Pointer pointSet);
 
-QString SplineVisualisationTPMeasurments::VtkQStringTextBlock(mitk::PointSet::Pointer Anchorpoints,
+   QString SplineVisualisationTPMeasurments::VtkQStringTextBlock(mitk::PointSet::Pointer Anchorpoints,
                                                               mitk::PointSet::Pointer ReferenceSplinepoints);
 
-  void GenerateArrayIds();
-  void LogsToOutputWindow();
+
   QString SearchForLogfiles();
+  QString setPointSetText();
   virtual void ReadCSVPoints();
 
   void StopTimer();
   void SpOnFreezeUnfreezeDisplay(QWidget *parent, mitk::StandaloneDataStorage *dataStorage);
 
- public slots:
+  mitk::PointSet::Pointer GenerateAdditionalAnchorpoints(mitk::PointSet::Pointer Anchorpoints);
+  double getconvertedPixelSizeInMM(mitk::BaseRenderer *renderer, const mitk::Point3D &pos);
+
+  public slots:
     void UpdateTimerSlot();
+    void setAnchorPointSelection(bool checked);
+    void setReferencePointSetDistance(bool checked);
+  
  
  protected:
   // PointSet
