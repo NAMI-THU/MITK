@@ -18,6 +18,7 @@ set(MOC_H_FILES
   src/internal/SplineVisualisationTPMeasurments.h
   src/internal/mitkSplineDataObjectVisualizationFilter.h
   src/internal/QmitkMITKIGTTrackingToolboxViewWorker.h
+  src/internal/ui_QmitkMITKIGTTrackingToolboxViewControls.h
 )
 
 # list of resource files which can be used by the plug-in

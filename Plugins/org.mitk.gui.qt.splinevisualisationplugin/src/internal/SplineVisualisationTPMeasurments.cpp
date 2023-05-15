@@ -1720,7 +1720,7 @@ void SplineVisualisationTPMeasurments::ParametricObjectBasedGeometricErrorMeasur
   vtkNew<vtkPolyData> decimated;
   decimated->ShallowCopy(decimate->GetOutput());
 
-    for (int iter =0; iter+2 < vtkSpPoints->GetNumberOfPoints(); iter++)
+    for (int iter = 0; iter < vtkSpPoints->GetNumberOfPoints(); iter++)
     {
     mitk::Point3D leftp = vtkSpPoints->GetPoint(iter);
     mitk::Point3D midp = vtkSpPoints->GetPoint(iter);
