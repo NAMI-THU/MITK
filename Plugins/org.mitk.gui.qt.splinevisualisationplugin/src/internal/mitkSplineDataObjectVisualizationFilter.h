@@ -48,7 +48,7 @@ class SplineVisualisationTPMeasurments;
   /**
    * \brief Class that reads NavigationData from input and transfers the information to the geometry of the associated
    * BaseData for the Spline Output Filter 
-   * iImilarly, the NavigationDataToNavigationDataFilter is the base class of all filters that receive
+   * Similary, the NavigationDataToNavigationDataFilter is the base class of all filters that receive
   * NavigationDatas as input and produce NavigationDatas as output
   *
   * Base class that for the spline navigation filters that receive NavigationData objects as input
@@ -66,27 +66,13 @@ class SplineDataObjectVisualizationFilter:  public mitk::NavigationDataToNavigat
 {
 
 public:
-  /** Defines the rotation modes of this tracking device which results in different representations
-   *  of quaternions.
-   *
-   *  - Standard: normal representation, rawdata from the device is not changed (DEFAULT)
-   *
-   *  - Transposed: the rotation is stored transposed, which is (by mistake!) expected by some older MITK classes due
-   *                to an ambigious method naming in VNL.
-   *
-   *  CAUTION: The rotation mode can only be changed for backward compatibility of old WRONG code.
-   *           PLEASE DO NOT CHANGE THE ROTATION MODE UNLESS YOU ARE KNOWING EXACTLY WHAT YOU ARE DOING!
-   *
-   *  use SetRotationMode to change the mode.
-   */
- 
 
   // The predefine structure gives back both a DataNode out of the Reference Points of the coresponding spline point calculation
   // and also a splineDatanode for the Mapping into the 3d Window.  
-  struct SplineReturnValues
+  struct ReturnValues
   {
-    mitk::DataNode::Pointer outputDataNode;
-    mitk::PointSet::Pointer m_SplineReferencePointSet;
+    mitk::DataNode::Pointer m_OutputDataNode;
+    mitk::PointSet::Pointer m_ReferencePointSet;
   };
 
   bool m_resetRenderer; // resets the Rendering mechanism 
@@ -111,7 +97,7 @@ public:
   SplineVisualisationTPMeasurments *splineTPMeasurements;
   vtkRenderWindow *vtkrenderWindow;
   vtkRenderer *vtkrenderer;
-  SplineDataObjectVisualizationFilter::SplineReturnValues result;
+  SplineDataObjectVisualizationFilter::ReturnValues result;
 
   mitk::NavigationDataObjectVisualizationFilter::RepresentationVectorPointerMap m_RepresentationVectorMap;
 
@@ -120,23 +106,23 @@ public:
   /*
   * \brief Get the Spline Datanode from the selected converted VTK Spline Reprensentation Visualisation kind
   */
- SplineReturnValues GetSplineDataNode(std::vector<mitk::NavigationData::Pointer> vecEMToolData, int selectiontype);
+ ReturnValues GetSplineDataNode(std::vector<mitk::NavigationData::Pointer> vecEMToolData, int selectiontype);
 
  /*
  * \brief Get the converted parametric spline representation for the Standard 3D View 
  */
-  SplineDataObjectVisualizationFilter::SplineReturnValues ConvertParametricSplineRepresentation(
+ SplineDataObjectVisualizationFilter::ReturnValues ConvertParametricSplineRepresentation(
   mitk::PointSet::Pointer AnchorPointSet);
 
-  SplineDataObjectVisualizationFilter::SplineReturnValues Convert3DTubeRepresentation(mitk::PointSet::Pointer AnchorPointSet);
+  SplineDataObjectVisualizationFilter::ReturnValues Convert3DTubeRepresentation(mitk::PointSet::Pointer AnchorPointSet);
 
-  SplineDataObjectVisualizationFilter::SplineReturnValues ConvertKochanekSplineRepresentation(
+  SplineDataObjectVisualizationFilter::ReturnValues ConvertKochanekSplineRepresentation(
      mitk::PointSet::Pointer AnchorPointSet);
 
-  SplineDataObjectVisualizationFilter::SplineReturnValues ConvertCardinalSplineRepresentation(
+  SplineDataObjectVisualizationFilter::ReturnValues ConvertCardinalSplineRepresentation(
     mitk::PointSet::Pointer AnchorPointSet);
 
- SplineDataObjectVisualizationFilter::SplineReturnValues InputTrackingData(
+ SplineDataObjectVisualizationFilter::ReturnValues InputTrackingData(
     QmitkNavigationDataSourceSelectionWidget *navidatasourceselection,
     mitk::StandaloneDataStorage::Pointer dataStorage,
     int currentSensoryIndex,

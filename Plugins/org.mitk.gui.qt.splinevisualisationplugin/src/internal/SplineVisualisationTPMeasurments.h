@@ -91,6 +91,7 @@ See LICENSE.txt or http://www.mitk.org for details.
 #include <mitkPlanarFigure.h>
 #include <mitkIRenderWindowPartListener.h>
 #include <mitkPlaneGeometryData.h>
+#include <mitkSplineVtkMapper3D.h>
 
 // VTK imports 
 #include <vtkTreeLayoutStrategy.h>
@@ -115,10 +116,9 @@ See LICENSE.txt or http://www.mitk.org for details.
 
 
   /*
-  \brief SplineVisualisationTPMeasurments - The Spline VIsualisation plug-in The Spline Visualisation Plugin is both a static and dynamic tracking mechanism of (EM) Sensors, to deliver a coherent continuous representation of vtk inherited spline methods 
+  \brief SplineVisualisationTPMeasurments - The Spline Visualisation plug-in The Spline Visualisation Plugin is both a static and dynamic tracking mechanism of (EM) Sensors, to deliver a coherent continuous representation of vtk inherited spline methods 
   for path visualisation of possible endoscopic equipment while traveling through a patients abdomen. Several diffrent predefined options for targeting the correct region of interest, sensor count and visualisation method (2D and 3D) exist. 
 
-  \warning  This class is not yet documented. Use "git blame" and ask the author to provide basic documentation.
 
   \sa QmitkAbstractView
   \sa itk::IRenderWindowPartListener
@@ -136,6 +136,12 @@ class SplineDataObjectVisualizationFilter;
 
 public:
       
+  struct ReturnValues
+  {
+    mitk::DataNode::Pointer m_OutputDataNode;
+    mitk::PointSet::Pointer m_ReferencePointSet;
+  };
+
   /** @brief This timer updates the IGT pipline and also the logging filter if logging is activated.*/
   static const char *ID_ARRAY; // Signature unique identifier
   QTimer *m_TrackingRenderTimer; 
@@ -173,14 +179,15 @@ public:
   vtkSmartPointer<vtkUnsignedCharArray> m_SplineColors;
   vtkSmartPointer<vtkDataSet> m_SplineIdDataSet;
 
-  mitk::BaseGeometry::Pointer geometry; 
   QThread *m_WorkerThread;
   SplineDataObjectVisualizationFilter *m_SplineDataObjectVisualisationfilter;
-  mitk::NavigationDataObjectVisualizationFilter::Pointer m_ToolVisualizationFilter; //> holds the
+  mitk::NavigationDataObjectVisualizationFilter::Pointer m_ToolVisualizationFilter; //> holds the IGT Tracker Tool data 
+
   mitk::NavigationToolStorage::Pointer m_ToolStorage;
   mitk::TrackingDeviceData m_TrackingDeviceData;
   mitk::DataNode::Pointer m_TrackingVolumeNode;
   mitk::BaseRenderer::Pointer renderer;
+  mitk::IRenderWindowPart *iRenderWindowPart;
   QmitkNavigationDataSourceSelectionWidget *m_NaviDataSourceSelection;
 
   static vtkParametricSpline parametricSpline;
@@ -192,6 +199,8 @@ public:
   mitk::NavigationData::Pointer m_NavigationData; ///< navigation data 
   mitk::NavigationData::Pointer m_NavigationDataLastUpdate; ///< this is the position of the tracker from the last call of update(); it is used to check the difference and decide if the visualization must be updated
   mitk::DataNode::Pointer m_SplineReferencePointsDataNode;
+  mitk::SplineVtkMapper3D::Pointer m_SplineVtkMapper;
+
 
   /*
    *  \brief Constructor 
@@ -204,7 +213,6 @@ public:
 
   void InitialiseTimerSlot();
 
-  void UpdateRenderingManagerInstance();
 
   void StoreUISettings();
 
@@ -257,15 +265,12 @@ public:
 
   void CommonTubeRenderFunction(mitk::BaseRenderer *renderer, vtkParametricSpline *spline);
   
-  void ParametricObjectBasedGeometricErrorMeasure(vtkPoints *vtkSpPoints,
-                                        vtkParametricSpline *parametricspline,
-                                        vtkPolyData *polyData);
+  void CalculateParametricErrorMeasure(mitk::PointSet::Pointer groundtruth, mitk::PointSet::Pointer measuredvalues);
 
    vtkPoints *SplineVisualisationTPMeasurments::ConvertMITKIntoVTKPointset(mitk::PointSet::Pointer pointSet);
 
    QString SplineVisualisationTPMeasurments::VtkQStringTextBlock(mitk::PointSet::Pointer Anchorpoints,
                                                               mitk::PointSet::Pointer ReferenceSplinepoints);
-
 
   QString SearchForLogfiles();
   QString setPointSetText();
@@ -276,6 +281,18 @@ public:
 
   mitk::PointSet::Pointer GenerateAdditionalAnchorpoints(mitk::PointSet::Pointer Anchorpoints);
   double getconvertedPixelSizeInMM(mitk::BaseRenderer *renderer, const mitk::Point3D &pos);
+
+  double SplineVisualisationTPMeasurments::calculateEuclideanDistance(mitk::PointSet::Pointer groundtruth,
+                                                                      mitk::PointSet::Pointer measuredvalues);
+  mitk::Point3D SplineVisualisationTPMeasurments::calculateMSE(mitk::PointSet::Pointer groundtruth,
+                                                               mitk::PointSet::Pointer measuredvalues);
+  mitk::Point3D calculateRMSE(mitk::Point3D AVGMSE);
+
+  double calculateJitter(mitk::PointSet::Pointer groundtruth, mitk::PointSet::Pointer measuredvalues);
+
+  mitk::PointSet::Pointer kdTreeLocator(mitk::PointSet::Pointer groundtruth,
+                                                                   mitk::PointSet::Pointer measuredvalues);
+  double roundUp(double value);
 
   public slots:
     void UpdateTimerSlot();
@@ -327,7 +344,6 @@ public:
 
   mitk::TimeGeometry::ConstPointer m_TimeGeometry; // This comes from which ever image is dropped, so not visible outside this class.
   QmitkMITKIGTTrackingToolboxViewWorker *m_Worker;
-
   
 
  private:

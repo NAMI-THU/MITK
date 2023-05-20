@@ -11,7 +11,6 @@ found in the LICENSE file.
 ============================================================================*/
 #include <mitkNavigationDataObjectVisualizationFilter.h>
 #include <internal/mitkSplineDataObjectVisualizationFilter.h>
-#include <internal/SplineLiveInteractionEditor.h>
 #include <internal/SplineVisualisationTPMeasurments.h>
 #include <mitkNavigationDataToNavigationDataFilter.h>
 #include <mitkNavigationData.h>
@@ -154,7 +153,7 @@ SplineDataObjectVisualizationFilter::~SplineDataObjectVisualizationFilter()
 }
 
 
-SplineDataObjectVisualizationFilter::SplineReturnValues SplineDataObjectVisualizationFilter::InputTrackingData(
+SplineDataObjectVisualizationFilter::ReturnValues SplineDataObjectVisualizationFilter::InputTrackingData(
   QmitkNavigationDataSourceSelectionWidget *navidatasourceselection,
   mitk::StandaloneDataStorage::Pointer dataStorage,
   int currentSensoryIndex,
@@ -164,7 +163,7 @@ SplineDataObjectVisualizationFilter::SplineReturnValues SplineDataObjectVisualiz
   double bound = 5.0;
   dataInteractor->EnableInteraction(true);
   m_resetRenderer = resetRenderer;
-  vector<mitk::NavigationData::Pointer> vecEMBaseData = vector<mitk::NavigationData::Pointer>();
+  std::vector<mitk::NavigationData::Pointer> vecEMBaseData = std::vector<mitk::NavigationData::Pointer>();
   m_SplineReferencePointSet = mitk::PointSet::New();
   // Bounds (within the random numbers are generated) must be set before the tools are added
   mitk::ScalarType bounds[] = {-bound, bound, -bound, bound, -bound, bound};
@@ -176,7 +175,7 @@ SplineDataObjectVisualizationFilter::SplineReturnValues SplineDataObjectVisualiz
   Emsource->SetTrackingDevice(Emtracker);
   EmTool0 = navidatasourceselection->GetSelectedNavigationDataSource()->GetOutput(0);
   EmTool0->SetName(navidatasourceselection->GetSelectedNavigationDataSource()->GetOutput(0)->GetName());
-  MITK_INFO << "Position EMtool 0" << EmTool0->GetPosition();
+  MITK_INFO << "Position EMtool 0: " << EmTool0->GetPosition() << std::endl;
   vecEMBaseData.push_back(EmTool0);
 
   if (currentSensoryIndex >= 2)
@@ -187,7 +186,7 @@ SplineDataObjectVisualizationFilter::SplineReturnValues SplineDataObjectVisualiz
     Emsource->SetTrackingDevice(Emtracker);
     EmTool1 = navidatasourceselection->GetSelectedNavigationDataSource()->GetOutput(1);
     EmTool1->SetName(navidatasourceselection->GetSelectedNavigationDataSource()->GetOutput(1)->GetName());
-    MITK_INFO << "Position EMtool 1" << EmTool1->GetPosition();
+    MITK_INFO << "Position EMtool 1: " << EmTool1->GetPosition() << std::endl;
     vecEMBaseData.push_back(EmTool1);
 
     if (currentSensoryIndex >= 3)
@@ -198,7 +197,7 @@ SplineDataObjectVisualizationFilter::SplineReturnValues SplineDataObjectVisualiz
       Emsource->SetTrackingDevice(Emtracker);
       EmTool2 = navidatasourceselection->GetSelectedNavigationDataSource()->GetOutput(2);
       EmTool2->SetName(navidatasourceselection->GetSelectedNavigationDataSource()->GetOutput(2)->GetName());
-      MITK_INFO << "Position EMtool 2" << EmTool2->GetPosition();
+      MITK_INFO << "Position EMtool 2: " << EmTool2->GetPosition() << std::endl;
       vecEMBaseData.push_back(EmTool2);
 
       if (currentSensoryIndex >= 4)
@@ -211,7 +210,7 @@ SplineDataObjectVisualizationFilter::SplineReturnValues SplineDataObjectVisualiz
         Emsource->SetTrackingDevice(Emtracker);
         EmTool3 = navidatasourceselection->GetSelectedNavigationDataSource()->GetOutput(3);
         EmTool3->SetName(navidatasourceselection->GetSelectedNavigationDataSource()->GetOutput(3)->GetName());
-        MITK_INFO << "Position EMtool 3" << EmTool3->GetPosition();
+        MITK_INFO << "Position EMtool 3: " << EmTool3->GetPosition() << std::endl;
         vecEMBaseData.push_back(EmTool3);
       }
     }
@@ -224,7 +223,7 @@ SplineDataObjectVisualizationFilter::SplineReturnValues SplineDataObjectVisualiz
   {
   // Filter for rendering the spline at correct postion and orientation
   this->SetInput(0, Emsource->GetOutput());
-  this->SetRepresentationObject(0, result.outputDataNode->GetData());
+  this->SetRepresentationObject(0, result.m_OutputDataNode->GetData());
   }
   Emsource->Connect();
   this->mitk::NavigationDataToNavigationDataFilter::GenerateData();
@@ -236,14 +235,14 @@ SplineDataObjectVisualizationFilter::SplineReturnValues SplineDataObjectVisualiz
 
 
 
-SplineDataObjectVisualizationFilter::SplineReturnValues SplineDataObjectVisualizationFilter::GetSplineDataNode(
+SplineDataObjectVisualizationFilter::ReturnValues SplineDataObjectVisualizationFilter::GetSplineDataNode(
   std::vector<mitk::NavigationData::Pointer> vecEMToolData, int selectiontype)
 {
   unsigned int i = 0;
   bool overwrite = false;
   mitk::DataNode::Pointer outputDataNode = mitk::DataNode::New();
   mitk::PointSet::Pointer splinePointSet = mitk::PointSet::New();
-  SplineDataObjectVisualizationFilter::SplineReturnValues result; 
+  SplineDataObjectVisualizationFilter::ReturnValues result; 
 
   for (mitk::NavigationData::Pointer sToolData : vecEMToolData)
   {
@@ -271,7 +270,7 @@ SplineDataObjectVisualizationFilter::SplineReturnValues SplineDataObjectVisualiz
   {
     outputDataNode->SetName("Contour Datanode");
     outputDataNode->SetData(splinePointSet);
-    SplineDataObjectVisualizationFilter::SplineReturnValues result = {outputDataNode, splinePointSet};
+    SplineDataObjectVisualizationFilter::ReturnValues result = {outputDataNode, splinePointSet};
   }  
   if (selectiontype == 3)
   {
@@ -286,7 +285,7 @@ SplineDataObjectVisualizationFilter::SplineReturnValues SplineDataObjectVisualiz
 }
 
 
- SplineDataObjectVisualizationFilter::SplineReturnValues
+ SplineDataObjectVisualizationFilter::ReturnValues
    SplineDataObjectVisualizationFilter::ConvertParametricSplineRepresentation(mitk::PointSet::Pointer AnchorPointSet)
  {
    vtkNew<vtkNamedColors> colors;
@@ -405,7 +404,7 @@ SplineDataObjectVisualizationFilter::SplineReturnValues SplineDataObjectVisualiz
 
   return result;
 }
- SplineDataObjectVisualizationFilter::SplineReturnValues
+ SplineDataObjectVisualizationFilter::ReturnValues
   SplineDataObjectVisualizationFilter::ConvertCardinalSplineRepresentation(mitk::PointSet::Pointer AnchorPointSet)
 {
    vtkNew<vtkNamedColors> colors;
@@ -547,8 +546,9 @@ SplineDataObjectVisualizationFilter::SplineReturnValues SplineDataObjectVisualiz
  }
 
 
-  SplineDataObjectVisualizationFilter::SplineReturnValues SplineDataObjectVisualizationFilter::ConvertKochanekSplineRepresentation(mitk::PointSet::Pointer AnchorPointSet)
-{
+  SplineDataObjectVisualizationFilter::ReturnValues
+   SplineDataObjectVisualizationFilter::ConvertKochanekSplineRepresentation(mitk::PointSet::Pointer AnchorPointSet)
+ {
 
   vtkNew<vtkNamedColors> colors;
   vtkSPtrNew(textSource, vtkTextActor);
@@ -683,7 +683,9 @@ SplineDataObjectVisualizationFilter::SplineReturnValues SplineDataObjectVisualiz
   
   }
 
- SplineDataObjectVisualizationFilter::SplineReturnValues SplineDataObjectVisualizationFilter::Convert3DTubeRepresentation(mitk::PointSet::Pointer AnchorPointSet)  {
+ SplineDataObjectVisualizationFilter::ReturnValues SplineDataObjectVisualizationFilter::Convert3DTubeRepresentation(
+    mitk::PointSet::Pointer AnchorPointSet)
+  {
   mitk::SplineVtkMapper3D::Pointer splineVtkMapper = mitk::SplineVtkMapper3D::Pointer();
   // #1
   vtkNew<vtkNamedColors> colors;
