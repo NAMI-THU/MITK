@@ -2,7 +2,6 @@ project(org_mitk_gui_qt_splinevisualisationplugin)
 
 
 
-
 mitk_create_plugin(
   EXPORT_DIRECTIVE SPLINEVISUALISATIONPLUGIN_EXPORT
   EXPORTED_INCLUDE_SUFFIXES src ../../../org.mitk.gui.qt.igttracking/src/internal/ 
@@ -10,6 +9,4 @@ mitk_create_plugin(
   MODULE_DEPENDS MitkCore MitkQtWidgetsExt MitkIGT MitkIGTUI MitkLegacyGL MitkDICOM MitkContourModel MitkPlanarFigure MitkMapperExt MitkAlgorithmsExt MitkLegacyIO MitkTubeGraph
   
 )
-
-
 

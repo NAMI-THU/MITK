@@ -16,7 +16,7 @@ found in the LICENSE file.
 
 #include "mitkNavigationDataToNavigationDataFilter.h"
 #include "mitkNavigationDataObjectVisualizationFilter.h"
-#include <internal/SplineVisualisationTPMeasurments.h>
+#include <internal/SplineVisualisationPlugin.h>
 #include "mitkNavigationData.h"
 #include "mitkBaseData.h"
 #include "mitkDataStorage.h"
@@ -34,11 +34,11 @@ found in the LICENSE file.
 #include <mitkRenderWindow.h>
 #include <itksys/SystemTools.hxx>
 #include <mitkTrackingTool.h>
+#include <vtkNamedColors.h>
 
 #include <mitkNavigationToolStorage.h>
 #include <mitkBaseRenderer.h>
 #include <mitkStandaloneDataStorage.h>
-#include <Rendering/mitkNavigationDataObjectVisualizationFilter.h>
 #include "../../../org.mitk.gui.qt.igttracking/src/internal/QmitkMITKIGTTrackingToolboxView.h"
 #include <mitkSplineVtkMapper3D.h>
 
@@ -67,37 +67,34 @@ class SplineDataObjectVisualizationFilter:  public mitk::NavigationDataToNavigat
 
 public:
 
-  // The predefine structure gives back both a DataNode out of the Reference Points of the coresponding spline point calculation
-  // and also a splineDatanode for the Mapping into the 3d Window.  
-  struct ReturnValues
-  {
-    mitk::DataNode::Pointer m_OutputDataNode;
-    mitk::PointSet::Pointer m_ReferencePointSet;
-  };
-
   bool m_resetRenderer; // resets the Rendering mechanism 
   bool m_showVTKSubwindow; // optional VTK Renderwindow with spline   
+  bool m_debug; // if output is needed
   QString tempString = " "; // a temporare QString for point output in the VTK Renderwindow
   QTimer *m_TrackingLoggingTimer; // the Tracking logging Timer for aborting operations
   unsigned int m_MouseMotion; //  mouse motion count for the picker intergration
   int NumberOfHandles; // 
-
+  int m_EMRefreshrate; // Refresh rate Settings
+  double bound;  // Bound of tracking range edge
+  double parametricRange;
   mitk::NavigationToolStorage::Pointer m_toolStorage; // class wide instantiation for the tool storage
   mitk::StandaloneDataStorage::Pointer dataStorage;// class wide instantiation for the standalone data storage
   mitk::TrackingDeviceType::pointer m_trackingDeviceType; // class wide instantiation for tracking device type
   mitk::Geometry3D::Pointer m_toolIconVisualization;
   mitk::VirtualTrackingDevice::Pointer Emtracker;
   mitk::NavigationData::Pointer EmTool0, EmTool1, EmTool2, EmTool3; // // class wide instantiation of all possible tools (currently #4 available)
+  mitk::ScalarType bounds[6];
   mitk::TrackingDeviceSource::Pointer Emsource;
   mitk::DataInteractor::Pointer dataInteractor;
   mitk::PointSet::Pointer m_SplineReferencePointSet;
+  mitk::DataNode::Pointer outputDataNode;
   mitk::DataNode::Pointer splineNode;
   mitk::SplineVtkMapper3D::Pointer splineVtkMapper;
-
-  SplineVisualisationTPMeasurments *splineTPMeasurements;
+  SplineVisualisationPlugin *splineVisualPlugin;
   vtkRenderWindow *vtkrenderWindow;
   vtkRenderer *vtkrenderer;
-  SplineDataObjectVisualizationFilter::ReturnValues result;
+  QmitkMITKIGTTrackingToolboxViewWorker *m_Worker;
+
 
   mitk::NavigationDataObjectVisualizationFilter::RepresentationVectorPointerMap m_RepresentationVectorMap;
 
@@ -106,31 +103,39 @@ public:
   /*
   * \brief Get the Spline Datanode from the selected converted VTK Spline Reprensentation Visualisation kind
   */
- ReturnValues GetSplineDataNode(std::vector<mitk::NavigationData::Pointer> vecEMToolData, int selectiontype);
+ mitk::DataNode::Pointer GetSplineDataNode(std::vector<mitk::NavigationData::Pointer> vecEMToolData, int selectiontype);
+
+ void FreezeUnFreezeStandartView(bool freeze, int currentSensoryIndex);
 
  /*
  * \brief Get the converted parametric spline representation for the Standard 3D View 
  */
- SplineDataObjectVisualizationFilter::ReturnValues ConvertParametricSplineRepresentation(
+  mitk::DataNode::Pointer ConvertParametricSplineRepresentation(
   mitk::PointSet::Pointer AnchorPointSet);
 
-  SplineDataObjectVisualizationFilter::ReturnValues Convert3DTubeRepresentation(mitk::PointSet::Pointer AnchorPointSet);
+  mitk::DataNode::Pointer Convert3DTubeRepresentation(mitk::PointSet::Pointer AnchorPointSet);
 
-  SplineDataObjectVisualizationFilter::ReturnValues ConvertKochanekSplineRepresentation(
+  mitk::DataNode::Pointer ConvertKochanekSplineRepresentation(
      mitk::PointSet::Pointer AnchorPointSet);
 
-  SplineDataObjectVisualizationFilter::ReturnValues ConvertCardinalSplineRepresentation(
+  mitk::DataNode::Pointer ConvertCardinalSplineRepresentation(
     mitk::PointSet::Pointer AnchorPointSet);
 
- SplineDataObjectVisualizationFilter::ReturnValues InputTrackingData(
+  mitk::DataNode::Pointer ConvertBSplineRepresentation(mitk::PointSet::Pointer AnchorPointSet);
+
+
+ mitk::DataNode::Pointer InputTrackingData(
     QmitkNavigationDataSourceSelectionWidget *navidatasourceselection,
     mitk::StandaloneDataStorage::Pointer dataStorage,
     int currentSensoryIndex,
     int selectiontype,
     bool resetRenderer);
 
-  void ExecuteVtkRendering();
-
+  void ExecuteVtkRendering(vtkSmartPointer<vtkNamedColors> colors,
+                          vtkActor *polydataActor,
+                          vtkActor *splineFuncActor,
+                          vtkActor *sphereAnchorPointActor,
+                          vtkSmartPointer<vtkTextActor> textSource);
 
    /**
    * \brief Constructor

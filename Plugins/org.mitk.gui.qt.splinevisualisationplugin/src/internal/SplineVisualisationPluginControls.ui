@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ui version="4.0">
- <class>SplineVisualisationTPMeasurmentsControls</class>
- <widget class="QWidget" name="SplineVisualisationTPMeasurmentsControls">
+ <class>SplineVisualisationPluginControls</class>
+ <widget class="QWidget" name="SplineVisualisationPluginControls">
   <property name="geometry">
    <rect>
     <x>0</x>
@@ -25,7 +25,7 @@
      <item>
       <widget class="QTabWidget" name="AllQTabsWidget">
        <property name="currentIndex">
-        <number>1</number>
+        <number>0</number>
        </property>
        <widget class="QWidget" name="threeDsplineInstrumentTracking">
         <property name="enabled">
@@ -176,34 +176,6 @@ p, li { white-space: pre-wrap; }
           <rect>
            <x>360</x>
            <y>520</y>
-           <width>271</width>
-           <height>22</height>
-          </rect>
-         </property>
-        </widget>
-        <widget class="QLabel" name="PointsetReaderLabel_3">
-         <property name="geometry">
-          <rect>
-           <x>20</x>
-           <y>560</y>
-           <width>661</width>
-           <height>41</height>
-          </rect>
-         </property>
-         <property name="font">
-          <font>
-           <pointsize>11</pointsize>
-          </font>
-         </property>
-         <property name="text">
-          <string>Select the number of EM Tracking Sensors</string>
-         </property>
-        </widget>
-        <widget class="QComboBox" name="NumEMTrackSensorCombobox">
-         <property name="geometry">
-          <rect>
-           <x>360</x>
-           <y>570</y>
            <width>271</width>
            <height>22</height>
           </rect>
@@ -463,6 +435,49 @@ p, li { white-space: pre-wrap; }
            </widget>
           </item>
          </layout>
+        </widget>
+        <widget class="QWidget" name="verticalLayoutWidget_2">
+         <property name="geometry">
+          <rect>
+           <x>80</x>
+           <y>560</y>
+           <width>561</width>
+           <height>41</height>
+          </rect>
+         </property>
+         <layout class="QHBoxLayout" name="EMTrackinDisplaySelectionLayout">
+          <property name="rightMargin">
+           <number>5</number>
+          </property>
+          <item>
+           <widget class="QLabel" name="EmtrackingSensorLayout">
+            <property name="font">
+             <font>
+              <pointsize>11</pointsize>
+             </font>
+            </property>
+            <property name="text">
+             <string>Select the number of EM Tracking Sensors</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QComboBox" name="NumEMTrackSensorCombobox"/>
+          </item>
+         </layout>
+        </widget>
+        <widget class="QCheckBox" name="checkBoxEnableTipEMTracking">
+         <property name="geometry">
+          <rect>
+           <x>30</x>
+           <y>570</y>
+           <width>70</width>
+           <height>21</height>
+          </rect>
+         </property>
+         <property name="text">
+          <string/>
+         </property>
         </widget>
        </widget>
        <widget class="QWidget" name="IGTMeasurementRT">
