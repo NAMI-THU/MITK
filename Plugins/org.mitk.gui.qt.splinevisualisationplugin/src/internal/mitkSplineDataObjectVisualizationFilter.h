@@ -43,7 +43,7 @@ found in the LICENSE file.
 #include <mitkSplineVtkMapper3D.h>
 
 
-class SplineVisualisationTPMeasurments;
+class SplineVisualisationPlugin;
 
   /**
    * \brief Class that reads NavigationData from input and transfers the information to the geometry of the associated
