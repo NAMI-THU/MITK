@@ -87,7 +87,7 @@ See LICENSE.txt or http://www.mitk.org for details.
 #include <mitkVirtualTrackingDevice.h>
 #include <mitkVtkAnnotation3D.h>
 #include <mitkVtkPropRenderer.h>
-#include <vtkMitkRectangleProp.h>
+#include "QmitkStdMultiWidget.h"
 
 // VTK imports
 #include "vtkGraphAlgorithm.h"
@@ -109,6 +109,7 @@ See LICENSE.txt or http://www.mitk.org for details.
 #include <vtkTestUtilities.h>
 #include <vtkTreeLayoutStrategy.h>
 #include <vtkVolume16Reader.h>
+#include <vtkMitkRectangleProp.h>
 
 /*
 \brief SplineVisualisationPlugin - The Spline Visualisation plug-in The Spline Visualisation Plugin is both a
@@ -169,6 +170,7 @@ public:
   QmitkAbstractView::Pointer qmitkabtractview;
   static mitk::VirtualTrackingDevice::Pointer tracker;
   Ui::SplineVisualisationPluginControls m_Controls; // Plug-In UI Controls
+  QmitkStdMultiWidget *multiWidget;
 
   vtkSmartPointer<vtkFloatArray> m_SplineWeights;
   vtkSmartPointer<vtkPolyData> m_SplinePolyData;
@@ -224,8 +226,8 @@ public:
   void CombinedSplineMapperUpdate(mitk::DataNode::Pointer Referencepointsdatanode, bool spline);
 
   mitk::PointSet::Pointer GenerateSplinePoints(vtkParametricSpline *parametricspline,
-                                               mitk::PointSet::Pointer Anchorpoints,
-                                               double iteration_range);
+                                                mitk::PointSet::Pointer Anchorpoints,
+                                                              double iteration_range);
   std::pair<double, int> getStep(int num);
 
   void Combined3DTubeMapperUpdate(mitk::DataNode::Pointer datanode);
@@ -261,7 +263,16 @@ public:
 
   void CommonSplineRenderFunction(mitk::BaseRenderer *renderer);
 
-  void CommonTubeRenderFunction(mitk::BaseRenderer *renderer, vtkParametricSpline *spline);
+  void CommonTubeRenderFunction(mitk::BaseRenderer *renderer,
+                                vtkParametricSpline *spline,
+                                mitk::PointSet::Pointer splinePointset);
+
+  /*
+  * \brief dynamically adjusts the bais, tention and continuity for the current spline  
+  */ 
+  mitk::PointSet::Pointer getKochanekOptimisations(vtkSmartPointer<vtkParametricSpline> parametricspline, mitk::PointSet::Pointer splinePointSet);
+
+  double getMinimumOfMap(std::map<double, double> inputMap);
 
   void CalculateParametricErrorMeasure(mitk::PointSet::Pointer groundtruth, mitk::PointSet::Pointer measuredvalues);
 
@@ -278,6 +289,7 @@ public:
   void SpOnFreezeUnfreezeDisplay(QWidget *parent, mitk::StandaloneDataStorage *dataStorage);
 
   mitk::PointSet::Pointer GenerateAdditionalAnchorpoints(mitk::PointSet::Pointer Anchorpoints);
+
   double getconvertedPixelSizeInMM(mitk::BaseRenderer *renderer, const mitk::Point3D &pos);
 
   double SplineVisualisationPlugin::calculateEuclideanDistance(mitk::PointSet::Pointer groundtruth,
@@ -288,9 +300,13 @@ public:
 
   double calculateJitter(mitk::PointSet::Pointer groundtruth, mitk::PointSet::Pointer measuredvalues);
 
-  mitk::PointSet::Pointer kdTreeLocator(mitk::PointSet::Pointer groundtruth, mitk::PointSet::Pointer measuredvalues);
+  mitk::PointSet::Pointer kdTreeLocator(mitk::PointSet::Pointer groundtruth,
+                                        mitk::PointSet::Pointer measuredvalues,
+                                        bool writeToFile);
   double roundUp(double value);
 
+  mitk::SplineVtkMapper3D::Pointer clearAllRenderwindowProps(mitk::BaseRenderer *renderer,
+                                                             mitk::SplineVtkMapper3D::Pointer splineVtkMapper);
 
 
 public slots:
@@ -341,7 +357,8 @@ protected:
   mitk::TrackingDeviceData *m_Trackingdevicedata;
   mitk::StandaloneDataStorage::Pointer m_DataStorage;
   mitk::TimeGeometry::ConstPointer
-    m_TimeGeometry; // This comes from which ever image is dropped, so not visible outside this class.
+    m_TimeGeometry; // the time geometry is responsicble for the layout inside the QmitkStdMultiWidget *multiwidget layout
+  mitk::DataNode::Pointer splineReturnDataNote; // the return datanode of the SplienVisualisationFilter class
 
 private:
   ctkServiceReference m_DeviceTypeServiceReference;

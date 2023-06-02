@@ -123,6 +123,7 @@ public:
 
   mitk::DataNode::Pointer ConvertBSplineRepresentation(mitk::PointSet::Pointer AnchorPointSet);
 
+  mitk::DataNode::Pointer ConvertSCurveRepresentation(mitk::PointSet::Pointer AnchorPointSet);
 
  mitk::DataNode::Pointer InputTrackingData(
     QmitkNavigationDataSourceSelectionWidget *navidatasourceselection,
