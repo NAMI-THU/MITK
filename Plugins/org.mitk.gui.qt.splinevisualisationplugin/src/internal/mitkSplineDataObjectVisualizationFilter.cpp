@@ -147,7 +147,8 @@ SplineDataObjectVisualizationFilter::SplineDataObjectVisualizationFilter(
   m_SplineReferencePointSet = mitk::PointSet::New();
   splineVtkMapper = mitk::SplineVtkMapper3D::New();
   m_EMRefreshrate = 50;
-  parametricRange = splineVisualPlugin->getStep(1).first;
+  m_splineVisualisationEvalUtil = new SplineVisualisationEvaluationUtil();
+  parametricRange = m_splineVisualisationEvalUtil->getStep(1).first;
   // Bounds (within the random numbers are generated) must be set before the tools are added
   bound = 5.0;
   bounds[0] = -bound;
@@ -313,14 +314,14 @@ mitk::DataNode::Pointer  SplineDataObjectVisualizationFilter::ConvertParametricS
   vtkSPtrNew(textSource, vtkTextActor);
   // the spline Range with absolute values
   vtkNew<vtkParametricSpline> parametricspline;
-  parametricspline->SetPoints(splineVisualPlugin->ConvertMITKIntoVTKPointset(AnchorPointSet));
+  parametricspline->SetPoints(m_splineVisualisationEvalUtil->ConvertMITKIntoVTKPointset(AnchorPointSet));
   vtkNew<vtkSplineWidget> splinewidget;
   splinewidget->SetParametricSpline(parametricspline);
   // create a loop to evaluate the parametric coordinate u from [0,1] u[0] , u[1], u[2],
   // Using void Evaluate(double u[3], double Pt[3], double Du[9]) override
   m_SplineReferencePointSet =
-    splineVisualPlugin->GenerateSplinePoints(parametricspline, AnchorPointSet, parametricRange);
-  tempString = splineVisualPlugin->VtkQStringTextBlock(AnchorPointSet, m_SplineReferencePointSet);
+    m_splineVisualisationEvalUtil->GenerateSplinePoints(parametricspline, AnchorPointSet, parametricRange);
+  tempString = m_splineVisualisationEvalUtil->VtkQStringTextBlock(AnchorPointSet, m_SplineReferencePointSet);
   textSource->SetInput(tempString.toLocal8Bit().data());
   textSource->GetTextProperty()->SetFontSize(18);
   textSource->GetTextProperty()->SetJustificationToLeft();
@@ -358,7 +359,7 @@ mitk::DataNode::Pointer  SplineDataObjectVisualizationFilter::ConvertParametricS
   cells->InsertNextCell(polyLine);
   // Create a polydata to store everything in and update
   vtkNew<vtkPolyData> polyData;
-  polyData->SetPoints(splineVisualPlugin->ConvertMITKIntoVTKPointset(AnchorPointSet));
+  polyData->SetPoints(m_splineVisualisationEvalUtil->ConvertMITKIntoVTKPointset(AnchorPointSet));
   polyData->SetLines(cells);
   polyData->UpdatePointGhostArrayCache();
   vtkNew<vtkGlyph3DMapper> pointMapper;
@@ -414,7 +415,7 @@ mitk::DataNode::Pointer  SplineDataObjectVisualizationFilter::ConvertParametricS
   spoints->SetPoint(8, 0.000, -0.433, 0.250);
   spoints->SetPoint(9, 0.000, -0.433, -0.250);
 
-   vtkPoints *tempPoints = splineVisualPlugin->ConvertMITKIntoVTKPointset(AnchorPointSet);
+   vtkPoints *tempPoints = m_splineVisualisationEvalUtil->ConvertMITKIntoVTKPointset(AnchorPointSet);
 
    vtkSmartPointer<vtkThinPlateSplineTransform> thin = vtkSmartPointer<vtkThinPlateSplineTransform>::New();
    thin->SetSourceLandmarks(spoints);
@@ -439,11 +440,10 @@ mitk::DataNode::Pointer  SplineDataObjectVisualizationFilter::ConvertParametricS
    // invert the transform before passing it to vtkImageReslice
    bsplinetransform->Inverse();
    vtkNew<vtkParametricSpline> parametricspline;
-   parametricspline->SetPoints(splineVisualPlugin->ConvertMITKIntoVTKPointset(AnchorPointSet));
+   parametricspline->SetPoints(m_splineVisualisationEvalUtil->ConvertMITKIntoVTKPointset(AnchorPointSet));
    
-   // TODO find a way to get evaluated coefficiants
-   m_SplineReferencePointSet =
-     splineVisualPlugin->GenerateSplinePoints(NULL, AnchorPointSet, splineVisualPlugin->getStep(1).first);
+   // get evaluated points
+   m_SplineReferencePointSet = m_splineVisualisationEvalUtil->GenerateSplinePoints(NULL, AnchorPointSet, parametricRange);
 
    vtkNew<vtkCellArray> lines;
    auto polyData = vtkSmartPointer<vtkPolyData>::New();
@@ -463,7 +463,7 @@ mitk::DataNode::Pointer  SplineDataObjectVisualizationFilter::ConvertParametricS
 
    // create a loop to evaluate the parametric coordinate u from [0,1] @ u[0], u[1], u[2],
    // Using void Evaluate(double u[3], double Pt[3], double Du[9]) override
-   tempString = splineVisualPlugin->VtkQStringTextBlock(AnchorPointSet, m_SplineReferencePointSet);
+   tempString = m_splineVisualisationEvalUtil->VtkQStringTextBlock(AnchorPointSet, m_SplineReferencePointSet);
    textSource->SetInput(tempString.toLocal8Bit().data());
    textSource->GetTextProperty()->SetFontSize(18);
    textSource->GetTextProperty()->SetJustificationToLeft();
@@ -628,7 +628,7 @@ mitk::DataNode::Pointer  SplineDataObjectVisualizationFilter::ConvertParametricS
    parametricspline->SetXSpline(xSpline);
    parametricspline->SetYSpline(ySpline);
    parametricspline->SetZSpline(zSpline);
-   vtkPoints *tempPoints = splineVisualPlugin->ConvertMITKIntoVTKPointset(AnchorPointSet);
+   vtkPoints *tempPoints = m_splineVisualisationEvalUtil->ConvertMITKIntoVTKPointset(AnchorPointSet);
    parametricspline->SetPoints(tempPoints);
 
    vtkNew<vtkParametricFunctionSource> functionSource;
@@ -639,7 +639,7 @@ mitk::DataNode::Pointer  SplineDataObjectVisualizationFilter::ConvertParametricS
    functionSource->Update();
 
    m_SplineReferencePointSet =
-     splineVisualPlugin->GenerateSplinePoints(parametricspline, AnchorPointSet, parametricRange);
+     m_splineVisualisationEvalUtil->GenerateSplinePoints(parametricspline, AnchorPointSet, parametricRange);
 
    vtkNew<vtkCellArray> lines;
    auto polyData = vtkSmartPointer<vtkPolyData>::New();
@@ -653,7 +653,7 @@ mitk::DataNode::Pointer  SplineDataObjectVisualizationFilter::ConvertParametricS
    polyData->UpdatePointGhostArrayCache();
    // create a loop to evaluate the parametric coordinate u from [0,1] @ u[0], u[1], u[2],
    // Using void Evaluate(double u[3], double Pt[3], double Du[9]) override
-   tempString = splineVisualPlugin->VtkQStringTextBlock(AnchorPointSet, m_SplineReferencePointSet);
+   tempString = m_splineVisualisationEvalUtil->VtkQStringTextBlock(AnchorPointSet, m_SplineReferencePointSet);
    textSource->SetInput(tempString.toLocal8Bit().data());
    textSource->GetTextProperty()->SetFontSize(18);
    textSource->GetTextProperty()->SetJustificationToLeft();
@@ -768,7 +768,7 @@ mitk::DataNode::Pointer  SplineDataObjectVisualizationFilter::ConvertParametricS
    parametricspline->SetXSpline(xSpline);
    parametricspline->SetYSpline(ySpline);
    parametricspline->SetZSpline(zSpline);
-   vtkPoints *tempPoints = splineVisualPlugin->ConvertMITKIntoVTKPointset(AnchorPointSet);
+   vtkPoints *tempPoints = m_splineVisualisationEvalUtil->ConvertMITKIntoVTKPointset(AnchorPointSet);
    parametricspline->SetPoints(tempPoints);
 
    vtkNew<vtkParametricFunctionSource> functionSource;
@@ -778,8 +778,7 @@ mitk::DataNode::Pointer  SplineDataObjectVisualizationFilter::ConvertParametricS
    functionSource->SetWResolution(500);
    functionSource->Update();
 
-   m_SplineReferencePointSet =
-     splineVisualPlugin->GenerateSplinePoints(parametricspline, AnchorPointSet, parametricRange);
+   m_SplineReferencePointSet = m_splineVisualisationEvalUtil->GenerateSplinePoints(parametricspline, AnchorPointSet, parametricRange);
 
    vtkNew<vtkCellArray> lines;
    auto polyData = vtkSmartPointer<vtkPolyData>::New();
@@ -793,7 +792,7 @@ mitk::DataNode::Pointer  SplineDataObjectVisualizationFilter::ConvertParametricS
    polyData->UpdatePointGhostArrayCache();
    // create a loop to evaluate the parametric coordinate u from [0,1] @ u[0], u[1], u[2],
    // Using void Evaluate(double u[3], double Pt[3], double Du[9]) override
-   tempString = splineVisualPlugin->VtkQStringTextBlock(AnchorPointSet, m_SplineReferencePointSet);
+   tempString = m_splineVisualisationEvalUtil->VtkQStringTextBlock(AnchorPointSet, m_SplineReferencePointSet);
    textSource->SetInput(tempString.toLocal8Bit().data());
    textSource->GetTextProperty()->SetFontSize(18);
    textSource->GetTextProperty()->SetJustificationToLeft();
@@ -914,7 +913,7 @@ mitk::DataNode::Pointer SplineDataObjectVisualizationFilter::ConvertKochanekSpli
   parametricspline->SetXSpline(xSpline);
   parametricspline->SetYSpline(ySpline);
   parametricspline->SetZSpline(zSpline);
-  parametricspline->SetPoints(splineVisualPlugin->ConvertMITKIntoVTKPointset(AnchorPointSet));
+  parametricspline->SetPoints(m_splineVisualisationEvalUtil->ConvertMITKIntoVTKPointset(AnchorPointSet));
 
   vtkNew<vtkParametricFunctionSource> functionSource;
   functionSource->SetParametricFunction(parametricspline);
@@ -933,7 +932,7 @@ mitk::DataNode::Pointer SplineDataObjectVisualizationFilter::ConvertKochanekSpli
   // create a  loop to evaluate the kochanek coordinate u from [0,1] u[0] , u[1], u[2],
   // Using void Evaluate(double t) override;
   m_SplineReferencePointSet =
-    splineVisualPlugin->GenerateSplinePoints(parametricspline, AnchorPointSet, parametricRange);
+    m_splineVisualisationEvalUtil->GenerateSplinePoints(parametricspline, AnchorPointSet, parametricRange);
 
   textSource->SetInput(tempString.toLocal8Bit().data());
   textSource->GetTextProperty()->SetFontSize(18);
@@ -960,7 +959,7 @@ mitk::DataNode::Pointer SplineDataObjectVisualizationFilter::ConvertKochanekSpli
   splineFuncActor->GetMapper()->SetInputConnection(functionSource->GetOutputPort());
   // Create a polydata to store everything in and update
   vtkNew<vtkPolyData> polyData;
-  polyData->SetPoints(splineVisualPlugin->ConvertMITKIntoVTKPointset(AnchorPointSet));
+  polyData->SetPoints(m_splineVisualisationEvalUtil->ConvertMITKIntoVTKPointset(AnchorPointSet));
   polyData->UpdatePointGhostArrayCache();
   vtkNew<vtkGlyph3DMapper> pointMapper;
   pointMapper->SetInputData(polyData);
@@ -1030,12 +1029,11 @@ mitk::DataNode::Pointer SplineDataObjectVisualizationFilter::ConvertKochanekSpli
  mitk::DataNode::Pointer SplineDataObjectVisualizationFilter::Convert3DTubeRepresentation(mitk::PointSet::Pointer AnchorPointSet)
   {
   mitk::SplineVtkMapper3D::Pointer splineVtkMapper = mitk::SplineVtkMapper3D::Pointer();
-  // #1
   vtkNew<vtkNamedColors> colors;
   // parametric spline class
   vtkNew<vtkParametricSpline> parametricspline;
   // parametricspline->SetNumberOfPoints(8);
-  vtkPoints *convertedAnchorpoints = splineVisualPlugin->ConvertMITKIntoVTKPointset(AnchorPointSet);
+  vtkPoints *convertedAnchorpoints = m_splineVisualisationEvalUtil->ConvertMITKIntoVTKPointset(AnchorPointSet);
   parametricspline->SetPoints(convertedAnchorpoints);
   // the spline representation widget and the parametric function
   vtkNew<vtkSplineWidget2> splineWidget;

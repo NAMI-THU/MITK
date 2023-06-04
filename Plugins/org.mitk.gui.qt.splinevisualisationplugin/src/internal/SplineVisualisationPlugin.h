@@ -110,6 +110,7 @@ See LICENSE.txt or http://www.mitk.org for details.
 #include <vtkTreeLayoutStrategy.h>
 #include <vtkVolume16Reader.h>
 #include <vtkMitkRectangleProp.h>
+#include <internal/mitkSplineVisualisationEvaluationUtil.h>
 
 /*
 \brief SplineVisualisationPlugin - The Spline Visualisation plug-in The Spline Visualisation Plugin is both a
@@ -123,20 +124,18 @@ Several diffrent predefined options for targeting the correct region of interest
 \sa itk::IRenderWindowPartListener
 \ingroup ${plugin_target}_internal
 */
-class SplineDataObjectVisualizationFilter;
 
-class SplineVisualisationPlugin : public QmitkAbstractView, public mitk::IRenderWindowPartListener
+class SplineDataObjectVisualizationFilter;
+class SplineVisualisationEvaluationUtil;
+
+class SplineVisualisationPlugin : public QmitkAbstractView,
+                                  public mitk::IRenderWindowPartListener
 {
   // this is needed for all Qt objects that should have a Qt meta-object
   // (everything that derives from QObject and wants to have signal/slots)
   Q_OBJECT
 
 public:
-  struct ReturnValues
-  {
-    mitk::DataNode::Pointer m_OutputDataNode;
-    mitk::PointSet::Pointer m_ReferencePointSet;
-  };
 
   /** @brief This timer updates the IGT pipline and also the logging filter if logging is activated.*/
   static const char *ID_ARRAY; // Signature unique identifier
@@ -165,6 +164,7 @@ public:
   int m_splineresolution; // sets the resolution for cardinal and kochanek splines
   bool m_initialise;
   unsigned int m_Toolcount;
+  bool m_debug; // enable/disable debug output 
 
   static const std::string VIEW_ID;
   QmitkAbstractView::Pointer qmitkabtractview;
@@ -179,6 +179,8 @@ public:
 
   QThread *m_WorkerThread;
   SplineDataObjectVisualizationFilter *m_SplineDataObjectVisualisationfilter;
+  SplineVisualisationEvaluationUtil *m_SplineVisualisationEvaluationUtil;
+
   mitk::NavigationDataObjectVisualizationFilter::Pointer m_ToolVisualizationFilter; //> holds the IGT Tracker Tool data
 
   mitk::NavigationToolStorage::Pointer m_ToolStorage;
@@ -195,12 +197,12 @@ public:
   mitk::PointSet::Pointer m_SplineReferencePointSet; // all selected evaluated reference Points on the calculated spline
   mitk::NavigationData::Pointer m_PointSetRecordingNavigationData;
   mitk::NavigationData::Pointer m_NavigationData; ///< navigation data
-  mitk::NavigationData::Pointer
-    m_NavigationDataLastUpdate; ///< this is the position of the tracker from the last call of update(); it is used to
+  mitk::NavigationData::Pointer m_NavigationDataLastUpdate; ///< this is the position of the tracker from the last call of update(); it is used to
                                 ///< check the difference and decide if the visualization must be updated
   mitk::DataNode::Pointer m_SplineReferencePointsDataNode;
   mitk::SplineVtkMapper3D::Pointer m_SplineVtkMapper;
   QmitkMITKIGTTrackingToolboxViewWorker *m_Worker;
+  mitk::StandaloneDataStorage::Pointer m_DataStorage;
 
   /*
    *  \brief Constructor
@@ -225,11 +227,6 @@ public:
 
   void CombinedSplineMapperUpdate(mitk::DataNode::Pointer Referencepointsdatanode, bool spline);
 
-  mitk::PointSet::Pointer GenerateSplinePoints(vtkParametricSpline *parametricspline,
-                                                mitk::PointSet::Pointer Anchorpoints,
-                                                              double iteration_range);
-  std::pair<double, int> getStep(int num);
-
   void Combined3DTubeMapperUpdate(mitk::DataNode::Pointer datanode);
 
   virtual void OnSelectionChanged(berry::IWorkbenchPart::Pointer source,
@@ -243,23 +240,25 @@ public:
 
   void GlobalReinit();
 
+  void setGroundTruthInPointSetListWidget();
+
+  Ui::SplineVisualisationPluginControls getMControls();
+
+
+  mitk::PointSet::Pointer getcurrentPointsetInListWidget();
   /*
    * \brief CSV Loading Functions
    */
+
   void StartReadingCSVFile();
 
-  mitk::PointSet::Pointer StartReadPointSet();
-
   void StopReadPointSet();
-
-  void WriteToCSVFile(mitk::PointSet::Pointer input);
 
   /*
    * \brief for spline Generation
    */
   void RenderWindowPartActivated(mitk::IRenderWindowPart *renderWindowPart);
   void RenderWindowPartDeactivated(mitk::IRenderWindowPart *renderWindowPart);
-  void DeactivateActivateSpline(bool deactivate);
 
   void CommonSplineRenderFunction(mitk::BaseRenderer *renderer);
 
@@ -267,47 +266,14 @@ public:
                                 vtkParametricSpline *spline,
                                 mitk::PointSet::Pointer splinePointset);
 
-  /*
-  * \brief dynamically adjusts the bais, tention and continuity for the current spline  
-  */ 
-  mitk::PointSet::Pointer getKochanekOptimisations(vtkSmartPointer<vtkParametricSpline> parametricspline, mitk::PointSet::Pointer splinePointSet);
-
-  double getMinimumOfMap(std::map<double, double> inputMap);
-
-  void CalculateParametricErrorMeasure(mitk::PointSet::Pointer groundtruth, mitk::PointSet::Pointer measuredvalues);
-
-  vtkPoints *SplineVisualisationPlugin::ConvertMITKIntoVTKPointset(mitk::PointSet::Pointer pointSet);
-
-  QString SplineVisualisationPlugin::VtkQStringTextBlock(mitk::PointSet::Pointer Anchorpoints,
-                                                                mitk::PointSet::Pointer ReferenceSplinepoints);
-
-  QString SearchForLogfiles();
   QString setPointSetText();
-  virtual void ReadCSVPoints();
 
   void StopTimer();
   void SpOnFreezeUnfreezeDisplay(QWidget *parent, mitk::StandaloneDataStorage *dataStorage);
 
-  mitk::PointSet::Pointer GenerateAdditionalAnchorpoints(mitk::PointSet::Pointer Anchorpoints);
+  mitk::DataStorage::Pointer getDataStorage();
 
-  double getconvertedPixelSizeInMM(mitk::BaseRenderer *renderer, const mitk::Point3D &pos);
-
-  double SplineVisualisationPlugin::calculateEuclideanDistance(mitk::PointSet::Pointer groundtruth,
-                                                                      mitk::PointSet::Pointer measuredvalues);
-  mitk::Point3D SplineVisualisationPlugin::calculateMSE(mitk::PointSet::Pointer groundtruth,
-                                                               mitk::PointSet::Pointer measuredvalues);
-  mitk::Point3D calculateRMSE(mitk::Point3D AVGMSE);
-
-  double calculateJitter(mitk::PointSet::Pointer groundtruth, mitk::PointSet::Pointer measuredvalues);
-
-  mitk::PointSet::Pointer kdTreeLocator(mitk::PointSet::Pointer groundtruth,
-                                        mitk::PointSet::Pointer measuredvalues,
-                                        bool writeToFile);
-  double roundUp(double value);
-
-  mitk::SplineVtkMapper3D::Pointer clearAllRenderwindowProps(mitk::BaseRenderer *renderer,
-                                                             mitk::SplineVtkMapper3D::Pointer splineVtkMapper);
-
+  void setDataStorage(mitk::StandaloneDataStorage::Pointer m_DataStorage);
 
 public slots:
   void UpdateTimerSlot();
@@ -316,48 +282,9 @@ public slots:
   void setEMTrackingSensorDisplaying(bool checked);
 
 protected:
-  // PointSet
-  static std::vector<double> TimeStamp_Tool0;
-  static std::vector<double> Valid_Tool0;
-  static std::vector<double> X_Tool0;
-  static std::vector<double> Y_Tool0;
-  static std::vector<double> Z_Tool0;
-  static std::vector<double> QX_Tool0;
-  static std::vector<double> QY_Tool0;
-  static std::vector<double> QZ_Tool0;
-  static std::vector<double> QR_Tool0;
-  static std::vector<double> TimeStamp_Tool1;
-  static std::vector<double> Valid_Tool1;
-  static std::vector<double> X_Tool1;
-  static std::vector<double> Y_Tool1;
-  static std::vector<double> Z_Tool1;
-  static std::vector<double> QX_Tool1;
-  static std::vector<double> QY_Tool1;
-  static std::vector<double> QZ_Tool1;
-  static std::vector<double> QR_Tool1;
-  static std::vector<double> TimeStamp_Tool2;
-  static std::vector<double> Valid_Tool2;
-  static std::vector<double> X_Tool2;
-  static std::vector<double> Y_Tool2;
-  static std::vector<double> Z_Tool2;
-  static std::vector<double> QX_Tool2;
-  static std::vector<double> QY_Tool2;
-  static std::vector<double> QZ_Tool2;
-  static std::vector<double> QR_Tool2;
-  static std::vector<double> TimeStamp_Tool3;
-  static std::vector<double> Valid_Tool3;
-  static std::vector<double> X_Tool3;
-  static std::vector<double> Y_Tool3;
-  static std::vector<double> Z_Tool3;
-  static std::vector<double> QX_Tool3;
-  static std::vector<double> QY_Tool3;
-  static std::vector<double> QZ_Tool3;
-  static std::vector<double> QR_Tool3;
   static long couter_coordinates;
   mitk::TrackingDeviceData *m_Trackingdevicedata;
-  mitk::StandaloneDataStorage::Pointer m_DataStorage;
-  mitk::TimeGeometry::ConstPointer
-    m_TimeGeometry; // the time geometry is responsicble for the layout inside the QmitkStdMultiWidget *multiwidget layout
+  mitk::TimeGeometry::ConstPointer  m_TimeGeometry; // the time geometry is responsible for the layout inside the QmitkStdMultiWidget *multiwidget layout
   mitk::DataNode::Pointer splineReturnDataNote; // the return datanode of the SplienVisualisationFilter class
 
 private:

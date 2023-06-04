@@ -35,7 +35,29 @@ found in the LICENSE file.
 #include <mitkTrackingDeviceSource.h>
 #include <mitkTrackingTool.h>
 #include <mitkVirtualTrackingDevice.h>
+// VTK imports
 #include <vtkNamedColors.h>
+#include "vtkGraphAlgorithm.h"
+#include "vtkInfovisCoreModule.h"
+#include <vtkCardinalSpline.h>
+#include <vtkGraphHierarchicalBundleEdges.h>
+#include <vtkGraphLayout.h>
+#include <vtkGraphLayoutView.h>
+#include <vtkImagePlaneWidget.h>
+#include <vtkKochanekSpline.h>
+#include <vtkOpenGLPolyDataMapper.h>
+#include <vtkOutlineFilter.h>
+#include <vtkParametricSpline.h>
+#include <vtkPolyData.h>
+#include <vtkRandomGraphSource.h>
+#include <vtkRenderWindowInteractor.h>
+#include <vtkSplineFilter.h>
+#include <vtkSplineWidget.h>
+#include <vtkTestUtilities.h>
+#include <vtkTreeLayoutStrategy.h>
+#include <vtkVolume16Reader.h>
+#include <vtkMitkRectangleProp.h>
+#include <vtkPoints.h>
 
 class SplineVisualisationPlugin;
 
@@ -52,14 +74,116 @@ class SplineVisualisationEvaluationUtil : public mitk::NavigationDataToNavigatio
 {
 public:
 	
-	SplineVisualisationEvaluationUtil();
-	~SplineVisualisationEvaluationUtil();
+  mitk::PointSet::Pointer m_SplineReferencePointSet; // all selected evaluated reference Points on the calculated spline
+  SplineVisualisationPlugin *m_splineVisualisationPlugin;
+  mitk::StandaloneDataStorage::Pointer m_DataStorage;
+  mitk::PointSet::Pointer m_CSVPointset;
+  bool m_debug;
+
+  SplineVisualisationEvaluationUtil();
+  ~SplineVisualisationEvaluationUtil();
+
+  void setDebug(bool setting);
+
+  std::pair<double, int> getStep(int num);
+
+  double calculateJitter(mitk::PointSet::Pointer groundtruth, mitk::PointSet::Pointer measuredvalues);
+
+  double calculateEuclideanDistance(mitk::PointSet::Pointer groundtruth, mitk::PointSet::Pointer measuredvalues);
+
+  mitk::Point3D calculateMSE(mitk::PointSet::Pointer groundtruth, mitk::PointSet::Pointer measuredvalues);
+
+  mitk::Point3D calculateRMSE(mitk::Point3D AVGMSE);
+
+  mitk::PointSet::Pointer kdTreeLocator(mitk::PointSet::Pointer groundtruth,
+                                        mitk::PointSet::Pointer measuredvalues,
+                                        bool writeToFile);
+
+  mitk::SplineVtkMapper3D::Pointer clearAllRenderwindowProps(mitk::BaseRenderer *renderer,
+                                                             mitk::SplineVtkMapper3D::Pointer splineVtkMapper);
+
+  double getMinimumOfMap(std::map<double, double> inputMap);
+
+  mitk::PointSet::Pointer GenerateAdditionalAnchorpoints(mitk::PointSet::Pointer Anchorpoints);
+
+  vtkPoints *ConvertMITKIntoVTKPointset(mitk::PointSet::Pointer pointSet);
+
+  QString VtkQStringTextBlock(mitk::PointSet::Pointer Anchorpoints, mitk::PointSet::Pointer ReferenceSplinepoints);
+
+  mitk::DataNode::Pointer StartReadPointSet();
+
+  QString SearchForLogfiles();
+
+   /*
+   * \brief CSV Loading Functions
+   */
+  void ReadCSVPoints();
+
+  mitk::PointSet::Pointer GenerateSplinePoints(vtkParametricSpline *parametricspline,
+                                               mitk::PointSet::Pointer Anchorpoints,
+                                               double iteration_range);
+
+  void WriteToCSVFile(mitk::PointSet::Pointer input);
+
+  mitk::PointSet::Pointer getCSVPointset();
+
+  void setCSVPointset(mitk::PointSet::Pointer input);
 
 
+  /*
+   * \brief dynamically adjusts the bais, tention and continuity for the current spline
+   */
+  mitk::PointSet::Pointer getKochanekOptimisations(vtkSmartPointer<vtkParametricSpline> parametricspline,
+                                                   mitk::PointSet::Pointer splinePointSet);
+
+  void CalculateParametricErrorMeasure(mitk::PointSet::Pointer groundtruth, mitk::PointSet::Pointer measuredvalues);
+
+  double getconvertedPixelSizeInMM(mitk::BaseRenderer *renderer, const mitk::Point3D &pos);
+
+  double roundUp(double value);
+
+  public slots:
+    
 protected:
- 
+  // PointSet
+  static std::vector<double> TimeStamp_Tool0;
+  static std::vector<double> Valid_Tool0;
+  static std::vector<double> X_Tool0;
+  static std::vector<double> Y_Tool0;
+  static std::vector<double> Z_Tool0;
+  static std::vector<double> QX_Tool0;
+  static std::vector<double> QY_Tool0;
+  static std::vector<double> QZ_Tool0;
+  static std::vector<double> QR_Tool0;
+  static std::vector<double> TimeStamp_Tool1;
+  static std::vector<double> Valid_Tool1;
+  static std::vector<double> X_Tool1;
+  static std::vector<double> Y_Tool1;
+  static std::vector<double> Z_Tool1;
+  static std::vector<double> QX_Tool1;
+  static std::vector<double> QY_Tool1;
+  static std::vector<double> QZ_Tool1;
+  static std::vector<double> QR_Tool1;
+  static std::vector<double> TimeStamp_Tool2;
+  static std::vector<double> Valid_Tool2;
+  static std::vector<double> X_Tool2;
+  static std::vector<double> Y_Tool2;
+  static std::vector<double> Z_Tool2;
+  static std::vector<double> QX_Tool2;
+  static std::vector<double> QY_Tool2;
+  static std::vector<double> QZ_Tool2;
+  static std::vector<double> QR_Tool2;
+  static std::vector<double> TimeStamp_Tool3;
+  static std::vector<double> Valid_Tool3;
+  static std::vector<double> X_Tool3;
+  static std::vector<double> Y_Tool3;
+  static std::vector<double> Z_Tool3;
+  static std::vector<double> QX_Tool3;
+  static std::vector<double> QY_Tool3;
+  static std::vector<double> QZ_Tool3;
+  static std::vector<double> QR_Tool3;
 
-
+  long counterCoordinates;
 };
 
 #endif /* MITKSPLINEVISUALISATIONEVALUATIONUTIL_H_HEADER_INCLUDED_ */

@@ -17,6 +17,7 @@ found in the LICENSE file.
 #include "mitkNavigationDataToNavigationDataFilter.h"
 #include "mitkNavigationDataObjectVisualizationFilter.h"
 #include <internal/SplineVisualisationPlugin.h>
+#include <internal/mitkSplineVisualisationEvaluationUtil.h>
 #include "mitkNavigationData.h"
 #include "mitkBaseData.h"
 #include "mitkDataStorage.h"
@@ -44,7 +45,7 @@ found in the LICENSE file.
 
 
 class SplineVisualisationPlugin;
-
+class SplineVisualisationEvaluationUtil;
   /**
    * \brief Class that reads NavigationData from input and transfers the information to the geometry of the associated
    * BaseData for the Spline Output Filter 
@@ -94,7 +95,7 @@ public:
   vtkRenderWindow *vtkrenderWindow;
   vtkRenderer *vtkrenderer;
   QmitkMITKIGTTrackingToolboxViewWorker *m_Worker;
-
+  SplineVisualisationEvaluationUtil *m_splineVisualisationEvalUtil;
 
   mitk::NavigationDataObjectVisualizationFilter::RepresentationVectorPointerMap m_RepresentationVectorMap;
 
