@@ -132,133 +132,128 @@ found in the LICENSE file.
 
 SplineDataObjectVisualizationFilter::SplineDataObjectVisualizationFilter(
   mitk::NavigationToolStorage::Pointer m_toolStorage, mitk::StandaloneDataStorage::Pointer dataStorage)
-  : NavigationDataToNavigationDataFilter(), m_RepresentationVectorMap(), m_TrackingLoggingTimer(), splineVisualPlugin(),
+  : NavigationDataToNavigationDataFilter(), m_RepresentationVectorMap(), m_SplineVisualPlugin(),
+    m_TrackingLoggingTimer(), 
     m_RotationMode(mitk::NavigationDataObjectVisualizationFilter::RotationStandard)
 {
   this->m_RepresentationVectorMap;
-  this->m_toolStorage;
-  this->dataStorage;
-  vtkrenderer = vtkRenderer::New();
-  vtkrenderWindow = vtkRenderWindow::New();
-  m_resetRenderer = false;
-  m_showVTKSubwindow = false;
-  m_debug = false;
-  dataInteractor = mitk::DataInteractor::New();
+  this->m_ToolStorage;
+  this->DataStorage;
+  Vtkrenderer = vtkRenderer::New();
+  VtkrenderWindow = vtkRenderWindow::New();
+  m_ResetRenderer = false;
+  m_ShowVTKSubwindow = false;
+  m_Debug = false;
+  DataInteractor = mitk::DataInteractor::New();
   m_SplineReferencePointSet = mitk::PointSet::New();
-  splineVtkMapper = mitk::SplineVtkMapper3D::New();
+  SplineVtkMapper = mitk::SplineVtkMapper3D::New();
   m_EMRefreshrate = 50;
-  m_splineVisualisationEvalUtil = new SplineVisualisationEvaluationUtil();
-  parametricRange = m_splineVisualisationEvalUtil->getStep(1).first;
+  m_SplineVisualisationEvalUtil = new SplineVisualisationEvaluationUtil();
   // Bounds (within the random numbers are generated) must be set before the tools are added
-  bound = 5.0;
-  bounds[0] = -bound;
-  bounds[1] = bound;
-  bounds[2] = -bound;
-  bounds[3] = bound;
-  bounds[4] = -bound;
-  bounds[5] = bound;
+  Bound = 5.0;
+  Bounds[0] = -Bound;
+  Bounds[2] = Bounds[4] = Bounds[0];
+  Bounds[1] = Bounds[3] = Bounds[5] = Bound;
 }
 
 SplineDataObjectVisualizationFilter::~SplineDataObjectVisualizationFilter()
 {
   m_RepresentationVectorMap.clear();
-  vtkrenderer->Delete();
-  vtkrenderWindow->Delete();
-  dataInteractor->Delete();
+  Vtkrenderer->Delete();
+  VtkrenderWindow->Delete();
+  DataInteractor->Delete();
   m_SplineReferencePointSet->Delete();
-  splineVtkMapper->Delete();
+  SplineVtkMapper->Delete();
 }
 
+void SplineDataObjectVisualizationFilter::InitialiseInputTrackingData(int currentSensoryIndex,
+                                                                      int selectiontype,
+                                                                      bool resetRenderer,
+                                                                      double parametricRange)
+{
+  m_CurrentRefDoubleSelection = parametricRange;
+  m_CurrentSensoryIndex = currentSensoryIndex;
+  DataInteractor->EnableInteraction(true);
+  m_ResetRenderer = resetRenderer;
+  m_SelectionType = selectiontype;
+  m_SplineReferencePointSet = mitk::PointSet::New();
+  OutputDataNode = mitk::DataNode::New();
+  Emtracker = mitk::VirtualTrackingDevice::New();
+  Emsource = mitk::TrackingDeviceSource::New();
+}
 
 mitk::DataNode::Pointer SplineDataObjectVisualizationFilter::InputTrackingData(
   QmitkNavigationDataSourceSelectionWidget *navidatasourceselection,
-  mitk::StandaloneDataStorage::Pointer dataStorage,
-  int currentSensoryIndex,
-  int selectiontype,
-  bool resetRenderer)
+  mitk::StandaloneDataStorage::Pointer dataStorage)
 {
-  dataInteractor->EnableInteraction(true);
-  m_resetRenderer = resetRenderer;
-  std::vector<mitk::NavigationData::Pointer> vecEMBaseData = std::vector<mitk::NavigationData::Pointer>();
-  m_SplineReferencePointSet = mitk::PointSet::New();
-  outputDataNode = mitk::DataNode::New();
-  Emtracker = mitk::VirtualTrackingDevice::New();
-  Emsource = mitk::TrackingDeviceSource::New();
-  Emtracker->SetBounds(bounds);
+  m_VecEMBaseData = std::vector<mitk::NavigationData::Pointer>();
+  Emtracker->SetBounds(Bounds);
   Emtracker->GetToolByName(navidatasourceselection->GetSelectedNavigationDataSource()->GetOutput(0)->GetName());
   Emtracker->SetRefreshRate(m_EMRefreshrate);
   Emsource->SetTrackingDevice(Emtracker);
   EmTool0 = navidatasourceselection->GetSelectedNavigationDataSource()->GetOutput(0);
   EmTool0->SetName(navidatasourceselection->GetSelectedNavigationDataSource()->GetOutput(0)->GetName());
-  if (m_debug)
+  if (m_Debug)
   {
     MITK_INFO << "Position EMtool 0: " << EmTool0->GetPosition() << std::endl;
   }
-  vecEMBaseData.push_back(EmTool0);
+  m_VecEMBaseData.push_back(EmTool0);
 
-  if (currentSensoryIndex >= 2)
+  if (m_CurrentSensoryIndex >= 2)
   {
-    Emtracker->SetBounds(bounds);
+
     Emtracker->GetToolByName(navidatasourceselection->GetSelectedNavigationDataSource()->GetOutput(1)->GetName());
-    Emtracker->SetRefreshRate(m_EMRefreshrate);
-    Emsource->SetTrackingDevice(Emtracker);
     EmTool1 = navidatasourceselection->GetSelectedNavigationDataSource()->GetOutput(1);
     EmTool1->SetName(navidatasourceselection->GetSelectedNavigationDataSource()->GetOutput(1)->GetName());
-    if (m_debug)
+    if (m_Debug)
     {
       MITK_INFO << "Position EMtool 1: " << EmTool1->GetPosition() << std::endl;
     }
-    vecEMBaseData.push_back(EmTool1);
+    m_VecEMBaseData.push_back(EmTool1);
 
-    if (currentSensoryIndex >= 3)
+    if (m_CurrentSensoryIndex >= 3)
     {
-      Emtracker->SetBounds(bounds);
       Emtracker->GetToolByName(navidatasourceselection->GetSelectedNavigationDataSource()->GetOutput(2)->GetName());
-      Emtracker->SetRefreshRate(m_EMRefreshrate);
-      Emsource->SetTrackingDevice(Emtracker);
       EmTool2 = navidatasourceselection->GetSelectedNavigationDataSource()->GetOutput(2);
       EmTool2->SetName(navidatasourceselection->GetSelectedNavigationDataSource()->GetOutput(2)->GetName());
-      if (m_debug)
+      if (m_Debug)
       {
         MITK_INFO << "Position EMtool 2: " << EmTool2->GetPosition() << std::endl;
       }
-      vecEMBaseData.push_back(EmTool2);
+      m_VecEMBaseData.push_back(EmTool2);
 
-      if (currentSensoryIndex >= 4)
+      if (m_CurrentSensoryIndex >= 4)
       {
-        Emtracker->SetBounds(bounds);
         Emtracker->AddTool(navidatasourceselection->GetSelectedNavigationDataSource()->GetOutput(3)->GetName());
-        Emtracker->SetRefreshRate(m_EMRefreshrate);
-        Emsource->SetTrackingDevice(Emtracker);
         EmTool3 = navidatasourceselection->GetSelectedNavigationDataSource()->GetOutput(3);
         EmTool3->SetName(navidatasourceselection->GetSelectedNavigationDataSource()->GetOutput(3)->GetName());
-        if (m_debug)
+        if (m_Debug)
         {
           MITK_INFO << "Position EMtool 3: " << EmTool3->GetPosition() << std::endl;
         } 
-        vecEMBaseData.push_back(EmTool3);
+        m_VecEMBaseData.push_back(EmTool3);
       }
     }
   }
 
   // get datanode for datastorage
-  outputDataNode = GetSplineDataNode(vecEMBaseData, selectiontype);
+  OutputDataNode = GetSplineDataNode(m_VecEMBaseData);
 
-  if (selectiontype != 2)
+  if (m_SelectionType != 2)
   {
   // Filter for rendering the spline at correct postion and orientation
   this->SetInput(0, Emsource->GetOutput());
-  this->SetRepresentationObject(0, outputDataNode->GetData());
+  this->SetRepresentationObject(0, OutputDataNode->GetData());
   }
   Emsource->Connect();
   this->mitk::NavigationDataToNavigationDataFilter::GenerateData();
   // Update the spline position
   this->Update();
 
- return outputDataNode;
+ return OutputDataNode;
 }
 
-mitk::DataNode::Pointer SplineDataObjectVisualizationFilter::GetSplineDataNode(std::vector<mitk::NavigationData::Pointer> vecEMToolData, int selectiontype)
+mitk::DataNode::Pointer SplineDataObjectVisualizationFilter::GetSplineDataNode(std::vector<mitk::NavigationData::Pointer> vecEMToolData)
 {
   unsigned int i = 0;
   bool overwrite = false;
@@ -267,7 +262,7 @@ mitk::DataNode::Pointer SplineDataObjectVisualizationFilter::GetSplineDataNode(s
 
   for (mitk::NavigationData::Pointer sToolData : vecEMToolData)
   {
-    if (m_debug)
+    if (m_Debug)
     {
       MITK_INFO << "Vtk Spline Pointset :"
                   << "IGT Timestap = " << sToolData->GetIGTTimeStamp() << std::endl
@@ -280,30 +275,28 @@ mitk::DataNode::Pointer SplineDataObjectVisualizationFilter::GetSplineDataNode(s
     i++;
   }
 
-  if (selectiontype == 0)
+  switch (m_SelectionType)
   {
-    outputDataNode = SplineDataObjectVisualizationFilter::ConvertParametricSplineRepresentation(splinePointSet);
+    case 0:
+      outputDataNode = SplineDataObjectVisualizationFilter::ConvertParametricSplineRepresentation(splinePointSet);
+      break;
+    case 1:
+      outputDataNode = SplineDataObjectVisualizationFilter::Convert3DTubeRepresentation(splinePointSet);
+      break;
+    case 2:
+      outputDataNode = SplineDataObjectVisualizationFilter::ConvertSCurveRepresentation(splinePointSet);
+      break;
+    case 3:
+      outputDataNode = SplineDataObjectVisualizationFilter::ConvertKochanekSplineRepresentation(splinePointSet);
+      break;
+    case 4:
+      outputDataNode = SplineDataObjectVisualizationFilter::ConvertCardinalSplineRepresentation(splinePointSet);
+      break;
+    case 5:
+      outputDataNode = SplineDataObjectVisualizationFilter::ConvertBSplineRepresentation(splinePointSet);
+      break;
   }
-  if (selectiontype == 1)
-  {
-    outputDataNode = SplineDataObjectVisualizationFilter::Convert3DTubeRepresentation(splinePointSet);
-  }
-  if (selectiontype==2)
-  {
-    outputDataNode = SplineDataObjectVisualizationFilter::ConvertSCurveRepresentation(splinePointSet);
-  }  
-  if (selectiontype == 3)
-  {
-    outputDataNode = SplineDataObjectVisualizationFilter::ConvertKochanekSplineRepresentation(splinePointSet);
-  }
-  if (selectiontype == 4)
-  {
-    outputDataNode = SplineDataObjectVisualizationFilter::ConvertCardinalSplineRepresentation(splinePointSet);
-  }
-  if (selectiontype == 5)
-  {
-    outputDataNode = SplineDataObjectVisualizationFilter::ConvertBSplineRepresentation(splinePointSet);
-  }  
+
   return outputDataNode;
 }
 
@@ -314,15 +307,15 @@ mitk::DataNode::Pointer  SplineDataObjectVisualizationFilter::ConvertParametricS
   vtkSPtrNew(textSource, vtkTextActor);
   // the spline Range with absolute values
   vtkNew<vtkParametricSpline> parametricspline;
-  parametricspline->SetPoints(m_splineVisualisationEvalUtil->ConvertMITKIntoVTKPointset(AnchorPointSet));
+  parametricspline->SetPoints(m_SplineVisualisationEvalUtil->ConvertMITKIntoVTKPointset(AnchorPointSet));
   vtkNew<vtkSplineWidget> splinewidget;
   splinewidget->SetParametricSpline(parametricspline);
   // create a loop to evaluate the parametric coordinate u from [0,1] u[0] , u[1], u[2],
   // Using void Evaluate(double u[3], double Pt[3], double Du[9]) override
-  m_SplineReferencePointSet =
-    m_splineVisualisationEvalUtil->GenerateSplinePoints(parametricspline, AnchorPointSet, parametricRange);
-  tempString = m_splineVisualisationEvalUtil->VtkQStringTextBlock(AnchorPointSet, m_SplineReferencePointSet);
-  textSource->SetInput(tempString.toLocal8Bit().data());
+  m_SplineReferencePointSet = 
+      m_SplineVisualisationEvalUtil->GenerateSplinePoints(parametricspline, AnchorPointSet, m_CurrentRefDoubleSelection);
+  TempString = m_SplineVisualisationEvalUtil->VtkQStringTextBlock(AnchorPointSet, m_SplineReferencePointSet);
+  textSource->SetInput(TempString.toLocal8Bit().data());
   textSource->GetTextProperty()->SetFontSize(18);
   textSource->GetTextProperty()->SetJustificationToLeft();
   textSource->GetTextProperty()->SetVerticalJustificationToBottom();
@@ -359,7 +352,7 @@ mitk::DataNode::Pointer  SplineDataObjectVisualizationFilter::ConvertParametricS
   cells->InsertNextCell(polyLine);
   // Create a polydata to store everything in and update
   vtkNew<vtkPolyData> polyData;
-  polyData->SetPoints(m_splineVisualisationEvalUtil->ConvertMITKIntoVTKPointset(AnchorPointSet));
+  polyData->SetPoints(m_SplineVisualisationEvalUtil->ConvertMITKIntoVTKPointset(AnchorPointSet));
   polyData->SetLines(cells);
   polyData->UpdatePointGhostArrayCache();
   vtkNew<vtkGlyph3DMapper> pointMapper;
@@ -388,7 +381,7 @@ mitk::DataNode::Pointer  SplineDataObjectVisualizationFilter::ConvertParametricS
   Referencepointsdatanode->SetColor(1.0, 1.0, 0.0);
   Referencepointsdatanode->SetVisibility(true);
 
-  if (m_showVTKSubwindow)
+  if (m_ShowVTKSubwindow)
   {
     ExecuteVtkRendering(colors.Get(), polydataActor.Get(), splineFuncActor.Get(), sphereAnchorPointActor.Get(), textSource);
   }
@@ -415,7 +408,7 @@ mitk::DataNode::Pointer  SplineDataObjectVisualizationFilter::ConvertParametricS
   spoints->SetPoint(8, 0.000, -0.433, 0.250);
   spoints->SetPoint(9, 0.000, -0.433, -0.250);
 
-   vtkPoints *tempPoints = m_splineVisualisationEvalUtil->ConvertMITKIntoVTKPointset(AnchorPointSet);
+   vtkPoints *tempPoints = m_SplineVisualisationEvalUtil->ConvertMITKIntoVTKPointset(AnchorPointSet);
 
    vtkSmartPointer<vtkThinPlateSplineTransform> thin = vtkSmartPointer<vtkThinPlateSplineTransform>::New();
    thin->SetSourceLandmarks(spoints);
@@ -440,10 +433,11 @@ mitk::DataNode::Pointer  SplineDataObjectVisualizationFilter::ConvertParametricS
    // invert the transform before passing it to vtkImageReslice
    bsplinetransform->Inverse();
    vtkNew<vtkParametricSpline> parametricspline;
-   parametricspline->SetPoints(m_splineVisualisationEvalUtil->ConvertMITKIntoVTKPointset(AnchorPointSet));
+   parametricspline->SetPoints(m_SplineVisualisationEvalUtil->ConvertMITKIntoVTKPointset(AnchorPointSet));
    
    // get evaluated points
-   m_SplineReferencePointSet = m_splineVisualisationEvalUtil->GenerateSplinePoints(NULL, AnchorPointSet, parametricRange);
+   m_SplineReferencePointSet = m_SplineVisualisationEvalUtil->GenerateSplinePoints(
+     NULL, AnchorPointSet, m_CurrentRefDoubleSelection);
 
    vtkNew<vtkCellArray> lines;
    auto polyData = vtkSmartPointer<vtkPolyData>::New();
@@ -463,8 +457,8 @@ mitk::DataNode::Pointer  SplineDataObjectVisualizationFilter::ConvertParametricS
 
    // create a loop to evaluate the parametric coordinate u from [0,1] @ u[0], u[1], u[2],
    // Using void Evaluate(double u[3], double Pt[3], double Du[9]) override
-   tempString = m_splineVisualisationEvalUtil->VtkQStringTextBlock(AnchorPointSet, m_SplineReferencePointSet);
-   textSource->SetInput(tempString.toLocal8Bit().data());
+   TempString = m_SplineVisualisationEvalUtil->VtkQStringTextBlock(AnchorPointSet, m_SplineReferencePointSet);
+   textSource->SetInput(TempString.toLocal8Bit().data());
    textSource->GetTextProperty()->SetFontSize(18);
    textSource->GetTextProperty()->SetJustificationToLeft();
    textSource->GetTextProperty()->SetVerticalJustificationToBottom();
@@ -522,38 +516,38 @@ mitk::DataNode::Pointer  SplineDataObjectVisualizationFilter::ConvertParametricS
    convertedDataNode->SetColor(1.0, 1.0, 0.0);
    convertedDataNode->SetVisibility(true);
    // convert Datanode
-   splineVtkMapper->SetSplineResolution(1000);
-   convertedDataNode->SetMapper(mitk::BaseRenderer::StandardMapperSlot::Standard3D, splineVtkMapper);
+   SplineVtkMapper->SetSplineResolution(1000);
+   convertedDataNode->SetMapper(mitk::BaseRenderer::StandardMapperSlot::Standard3D, SplineVtkMapper);
    // reset window
-   if (m_resetRenderer)
+   if (m_ResetRenderer)
    {
-     vtkrenderWindow->RemoveRenderer(vtkrenderer);
-     vtkrenderer->New();
-     vtkrenderer->SetBackground(colors->GetColor3d("Black").GetData());
-     vtkrenderer->RemoveAllViewProps();
-     vtkrenderer->ResetCamera();
-     vtkrenderWindow->AddRenderer(vtkrenderer);
-     vtkrenderWindow->Render();
+     VtkrenderWindow->RemoveRenderer(Vtkrenderer);
+     Vtkrenderer->New();
+     Vtkrenderer->SetBackground(colors->GetColor3d("Black").GetData());
+     Vtkrenderer->RemoveAllViewProps();
+     Vtkrenderer->ResetCamera();
+     VtkrenderWindow->AddRenderer(Vtkrenderer);
+     VtkrenderWindow->Render();
    }
    // initialise window renderer
-   vtkrenderer->New();
-   vtkrenderWindow->SetDesiredUpdateRate(60.0);
-   vtkrenderWindow->SetWindowName("Spline Visualisation");
-   vtkrenderer->AddActor(polydataActor);
-   vtkrenderer->AddActor(splineFuncActor);
-   vtkrenderer->AddActor(sphereAnchorPointActor);
-   vtkrenderer->AddActor(textSource);
-   vtkrenderer->SetBackground(colors->GetColor3d("Black").GetData());
-   vtkrenderWindow->SetSize(1000, 1000);
-   vtkrenderWindow->AddRenderer(vtkrenderer);
+   Vtkrenderer->New();
+   VtkrenderWindow->SetDesiredUpdateRate(60.0);
+   VtkrenderWindow->SetWindowName("Spline Visualisation");
+   Vtkrenderer->AddActor(polydataActor);
+   Vtkrenderer->AddActor(splineFuncActor);
+   Vtkrenderer->AddActor(sphereAnchorPointActor);
+   Vtkrenderer->AddActor(textSource);
+   Vtkrenderer->SetBackground(colors->GetColor3d("Black").GetData());
+   VtkrenderWindow->SetSize(1000, 1000);
+   VtkrenderWindow->AddRenderer(Vtkrenderer);
    // vtkRenderWindow Interactor
    // Render the scene
-   int *winSize = vtkrenderWindow->GetSize();
+   int *winSize = VtkrenderWindow->GetSize();
    double size[2] = {0};
-   textSource->GetSize(vtkrenderer, size);
+   textSource->GetSize(Vtkrenderer, size);
    textSource->SetPosition(winSize[0] - size[0] - 30, winSize[1] - size[1] - 10);
-   vtkrenderWindow->Render();
-   m_resetRenderer = true;
+   VtkrenderWindow->Render();
+   m_ResetRenderer = true;
    return convertedDataNode;
  }
 
@@ -564,10 +558,10 @@ mitk::DataNode::Pointer  SplineDataObjectVisualizationFilter::ConvertParametricS
    Emtracker = mitk::VirtualTrackingDevice::New();
    m_Worker->SetWorkerMethod(QmitkMITKIGTTrackingToolboxViewWorker::eConnectDevice);
    m_Worker->SetTrackingDevice(Emtracker);
-   m_toolStorage = mitk::NavigationToolStorage::New();
-   m_toolStorage->SetName("TrackingToolbox Default Storage");
-   m_toolStorage->RegisterAsMicroservice();
-   m_Worker->SetNavigationToolStorage(m_toolStorage);
+   m_ToolStorage = mitk::NavigationToolStorage::New();
+   m_ToolStorage->SetName("TrackingToolbox Default Storage");
+   m_ToolStorage->RegisterAsMicroservice();
+   m_Worker->SetNavigationToolStorage(m_ToolStorage);
    if (freeze)
    {
    m_Worker->GetTrackingDeviceSource()->Freeze();
@@ -628,7 +622,7 @@ mitk::DataNode::Pointer  SplineDataObjectVisualizationFilter::ConvertParametricS
    parametricspline->SetXSpline(xSpline);
    parametricspline->SetYSpline(ySpline);
    parametricspline->SetZSpline(zSpline);
-   vtkPoints *tempPoints = m_splineVisualisationEvalUtil->ConvertMITKIntoVTKPointset(AnchorPointSet);
+   vtkPoints *tempPoints = m_SplineVisualisationEvalUtil->ConvertMITKIntoVTKPointset(AnchorPointSet);
    parametricspline->SetPoints(tempPoints);
 
    vtkNew<vtkParametricFunctionSource> functionSource;
@@ -638,8 +632,8 @@ mitk::DataNode::Pointer  SplineDataObjectVisualizationFilter::ConvertParametricS
    functionSource->SetWResolution(500);
    functionSource->Update();
 
-   m_SplineReferencePointSet =
-     m_splineVisualisationEvalUtil->GenerateSplinePoints(parametricspline, AnchorPointSet, parametricRange);
+   m_SplineReferencePointSet = m_SplineVisualisationEvalUtil->GenerateSplinePoints(
+     parametricspline, AnchorPointSet, m_CurrentRefDoubleSelection);
 
    vtkNew<vtkCellArray> lines;
    auto polyData = vtkSmartPointer<vtkPolyData>::New();
@@ -653,8 +647,8 @@ mitk::DataNode::Pointer  SplineDataObjectVisualizationFilter::ConvertParametricS
    polyData->UpdatePointGhostArrayCache();
    // create a loop to evaluate the parametric coordinate u from [0,1] @ u[0], u[1], u[2],
    // Using void Evaluate(double u[3], double Pt[3], double Du[9]) override
-   tempString = m_splineVisualisationEvalUtil->VtkQStringTextBlock(AnchorPointSet, m_SplineReferencePointSet);
-   textSource->SetInput(tempString.toLocal8Bit().data());
+   TempString = m_SplineVisualisationEvalUtil->VtkQStringTextBlock(AnchorPointSet, m_SplineReferencePointSet);
+   textSource->SetInput(TempString.toLocal8Bit().data());
    textSource->GetTextProperty()->SetFontSize(18);
    textSource->GetTextProperty()->SetJustificationToLeft();
    textSource->GetTextProperty()->SetVerticalJustificationToBottom();
@@ -717,39 +711,39 @@ mitk::DataNode::Pointer  SplineDataObjectVisualizationFilter::ConvertParametricS
    convertedDataNode->SetColor(1.0, 1.0, 0.0);
    convertedDataNode->SetVisibility(true);
    // convert Datanode
-   splineVtkMapper->SetSplineResolution(3);
-   convertedDataNode->SetMapper(mitk::BaseRenderer::StandardMapperSlot::Standard3D, splineVtkMapper);
+   SplineVtkMapper->SetSplineResolution(3);
+   convertedDataNode->SetMapper(mitk::BaseRenderer::StandardMapperSlot::Standard3D, SplineVtkMapper);
    // reset window
-   if (m_resetRenderer)
+   if (m_ResetRenderer)
    {
-     vtkrenderWindow->RemoveRenderer(vtkrenderer);
-     vtkrenderer->New();
-     vtkrenderer->SetBackground(colors->GetColor3d("Black").GetData());
-     vtkrenderer->RemoveAllViewProps();
-     vtkrenderer->ResetCamera();
-     vtkrenderWindow->AddRenderer(vtkrenderer);
-     vtkrenderWindow->Render();
+     VtkrenderWindow->RemoveRenderer(Vtkrenderer);
+     Vtkrenderer->New();
+     Vtkrenderer->SetBackground(colors->GetColor3d("Black").GetData());
+     Vtkrenderer->RemoveAllViewProps();
+     Vtkrenderer->ResetCamera();
+     VtkrenderWindow->AddRenderer(Vtkrenderer);
+     VtkrenderWindow->Render();
    }
    // initialise window renderer
-   vtkrenderer->New();
-   vtkrenderWindow->SetDesiredUpdateRate(60.0);
-   vtkrenderWindow->SetWindowName("Spline Visualisation");
-   vtkrenderer->AddActor(polydataActor);
-   vtkrenderer->AddActor(splineFuncActor);
-   vtkrenderer->AddActor(sphereAnchorPointActor);
-   vtkrenderer->AddActor(textSource);
-   vtkrenderer->SetBackground(colors->GetColor3d("Black").GetData());
-   vtkrenderWindow->SetSize(1000, 1000);
-   vtkrenderWindow->AddRenderer(vtkrenderer);
+   Vtkrenderer->New();
+   VtkrenderWindow->SetDesiredUpdateRate(60.0);
+   VtkrenderWindow->SetWindowName("Spline Visualisation");
+   Vtkrenderer->AddActor(polydataActor);
+   Vtkrenderer->AddActor(splineFuncActor);
+   Vtkrenderer->AddActor(sphereAnchorPointActor);
+   Vtkrenderer->AddActor(textSource);
+   Vtkrenderer->SetBackground(colors->GetColor3d("Black").GetData());
+   VtkrenderWindow->SetSize(1000, 1000);
+   VtkrenderWindow->AddRenderer(Vtkrenderer);
    // vtkRenderWindow Interactor
    // Render the scene
-   int *winSize = vtkrenderWindow->GetSize();
+   int *winSize = VtkrenderWindow->GetSize();
    double size[2] = {0};
-   textSource->GetSize(vtkrenderer, size);
+   textSource->GetSize(Vtkrenderer, size);
    textSource->SetPosition(winSize[0] - size[0] - 30, winSize[1] - size[1] - 10);
 
-   vtkrenderWindow->Render();
-   m_resetRenderer = true;
+   VtkrenderWindow->Render();
+   m_ResetRenderer = true;
    return convertedDataNode;
  }
 
@@ -768,7 +762,7 @@ mitk::DataNode::Pointer  SplineDataObjectVisualizationFilter::ConvertParametricS
    parametricspline->SetXSpline(xSpline);
    parametricspline->SetYSpline(ySpline);
    parametricspline->SetZSpline(zSpline);
-   vtkPoints *tempPoints = m_splineVisualisationEvalUtil->ConvertMITKIntoVTKPointset(AnchorPointSet);
+   vtkPoints *tempPoints = m_SplineVisualisationEvalUtil->ConvertMITKIntoVTKPointset(AnchorPointSet);
    parametricspline->SetPoints(tempPoints);
 
    vtkNew<vtkParametricFunctionSource> functionSource;
@@ -778,7 +772,8 @@ mitk::DataNode::Pointer  SplineDataObjectVisualizationFilter::ConvertParametricS
    functionSource->SetWResolution(500);
    functionSource->Update();
 
-   m_SplineReferencePointSet = m_splineVisualisationEvalUtil->GenerateSplinePoints(parametricspline, AnchorPointSet, parametricRange);
+   m_SplineReferencePointSet = m_SplineVisualisationEvalUtil->GenerateSplinePoints(
+     parametricspline, AnchorPointSet, m_CurrentRefDoubleSelection);
 
    vtkNew<vtkCellArray> lines;
    auto polyData = vtkSmartPointer<vtkPolyData>::New();
@@ -792,8 +787,8 @@ mitk::DataNode::Pointer  SplineDataObjectVisualizationFilter::ConvertParametricS
    polyData->UpdatePointGhostArrayCache();
    // create a loop to evaluate the parametric coordinate u from [0,1] @ u[0], u[1], u[2],
    // Using void Evaluate(double u[3], double Pt[3], double Du[9]) override
-   tempString = m_splineVisualisationEvalUtil->VtkQStringTextBlock(AnchorPointSet, m_SplineReferencePointSet);
-   textSource->SetInput(tempString.toLocal8Bit().data());
+   TempString = m_SplineVisualisationEvalUtil->VtkQStringTextBlock(AnchorPointSet, m_SplineReferencePointSet);
+   textSource->SetInput(TempString.toLocal8Bit().data());
    textSource->GetTextProperty()->SetFontSize(18);
    textSource->GetTextProperty()->SetJustificationToLeft();
    textSource->GetTextProperty()->SetVerticalJustificationToBottom();
@@ -856,39 +851,39 @@ mitk::DataNode::Pointer  SplineDataObjectVisualizationFilter::ConvertParametricS
    convertedDataNode->SetColor(1.0, 1.0, 0.0);
    convertedDataNode->SetVisibility(true);
    // convert Datanode
-   splineVtkMapper->SetSplineResolution(3);
-   convertedDataNode->SetMapper(mitk::BaseRenderer::StandardMapperSlot::Standard3D, splineVtkMapper);
+   SplineVtkMapper->SetSplineResolution(3);
+   convertedDataNode->SetMapper(mitk::BaseRenderer::StandardMapperSlot::Standard3D, SplineVtkMapper);
    // reset window
-   if (m_resetRenderer)
+   if (m_ResetRenderer)
    {
-     vtkrenderWindow->RemoveRenderer(vtkrenderer);
-     vtkrenderer->New();
-     vtkrenderer->SetBackground(colors->GetColor3d("Black").GetData());
-     vtkrenderer->RemoveAllViewProps();
-     vtkrenderer->ResetCamera();
-     vtkrenderWindow->AddRenderer(vtkrenderer);
-     vtkrenderWindow->Render();
+     VtkrenderWindow->RemoveRenderer(Vtkrenderer);
+     Vtkrenderer->New();
+     Vtkrenderer->SetBackground(colors->GetColor3d("Black").GetData());
+     Vtkrenderer->RemoveAllViewProps();
+     Vtkrenderer->ResetCamera();
+     VtkrenderWindow->AddRenderer(Vtkrenderer);
+     VtkrenderWindow->Render();
    }
    // initialise window renderer
-   vtkrenderer->New();
-   vtkrenderWindow->SetDesiredUpdateRate(60.0);
-   vtkrenderWindow->SetWindowName("Spline Visualisation");
-   vtkrenderer->AddActor(polydataActor);
-   vtkrenderer->AddActor(splineFuncActor);
-   vtkrenderer->AddActor(sphereAnchorPointActor);
-   vtkrenderer->AddActor(textSource);
-   vtkrenderer->SetBackground(colors->GetColor3d("Black").GetData());
-   vtkrenderWindow->SetSize(1000, 1000);
-   vtkrenderWindow->AddRenderer(vtkrenderer);
+   Vtkrenderer->New();
+   VtkrenderWindow->SetDesiredUpdateRate(60.0);
+   VtkrenderWindow->SetWindowName("Spline Visualisation");
+   Vtkrenderer->AddActor(polydataActor);
+   Vtkrenderer->AddActor(splineFuncActor);
+   Vtkrenderer->AddActor(sphereAnchorPointActor);
+   Vtkrenderer->AddActor(textSource);
+   Vtkrenderer->SetBackground(colors->GetColor3d("Black").GetData());
+   VtkrenderWindow->SetSize(1000, 1000);
+   VtkrenderWindow->AddRenderer(Vtkrenderer);
    // vtkRenderWindow Interactor
    // Render the scene
-   int *winSize = vtkrenderWindow->GetSize();
+   int *winSize = VtkrenderWindow->GetSize();
    double size[2] = {0};
-   textSource->GetSize(vtkrenderer, size);
+   textSource->GetSize(Vtkrenderer, size);
    textSource->SetPosition(winSize[0] - size[0] - 30, winSize[1] - size[1] - 10);
 
-   vtkrenderWindow->Render();
-   m_resetRenderer = true;
+   VtkrenderWindow->Render();
+   m_ResetRenderer = true;
    return convertedDataNode;
  }
 
@@ -898,13 +893,13 @@ mitk::DataNode::Pointer SplineDataObjectVisualizationFilter::ConvertKochanekSpli
 
   vtkNew<vtkNamedColors> colors;
   vtkSPtrNew(textSource, vtkTextActor);
-  tempString = "";
+  TempString = "";
   for (auto iter = AnchorPointSet->Begin(); iter != AnchorPointSet->End(); iter++)
   {
-    tempString.append("Anchor Point" + QString::number(iter.Index()) + " x: " + QString::number(iter.Value()[0]) +
+    TempString.append("Anchor Point" + QString::number(iter.Index()) + " x: " + QString::number(iter.Value()[0]) +
                       " y: " + QString::number(iter.Value()[1]) + " z: " + QString::number(iter.Value()[2]) + "\n");
   }
-  tempString.append("\n");
+  TempString.append("\n");
   // parametric spline class
   vtkNew<vtkKochanekSpline> xSpline;
   vtkNew<vtkKochanekSpline> ySpline;
@@ -913,7 +908,7 @@ mitk::DataNode::Pointer SplineDataObjectVisualizationFilter::ConvertKochanekSpli
   parametricspline->SetXSpline(xSpline);
   parametricspline->SetYSpline(ySpline);
   parametricspline->SetZSpline(zSpline);
-  parametricspline->SetPoints(m_splineVisualisationEvalUtil->ConvertMITKIntoVTKPointset(AnchorPointSet));
+  parametricspline->SetPoints(m_SplineVisualisationEvalUtil->ConvertMITKIntoVTKPointset(AnchorPointSet));
 
   vtkNew<vtkParametricFunctionSource> functionSource;
   functionSource->SetParametricFunction(parametricspline);
@@ -931,10 +926,10 @@ mitk::DataNode::Pointer SplineDataObjectVisualizationFilter::ConvertKochanekSpli
 
   // create a  loop to evaluate the kochanek coordinate u from [0,1] u[0] , u[1], u[2],
   // Using void Evaluate(double t) override;
-  m_SplineReferencePointSet =
-    m_splineVisualisationEvalUtil->GenerateSplinePoints(parametricspline, AnchorPointSet, parametricRange);
+  m_SplineReferencePointSet = m_SplineVisualisationEvalUtil->GenerateSplinePoints(
+    parametricspline, AnchorPointSet, m_CurrentRefDoubleSelection);
 
-  textSource->SetInput(tempString.toLocal8Bit().data());
+  textSource->SetInput(TempString.toLocal8Bit().data());
   textSource->GetTextProperty()->SetFontSize(18);
   textSource->GetTextProperty()->SetJustificationToLeft();
   textSource->GetTextProperty()->SetVerticalJustificationToBottom();
@@ -959,7 +954,7 @@ mitk::DataNode::Pointer SplineDataObjectVisualizationFilter::ConvertKochanekSpli
   splineFuncActor->GetMapper()->SetInputConnection(functionSource->GetOutputPort());
   // Create a polydata to store everything in and update
   vtkNew<vtkPolyData> polyData;
-  polyData->SetPoints(m_splineVisualisationEvalUtil->ConvertMITKIntoVTKPointset(AnchorPointSet));
+  polyData->SetPoints(m_SplineVisualisationEvalUtil->ConvertMITKIntoVTKPointset(AnchorPointSet));
   polyData->UpdatePointGhostArrayCache();
   vtkNew<vtkGlyph3DMapper> pointMapper;
   pointMapper->SetInputData(polyData);
@@ -988,40 +983,40 @@ mitk::DataNode::Pointer SplineDataObjectVisualizationFilter::ConvertKochanekSpli
   convertedDataNode->SetVisibility(true);
 
   // convert Datanode
-  splineVtkMapper->SetSplineResolution(1000);
-  convertedDataNode->SetMapper(mitk::BaseRenderer::StandardMapperSlot::Standard3D, splineVtkMapper);
+  SplineVtkMapper->SetSplineResolution(1000);
+  convertedDataNode->SetMapper(mitk::BaseRenderer::StandardMapperSlot::Standard3D, SplineVtkMapper);
 
   // reset window
-  if (m_resetRenderer)
+  if (m_ResetRenderer)
   {
-    vtkrenderWindow->RemoveRenderer(vtkrenderer);
-    vtkrenderer->New();
-    vtkrenderer->SetBackground(colors->GetColor3d("Black").GetData());
-    vtkrenderer->RemoveAllViewProps();
-    vtkrenderer->ResetCamera();
-    vtkrenderWindow->AddRenderer(vtkrenderer);
-    vtkrenderWindow->Render();
+    VtkrenderWindow->RemoveRenderer(Vtkrenderer);
+    Vtkrenderer->New();
+    Vtkrenderer->SetBackground(colors->GetColor3d("Black").GetData());
+    Vtkrenderer->RemoveAllViewProps();
+    Vtkrenderer->ResetCamera();
+    VtkrenderWindow->AddRenderer(Vtkrenderer);
+    VtkrenderWindow->Render();
   }
   // initialise window renderer
-  vtkrenderer->New();
-  vtkrenderWindow->SetDesiredUpdateRate(60.0);
-  vtkrenderWindow->SetWindowName("Spline Visualisation");
-  vtkrenderer->AddActor(polydataActor);
-  vtkrenderer->AddActor(splineFuncActor);
-  vtkrenderer->AddActor(sphereAnchorPointActor);
-  vtkrenderer->AddActor(textSource);
-  vtkrenderer->SetBackground(colors->GetColor3d("Black").GetData());
-  vtkrenderWindow->SetSize(1000, 1000);
-  vtkrenderWindow->AddRenderer(vtkrenderer);
+  Vtkrenderer->New();
+  VtkrenderWindow->SetDesiredUpdateRate(60.0);
+  VtkrenderWindow->SetWindowName("Spline Visualisation");
+  Vtkrenderer->AddActor(polydataActor);
+  Vtkrenderer->AddActor(splineFuncActor);
+  Vtkrenderer->AddActor(sphereAnchorPointActor);
+  Vtkrenderer->AddActor(textSource);
+  Vtkrenderer->SetBackground(colors->GetColor3d("Black").GetData());
+  VtkrenderWindow->SetSize(1000, 1000);
+  VtkrenderWindow->AddRenderer(Vtkrenderer);
   // vtkRenderWindow Interactor
-  vtkrenderWindow->SetInteractor(renderWindowInteractor);
+  VtkrenderWindow->SetInteractor(renderWindowInteractor);
   // Render the scene
-  int *winSize = vtkrenderWindow->GetSize();
+  int *winSize = VtkrenderWindow->GetSize();
   double size[2] = {0}; 
-  textSource->GetSize(vtkrenderer, size);
+  textSource->GetSize(Vtkrenderer, size);
   textSource->SetPosition(winSize[0] - size[0] - 30, winSize[1] - size[1] - 10);
-  vtkrenderWindow->Render();
-  m_resetRenderer = true;
+  VtkrenderWindow->Render();
+  m_ResetRenderer = true;
 
   return convertedDataNode;
   }
@@ -1033,7 +1028,7 @@ mitk::DataNode::Pointer SplineDataObjectVisualizationFilter::ConvertKochanekSpli
   // parametric spline class
   vtkNew<vtkParametricSpline> parametricspline;
   // parametricspline->SetNumberOfPoints(8);
-  vtkPoints *convertedAnchorpoints = m_splineVisualisationEvalUtil->ConvertMITKIntoVTKPointset(AnchorPointSet);
+  vtkPoints *convertedAnchorpoints = m_SplineVisualisationEvalUtil->ConvertMITKIntoVTKPointset(AnchorPointSet);
   parametricspline->SetPoints(convertedAnchorpoints);
   // the spline representation widget and the parametric function
   vtkNew<vtkSplineWidget2> splineWidget;
@@ -1120,35 +1115,35 @@ mitk::DataNode::Pointer SplineDataObjectVisualizationFilter::ConvertKochanekSpli
                                                                 vtkSmartPointer<vtkTextActor> textSource)
   {
    // reset window
-   if (m_resetRenderer)
+   if (m_ResetRenderer)
    {
-     vtkrenderWindow->RemoveRenderer(vtkrenderer);
-     vtkrenderer->New();
-     vtkrenderer->SetBackground(colors->GetColor3d("Black").GetData());
-     vtkrenderer->RemoveAllViewProps();
-     vtkrenderer->ResetCamera();
-     vtkrenderWindow->AddRenderer(vtkrenderer);
-     vtkrenderWindow->Render();
+     VtkrenderWindow->RemoveRenderer(Vtkrenderer);
+     Vtkrenderer->New();
+     Vtkrenderer->SetBackground(colors->GetColor3d("Black").GetData());
+     Vtkrenderer->RemoveAllViewProps();
+     Vtkrenderer->ResetCamera();
+     VtkrenderWindow->AddRenderer(Vtkrenderer);
+     VtkrenderWindow->Render();
    }
    // initialise window renderer
-   vtkrenderer->New();
-   vtkrenderWindow->SetDesiredUpdateRate(60.0);
-   vtkrenderWindow->SetWindowName("Spline Visualisation");
-   vtkrenderer->AddActor(polydataActor);
-   vtkrenderer->AddActor(splineFuncActor);
-   vtkrenderer->AddActor(sphereAnchorPointActor);
-   vtkrenderer->AddActor(textSource);
-   vtkrenderer->SetBackground(colors->GetColor3d("Black").GetData());
-   vtkrenderWindow->SetSize(1000, 1000);
-   vtkrenderWindow->AddRenderer(vtkrenderer);
+   Vtkrenderer->New();
+   VtkrenderWindow->SetDesiredUpdateRate(60.0);
+   VtkrenderWindow->SetWindowName("Spline Visualisation");
+   Vtkrenderer->AddActor(polydataActor);
+   Vtkrenderer->AddActor(splineFuncActor);
+   Vtkrenderer->AddActor(sphereAnchorPointActor);
+   Vtkrenderer->AddActor(textSource);
+   Vtkrenderer->SetBackground(colors->GetColor3d("Black").GetData());
+   VtkrenderWindow->SetSize(1000, 1000);
+   VtkrenderWindow->AddRenderer(Vtkrenderer);
    // vtkRenderWindow Interactor
    // Render the scene
-   int *winSize = vtkrenderWindow->GetSize();
+   int *winSize = VtkrenderWindow->GetSize();
    double size[2] = {0};
-   textSource->GetSize(vtkrenderer, size);
+   textSource->GetSize(Vtkrenderer, size);
    textSource->SetPosition(winSize[0] - size[0] - 30, winSize[1] - size[1] - 10);
-   vtkrenderWindow->Render();
-   m_resetRenderer = true;
+   VtkrenderWindow->Render();
+   m_ResetRenderer = true;
  }
 
 

@@ -35,6 +35,8 @@ found in the LICENSE file.
 #include <mitkTrackingDeviceSource.h>
 #include <mitkTrackingTool.h>
 #include <mitkVirtualTrackingDevice.h>
+#include <mitkSurfaceVtkMapper3D.h>
+
 // VTK imports
 #include <vtkNamedColors.h>
 #include "vtkGraphAlgorithm.h"
@@ -75,34 +77,39 @@ class SplineVisualisationEvaluationUtil : public mitk::NavigationDataToNavigatio
 public:
 	
   mitk::PointSet::Pointer m_SplineReferencePointSet; // all selected evaluated reference Points on the calculated spline
-  SplineVisualisationPlugin *m_splineVisualisationPlugin;
+  SplineVisualisationPlugin *m_SplineVisualisationPlugin;
   mitk::StandaloneDataStorage::Pointer m_DataStorage;
   mitk::PointSet::Pointer m_CSVPointset;
-  bool m_debug;
+  bool m_Debug;
 
   SplineVisualisationEvaluationUtil();
   ~SplineVisualisationEvaluationUtil();
 
-  void setDebug(bool setting);
+  void SetDebug(bool setting);
 
-  std::pair<double, int> getStep(int num);
+  double CalculateJitter(mitk::PointSet::Pointer groundtruth, mitk::PointSet::Pointer measuredvalues);
 
-  double calculateJitter(mitk::PointSet::Pointer groundtruth, mitk::PointSet::Pointer measuredvalues);
+  double CalculateEuclideanDistance(mitk::PointSet::Pointer groundtruth, mitk::PointSet::Pointer measuredvalues);
 
-  double calculateEuclideanDistance(mitk::PointSet::Pointer groundtruth, mitk::PointSet::Pointer measuredvalues);
+  mitk::Point3D CalculateMSE(mitk::PointSet::Pointer groundtruth, mitk::PointSet::Pointer measuredvalues);
 
-  mitk::Point3D calculateMSE(mitk::PointSet::Pointer groundtruth, mitk::PointSet::Pointer measuredvalues);
+  mitk::Point3D CalculateRMSE(mitk::Point3D AVGMSE);
 
-  mitk::Point3D calculateRMSE(mitk::Point3D AVGMSE);
-
-  mitk::PointSet::Pointer kdTreeLocator(mitk::PointSet::Pointer groundtruth,
+  mitk::PointSet::Pointer KdTreeLocator(mitk::PointSet::Pointer groundtruth,
                                         mitk::PointSet::Pointer measuredvalues,
                                         bool writeToFile);
 
-  mitk::SplineVtkMapper3D::Pointer clearAllRenderwindowProps(mitk::BaseRenderer *renderer,
-                                                             mitk::SplineVtkMapper3D::Pointer splineVtkMapper);
+  void InitClearProps(
+    mitk::BaseRenderer *renderer);
 
-  double getMinimumOfMap(std::map<double, double> inputMap);
+  mitk::SplineVtkMapper3D::Pointer ClearSplineVtkMapperProps(
+    mitk::BaseRenderer *renderer,
+    mitk::SplineVtkMapper3D::Pointer splineVtkMapper);
+
+  mitk::SurfaceVtkMapper3D::Pointer ClearTubeVtkMapperProps(mitk::BaseRenderer *renderer,
+                                                            mitk::SurfaceVtkMapper3D::Pointer tubeVtkMapper);
+
+  double GetMinimumOfMap(std::map<double, double> inputMap);
 
   mitk::PointSet::Pointer GenerateAdditionalAnchorpoints(mitk::PointSet::Pointer Anchorpoints);
 
@@ -125,22 +132,22 @@ public:
 
   void WriteToCSVFile(mitk::PointSet::Pointer input);
 
-  mitk::PointSet::Pointer getCSVPointset();
+  mitk::PointSet::Pointer GetCSVPointset();
 
-  void setCSVPointset(mitk::PointSet::Pointer input);
+  void SetCSVPointset(mitk::PointSet::Pointer input);
 
 
   /*
    * \brief dynamically adjusts the bais, tention and continuity for the current spline
    */
-  mitk::PointSet::Pointer getKochanekOptimisations(vtkSmartPointer<vtkParametricSpline> parametricspline,
+  mitk::PointSet::Pointer GetKochanekOptimisations(vtkSmartPointer<vtkParametricSpline> parametricspline,
                                                    mitk::PointSet::Pointer splinePointSet);
 
   void CalculateParametricErrorMeasure(mitk::PointSet::Pointer groundtruth, mitk::PointSet::Pointer measuredvalues);
 
-  double getconvertedPixelSizeInMM(mitk::BaseRenderer *renderer, const mitk::Point3D &pos);
+  double GetconvertedPixelSizeInMM(mitk::BaseRenderer *renderer, const mitk::Point3D &pos);
 
-  double roundUp(double value);
+  double RoundUp(double value);
 
   public slots:
     
@@ -183,7 +190,7 @@ protected:
   static std::vector<double> QZ_Tool3;
   static std::vector<double> QR_Tool3;
 
-  long counterCoordinates;
+  long CounterCoordinates;
 };
 
 #endif /* MITKSPLINEVISUALISATIONEVALUATIONUTIL_H_HEADER_INCLUDED_ */

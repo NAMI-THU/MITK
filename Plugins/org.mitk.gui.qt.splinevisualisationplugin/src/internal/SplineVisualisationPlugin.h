@@ -88,6 +88,7 @@ See LICENSE.txt or http://www.mitk.org for details.
 #include <mitkVtkAnnotation3D.h>
 #include <mitkVtkPropRenderer.h>
 #include "QmitkStdMultiWidget.h"
+#include <mitkSurfaceVtkMapper3D.h>
 
 // VTK imports
 #include "vtkGraphAlgorithm.h"
@@ -143,34 +144,36 @@ public:
   QTimer *m_TrackingLoggingTimer;
   QTimer *m_TimeoutTimer;
   QTimer *m_PointSetTimer;
-  bool m_logging;          ///> bool which is true if logging is running, false if not
+  bool m_Logging;          ///> bool which is true if logging is running, false if not
   bool m_ShowHideToolAxis; ///> bool, which will be true, if the tool axis is visible during tracking
-  int m_loggedFrames;      ///> stores the current number of logged frames if logging is on
+  int m_LoggedFrames;      ///> stores the current number of logged frames if logging is on
   int m_Selectiontype;
-  bool m_reconnect;
-  bool m_reExecute;              // check if already executed otherwise
-  int m_fps = 30;                // or 20 or /10/60
+  bool m_reConnect;
+  bool m_reExecuteSpline; // check if spline mapper already executed otherwise reset mapper
+  bool m_reExecuteTube; // check if tube mapper already executed otherwise reset mapper
+  int m_Fps = 30;                // or 20 or /10/60
   QString m_ToolStorageFilename; ///>stores the filename of the current tool storage
   QString m_AutoSaveFilename;    ///>a filename for auto saving tools if no m_ToolStorageFilename was given by the user
   QString QtempString;
   bool m_SimpleModeEnabled = false;
-  bool m_tracking; // bool which is true if tracking is running, false if not tool visualization filter second filter of
+  bool m_Tracking; // bool which is true if tracking is running, false if not tool visualization filter second filter of
                    // the IGT pipeline)
   float m_TubeRadius; // 3D Tube radius for the 3d tube splatting
   int m_TubeSides;    // 3d Tube Sides
   int m_LineWidth;    // Line Width of the Spline Visualisation
   bool m_Lighting;    // boolean Lighting of the 3d ViewVisualisation
-  int numUpdates;
-  int m_splineresolution; // sets the resolution for cardinal and kochanek splines
-  bool m_initialise;
+  int NumUpdates;
+  int m_Splineresolution; // sets the resolution for cardinal and kochanek splines
+  bool m_Initialise;
   unsigned int m_Toolcount;
-  bool m_debug; // enable/disable debug output 
+  bool m_Debug; // enable/disable debug output 
+  double m_CurrentRefDoubleSelection;
 
   static const std::string VIEW_ID;
-  QmitkAbstractView::Pointer qmitkabtractview;
-  static mitk::VirtualTrackingDevice::Pointer tracker;
+  QmitkAbstractView::Pointer Qmitkabtractview;
+  static mitk::VirtualTrackingDevice::Pointer Tracker;
   Ui::SplineVisualisationPluginControls m_Controls; // Plug-In UI Controls
-  QmitkStdMultiWidget *multiWidget;
+  QmitkStdMultiWidget *MultiWidget;
 
   vtkSmartPointer<vtkFloatArray> m_SplineWeights;
   vtkSmartPointer<vtkPolyData> m_SplinePolyData;
@@ -190,9 +193,9 @@ public:
   mitk::IRenderWindowPart *iRenderWindowPart;
   QmitkNavigationDataSourceSelectionWidget *m_NaviDataSourceSelection;
 
-  static vtkParametricSpline parametricSpline;
+  static vtkParametricSpline ParametricSpline;
   static mitk::TrackingDeviceSource Source;
-  static mitk::NavigationData fixedNavigationData;
+  static mitk::NavigationData FixedNavigationData;
   mitk::CameraVisualization::Pointer m_VirtualView;  ///< filter to update
   mitk::PointSet::Pointer m_SplineReferencePointSet; // all selected evaluated reference Points on the calculated spline
   mitk::NavigationData::Pointer m_PointSetRecordingNavigationData;
@@ -201,6 +204,9 @@ public:
                                 ///< check the difference and decide if the visualization must be updated
   mitk::DataNode::Pointer m_SplineReferencePointsDataNode;
   mitk::SplineVtkMapper3D::Pointer m_SplineVtkMapper;
+  mitk::SurfaceVtkMapper3D::Pointer m_TubeSurfaceVTKmapper;
+  mitk::SplineVtkMapper3D::Pointer m_TipSplineVtkMapper;
+  mitk::SurfaceVtkMapper3D::Pointer m_TipTubeVtkMapper;
   QmitkMITKIGTTrackingToolboxViewWorker *m_Worker;
   mitk::StandaloneDataStorage::Pointer m_DataStorage;
 
@@ -240,12 +246,11 @@ public:
 
   void GlobalReinit();
 
-  void setGroundTruthInPointSetListWidget();
+  void SetGroundTruthInPointSetListWidget();
 
-  Ui::SplineVisualisationPluginControls getMControls();
+  Ui::SplineVisualisationPluginControls GetMControls();
 
-
-  mitk::PointSet::Pointer getcurrentPointsetInListWidget();
+  mitk::PointSet::Pointer GetCurrentPointsetInListWidget();
   /*
    * \brief CSV Loading Functions
    */
@@ -266,26 +271,27 @@ public:
                                 vtkParametricSpline *spline,
                                 mitk::PointSet::Pointer splinePointset);
 
-  QString setPointSetText();
+  QString SetPointSetText();
 
   void StopTimer();
   void SpOnFreezeUnfreezeDisplay(QWidget *parent, mitk::StandaloneDataStorage *dataStorage);
 
-  mitk::DataStorage::Pointer getDataStorage();
+  mitk::DataStorage::Pointer GetPluginDataStorage();
 
-  void setDataStorage(mitk::StandaloneDataStorage::Pointer m_DataStorage);
+  void SetPluginDataStorage(mitk::StandaloneDataStorage::Pointer m_DataStorage);
+  void SetReferenceDistanceEvaluationStep(int currentIndex);
 
 public slots:
   void UpdateTimerSlot();
-  void setAnchorPointSelection(bool checked);
-  void setReferencePointSetDistance(bool checked);
-  void setEMTrackingSensorDisplaying(bool checked);
+  void SetAnchorPointSelection(bool checked);
+  void SetReferencePointSetDistance(bool checked);
+  void SetEMTrackingSensorDisplaying(bool checked);
 
-protected:
-  static long couter_coordinates;
+ protected:
+  static long couterCoordinates;
   mitk::TrackingDeviceData *m_Trackingdevicedata;
   mitk::TimeGeometry::ConstPointer  m_TimeGeometry; // the time geometry is responsible for the layout inside the QmitkStdMultiWidget *multiwidget layout
-  mitk::DataNode::Pointer splineReturnDataNote; // the return datanode of the SplienVisualisationFilter class
+  mitk::DataNode::Pointer m_SplineReturnDataNote; // the return datanode of the SplienVisualisationFilter class
 
 private:
   ctkServiceReference m_DeviceTypeServiceReference;

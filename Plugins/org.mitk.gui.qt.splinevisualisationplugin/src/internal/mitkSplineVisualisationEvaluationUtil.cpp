@@ -252,12 +252,7 @@ double Du[9];
 // generate Spline member variables
 mitk::PointSet::Pointer tempReferencePoints;
 int referencePointCounter;
-// double step = .025; // changes the paramteric coordinate step for the evaluation distance between points
-// .005 = 200  |  .05 = 20 | .025 = 40
-std::pair<double, int> step0{.05, 20};
-std::pair<double, int> step1{.025, 40};
-std::pair<double, int> step2{.005, 200};
-std::pair<double, int> step3{.0025, 400};
+double referencePointStep;
 
 long counterCoordinates = 0;
 
@@ -265,40 +260,20 @@ SplineVisualisationEvaluationUtil::SplineVisualisationEvaluationUtil() :
     m_DataStorage() {
   referencePointCounter = 0;
   tempReferencePoints = mitk::PointSet::New();
-  m_debug = false;
-  m_splineVisualisationPlugin = new SplineVisualisationPlugin();
+  m_Debug = false;
+  m_SplineVisualisationPlugin = new SplineVisualisationPlugin();
 
 }
 
 SplineVisualisationEvaluationUtil::~SplineVisualisationEvaluationUtil() {}
 
 
-void SplineVisualisationEvaluationUtil::setDebug(bool setting)
+void SplineVisualisationEvaluationUtil::SetDebug(bool setting)
 {
-    m_debug = setting;
+    m_Debug = setting;
 }
 
-std::pair<double, int> SplineVisualisationEvaluationUtil::getStep(int num)
-{
-  if (num == 0)
-  {
-    return step0;
-  }
-  else if (num == 1)
-  {
-    return step1;
-  }
-  else if (num == 2)
-  {
-    return step2;
-  }
-  else
-  {
-    return step0;
-  }
-}
-
-double SplineVisualisationEvaluationUtil::calculateJitter(mitk::PointSet::Pointer groundtruth,
+double SplineVisualisationEvaluationUtil::CalculateJitter(mitk::PointSet::Pointer groundtruth,
                                                   mitk::PointSet::Pointer measuredvalues)
 {
   std::list<double> stdDeviation;
@@ -337,7 +312,7 @@ double SplineVisualisationEvaluationUtil::calculateJitter(mitk::PointSet::Pointe
   return (std::accumulate(std::begin(stdDeviation), std::end(stdDeviation), 0.0)) / stdDeviation.size();
 }
 
-double SplineVisualisationEvaluationUtil::calculateEuclideanDistance(mitk::PointSet::Pointer groundtruth, mitk::PointSet::Pointer measuredvalues)
+double SplineVisualisationEvaluationUtil::CalculateEuclideanDistance(mitk::PointSet::Pointer groundtruth, mitk::PointSet::Pointer measuredvalues)
 {
   std::list<double> allEuclidanDistances;
   int numberofValues = groundtruth.GetPointer()->GetSize();
@@ -356,7 +331,7 @@ double SplineVisualisationEvaluationUtil::calculateEuclideanDistance(mitk::Point
 }
 
 // \brief Calculate the AVG Mean of the diffrence (Error)
-mitk::Point3D SplineVisualisationEvaluationUtil::calculateMSE(mitk::PointSet::Pointer groundtruth,
+mitk::Point3D SplineVisualisationEvaluationUtil::CalculateMSE(mitk::PointSet::Pointer groundtruth,
                                                       mitk::PointSet::Pointer measuredvalues)
 {
   int numberOfEntries = groundtruth->GetSize();
@@ -374,7 +349,7 @@ mitk::Point3D SplineVisualisationEvaluationUtil::calculateMSE(mitk::PointSet::Po
       zSquareDiffrence.push_back(pow(iterGT.Value()[2] - iterMV.Value()[2], 2));
     }
   }
-  if (m_debug)
+  if (m_Debug)
   {
     MITK_INFO << "Test x: " << std::accumulate(std::begin(xSquareDiffrence), std::end(xSquareDiffrence), 0.0)
               << std::endl;
@@ -390,14 +365,14 @@ mitk::Point3D SplineVisualisationEvaluationUtil::calculateMSE(mitk::PointSet::Po
   return outputAVG;
 }
 
-mitk::Point3D SplineVisualisationEvaluationUtil::calculateRMSE(mitk::Point3D AVGMSE)
+mitk::Point3D SplineVisualisationEvaluationUtil::CalculateRMSE(mitk::Point3D AVGMSE)
 {
   mitk::Point3D outputPoint;
   FillVector3D(outputPoint, sqrt(AVGMSE[0]), sqrt(AVGMSE[1]), sqrt(AVGMSE[2]));
   return outputPoint;
 }
 
-mitk::PointSet::Pointer SplineVisualisationEvaluationUtil::kdTreeLocator(mitk::PointSet::Pointer groundtruth,
+mitk::PointSet::Pointer SplineVisualisationEvaluationUtil::KdTreeLocator(mitk::PointSet::Pointer groundtruth,
                                                                  mitk::PointSet::Pointer measuredvalues,
                                                                  bool writeToFile)
 {
@@ -418,7 +393,7 @@ mitk::PointSet::Pointer SplineVisualisationEvaluationUtil::kdTreeLocator(mitk::P
     auto cPlocator = locatorGT->FindClosestPoint(x); // mitk::PointLocator::IdType
     mitk::Point3D tempPoint(polyGTData->GetPoint(cPlocator));
     outputPointSet->InsertPoint(tempPoint, 0);
-    if (m_debug)
+    if (m_Debug)
     {
       MITK_INFO << "New Closest Points values @ " << iterMV.Index() << " : "
                 << " x: " << tempPoint[0] << " y: " << tempPoint[1] << " z: " << tempPoint[2] << std::endl;
@@ -433,7 +408,7 @@ mitk::PointSet::Pointer SplineVisualisationEvaluationUtil::kdTreeLocator(mitk::P
   return outputPointSet;
 }
 
-double SplineVisualisationEvaluationUtil::roundUp(double value)
+double SplineVisualisationEvaluationUtil::RoundUp(double value)
 {
   const double multiplier = std::pow(10.0, 2);
   return std::round(value * multiplier) / multiplier;
@@ -450,25 +425,25 @@ void SplineVisualisationEvaluationUtil::CalculateParametricErrorMeasure(mitk::Po
   // if unequal nearest neighbour searches was a k - d - tree.
   if (groundtruth->GetSize() != measuredvalues->GetSize())
   {
-    groundtruth = kdTreeLocator(groundtruth, measuredvalues, true);
+    groundtruth = KdTreeLocator(groundtruth, measuredvalues, true);
   }
   MITK_INFO << "New Size of Groundtruth Values : " << groundtruth->GetSize() << std::endl;
-  mitk::Point3D mse = calculateMSE(groundtruth, measuredvalues);
-  MITK_INFO << "AVG Mean Square Error : " << roundUp(mse[0]) << " ; " << roundUp(mse[1]) << " ; " << roundUp(mse[2])
+  mitk::Point3D mse = CalculateMSE(groundtruth, measuredvalues);
+  MITK_INFO << "AVG Mean Square Error : " << RoundUp(mse[0]) << " ; " << RoundUp(mse[1]) << " ; " << RoundUp(mse[2])
             << std::endl;
-  MITK_INFO << "AVG Euclidean distance for all Elements: " << calculateEuclideanDistance(groundtruth, measuredvalues)
+  MITK_INFO << "AVG Euclidean distance for all Elements: " << CalculateEuclideanDistance(groundtruth, measuredvalues)
             << std::endl;
 
   MITK_INFO << "--------------------------------------------(AVG RMSE)----------------------------------------------"
             << std::endl;
-  mitk::Point3D rmse = calculateRMSE(calculateMSE(groundtruth, measuredvalues));
-  MITK_INFO << "AVG Root Mean Square Error: " << roundUp(rmse[0]) << " ; " << roundUp(rmse[1]) << " ; "
-            << roundUp(rmse[2]) << std::endl;
+  mitk::Point3D rmse = CalculateRMSE(CalculateMSE(groundtruth, measuredvalues));
+  MITK_INFO << "AVG Root Mean Square Error: " << RoundUp(rmse[0]) << " ; " << RoundUp(rmse[1]) << " ; "
+            << RoundUp(rmse[2]) << std::endl;
 
   MITK_INFO << "---------------------------------------------(Jitter)----------------------------------------------"
             << std::endl;
-  double jitter_error = calculateJitter(groundtruth, measuredvalues);
-  MITK_INFO << "The AVG standard deviation (Jitter) of the groundtruth/measured Pointsets is: " << roundUp(jitter_error)
+  double jitter_error = CalculateJitter(groundtruth, measuredvalues);
+  MITK_INFO << "The AVG standard deviation (Jitter) of the groundtruth/measured Pointsets is: " << RoundUp(jitter_error)
             << std::endl;
 }
 
@@ -509,22 +484,22 @@ mitk::DataNode::Pointer SplineVisualisationEvaluationUtil::StartReadPointSet()
       AllCSVpointset->InsertPoint(thirdPoint3D);
     }
   }
-  setCSVPointset(AllCSVpointset);
+  SetCSVPointset(AllCSVpointset);
   AllCSVpointsdatanode->SetName("CSV Points Datanode");
   AllCSVpointsdatanode->SetData(AllCSVpointset);
   counterCoordinates = counterCoordinates + 1;
   // DataNode added to the DataStorage
-  m_splineVisualisationPlugin->getDataStorage()->Add(AllCSVpointsdatanode);
+  m_SplineVisualisationPlugin->GetPluginDataStorage()->Add(AllCSVpointsdatanode);
   mitk::RenderingManager::GetInstance()->RequestUpdateAll();
   return AllCSVpointsdatanode;
 }
 
-mitk::PointSet::Pointer SplineVisualisationEvaluationUtil::getCSVPointset()
+mitk::PointSet::Pointer SplineVisualisationEvaluationUtil::GetCSVPointset()
 {
   return m_CSVPointset;
 }
 
-void SplineVisualisationEvaluationUtil::setCSVPointset(mitk::PointSet::Pointer input)
+void SplineVisualisationEvaluationUtil::SetCSVPointset(mitk::PointSet::Pointer input)
 {
   m_CSVPointset = input;
 }
@@ -533,10 +508,10 @@ QString SplineVisualisationEvaluationUtil::SearchForLogfiles()
 {
   const QString dir_path = "../../../../mitk/Plugins/org.mitk.gui.qt.splinevisualisationplugin/resources/";
   std::ifstream ifs("../../../../mitk/Plugins/org.mitk.gui.qt.splinevisualisationplugin/resources/");
-  QString logfilePath = QFileDialog::getOpenFileName(m_splineVisualisationPlugin->getMControls().AllQTabsWidget,
-                                                     m_splineVisualisationPlugin->tr("Open File"),
+  QString logfilePath = QFileDialog::getOpenFileName(m_SplineVisualisationPlugin->GetMControls().AllQTabsWidget,
+                                                     m_SplineVisualisationPlugin->tr("Open File"),
                                                      dir_path,
-                                                     m_splineVisualisationPlugin->tr("Text Files (*.csv *.xml *.txt)"));
+                                                     m_SplineVisualisationPlugin->tr("Text Files (*.csv *.xml *.txt)"));
   MITK_INFO << logfilePath << "\n" << std::endl;
   return logfilePath;
 }
@@ -789,7 +764,7 @@ mitk::PointSet::Pointer SplineVisualisationEvaluationUtil::GenerateSplinePoints(
         lastPt[0] = Pt[0];
         lastPt[1] = Pt[1];
         lastPt[2] = Pt[2];
-        if (m_debug)
+        if (m_Debug)
         {
           MITK_INFO << "PT values (Ref Points) @ " << referencePointCounter << " : "
                     << " x: " << Pt[0] << " y: " << Pt[1] << " z: " << Pt[2] << std::endl;
@@ -801,7 +776,7 @@ mitk::PointSet::Pointer SplineVisualisationEvaluationUtil::GenerateSplinePoints(
 
   auto timestamp2 = high_resolution_clock::now();
   auto ms_int = std::chrono::duration_cast<milliseconds>(timestamp2 - timestamp1);
-  if (m_debug)
+  if (m_Debug)
   {
     /* Getting number of milliseconds as a double. */
     duration<double, std::milli> ms_double = timestamp2 - timestamp1;
@@ -819,7 +794,7 @@ mitk::PointSet::Pointer SplineVisualisationEvaluationUtil::GenerateSplinePoints(
 }
 
 
-mitk::PointSet::Pointer SplineVisualisationEvaluationUtil::getKochanekOptimisations(
+mitk::PointSet::Pointer SplineVisualisationEvaluationUtil::GetKochanekOptimisations(
   vtkSmartPointer<vtkParametricSpline> parametricspline, mitk::PointSet::Pointer splinePointSet)
 {
   // first initialisation
@@ -834,7 +809,8 @@ mitk::PointSet::Pointer SplineVisualisationEvaluationUtil::getKochanekOptimisati
   parametricspline->SetYSpline(ySpline);
   parametricspline->SetZSpline(zSpline);
   parametricspline->SetPoints(ConvertMITKIntoVTKPointset(splinePointSet));
-  m_SplineReferencePointSet = GenerateSplinePoints(parametricspline, splinePointSet, step1.first);
+  m_SplineReferencePointSet =
+    GenerateSplinePoints(parametricspline, splinePointSet, m_SplineVisualisationPlugin->m_CurrentRefDoubleSelection);
 
   mitk::PointSet::Pointer groundtruth;
   std::vector<vtkSmartPointer<vtkKochanekSpline>> kochVec;
@@ -842,7 +818,7 @@ mitk::PointSet::Pointer SplineVisualisationEvaluationUtil::getKochanekOptimisati
   kochVec.push_back(ySpline);
   kochVec.push_back(zSpline);
 
-  m_splineVisualisationPlugin->setGroundTruthInPointSetListWidget();
+  m_SplineVisualisationPlugin->SetGroundTruthInPointSetListWidget();
   // best in class bais, continuity, tension calc
   auto iter = kochVec.begin();
   for (double i = 0.0; i <= 1.0; i = i + 0.1)
@@ -860,15 +836,15 @@ mitk::PointSet::Pointer SplineVisualisationEvaluationUtil::getKochanekOptimisati
         auto nxtnxt = std::next(nxt, 1);
         parametricspline->SetZSpline(nxtnxt->GetPointer());
         parametricspline->SetPoints(ConvertMITKIntoVTKPointset(splinePointSet));
-        m_SplineReferencePointSet = GenerateSplinePoints(parametricspline, splinePointSet, step1.first);
-        groundtruth = kdTreeLocator(m_splineVisualisationPlugin->getcurrentPointsetInListWidget(), m_SplineReferencePointSet, false);
-        AVGEuclidian = calculateEuclideanDistance(groundtruth, m_SplineReferencePointSet);
+        m_SplineReferencePointSet = GenerateSplinePoints(parametricspline, splinePointSet, m_SplineVisualisationPlugin->m_CurrentRefDoubleSelection);
+        groundtruth = KdTreeLocator(m_SplineVisualisationPlugin->GetCurrentPointsetInListWidget(), m_SplineReferencePointSet, false);
+        AVGEuclidian = CalculateEuclideanDistance(groundtruth, m_SplineReferencePointSet);
         baisAvgEucli.insert({i, AVGEuclidian});
         continuityAvgEucli.insert({j, AVGEuclidian});
         tensionAvgEucli.insert({k, AVGEuclidian});
         qDebug() << "----------------------------------------------------------"
                  << "\n";
-        qDebug() << "Ccrrent kochanek spline: " << iter->GetPointer()->GetClassName() << "\n";
+        qDebug() << "Current kochanek spline: " << iter->GetPointer()->GetClassName() << "\n";
         qDebug() << "Current Bais : " << i << "\n";
         qDebug() << "Current Continuity : " << j << "\n";
         qDebug() << "Current Tension : " << k << "\n";
@@ -876,9 +852,9 @@ mitk::PointSet::Pointer SplineVisualisationEvaluationUtil::getKochanekOptimisati
     }
   }
 
-  selected_bais = getMinimumOfMap(baisAvgEucli);
-  selected_continuity = getMinimumOfMap(continuityAvgEucli);
-  selected_tension = getMinimumOfMap(tensionAvgEucli);
+  selected_bais = GetMinimumOfMap(baisAvgEucli);
+  selected_continuity = GetMinimumOfMap(continuityAvgEucli);
+  selected_tension = GetMinimumOfMap(tensionAvgEucli);
   MITK_INFO << "Best-in-Class Bais Value for current Kochanek Spline: " << selected_bais << std::endl;
   MITK_INFO << "Best-in-Class Tension Value for current Kochanek Spline: " << selected_tension << std::endl;
   MITK_INFO << "Best-in-Class Continuity Value for current Kochanek Spline: " << selected_continuity << std::endl;
@@ -896,13 +872,42 @@ mitk::PointSet::Pointer SplineVisualisationEvaluationUtil::getKochanekOptimisati
   zSpline->SetDefaultTension(selected_tension);
   parametricspline->SetZSpline(zSpline);
   parametricspline->SetPoints(ConvertMITKIntoVTKPointset(splinePointSet));
-  m_SplineReferencePointSet = GenerateSplinePoints(parametricspline, splinePointSet, step1.first);
-
+  m_SplineReferencePointSet =
+    GenerateSplinePoints(parametricspline, splinePointSet, m_SplineVisualisationPlugin->m_CurrentRefDoubleSelection);
   return m_SplineReferencePointSet;
 }
 
-mitk::SplineVtkMapper3D::Pointer SplineVisualisationEvaluationUtil::clearAllRenderwindowProps(
-  mitk::BaseRenderer *renderer, mitk::SplineVtkMapper3D::Pointer splineVtkMapper)
+
+
+mitk::SurfaceVtkMapper3D::Pointer SplineVisualisationEvaluationUtil::ClearTubeVtkMapperProps(
+  mitk::BaseRenderer *renderer, mitk::SurfaceVtkMapper3D::Pointer tubeVtkMapper)
+{
+  // Update Mapper with null Pointer
+  mitk::Point3D zp, zp1, zp2;
+  zp[0] = zp[1] = zp[2] = 0;
+  zp2 = zp1 = zp;
+  mitk::PointSet::Pointer emptyPointset = mitk::PointSet::New();
+  emptyPointset.GetPointer()->SetPoint(0, zp, 0);
+  emptyPointset.GetPointer()->SetPoint(1, zp1, 0);
+  emptyPointset.GetPointer()->SetPoint(2, zp2, 0);
+  mitk::DataNode::Pointer emptyDatanode = mitk::DataNode::New();
+  emptyDatanode->SetData(emptyPointset);
+  emptyDatanode->SetName("EmptyDN");
+  emptyDatanode->SetProperty("show contour", mitk::BoolProperty::New(false));
+  tubeVtkMapper->SetDataNode(emptyDatanode);
+  emptyDatanode->SetMapper(mitk::BaseRenderer::StandardMapperSlot::Standard3D, tubeVtkMapper);
+  tubeVtkMapper->Update(renderer);
+  m_SplineVisualisationPlugin->m_DataStorage->Remove(
+      m_SplineVisualisationPlugin->GetPluginDataStorage()->GetNamedNode(tubeVtkMapper->GetDataNode()->GetName()));
+  m_SplineVisualisationPlugin->m_DataStorage->Add(tubeVtkMapper->GetDataNode());
+  InitClearProps(renderer);
+  return tubeVtkMapper;
+}
+
+
+mitk::SplineVtkMapper3D::Pointer SplineVisualisationEvaluationUtil::ClearSplineVtkMapperProps(
+  mitk::BaseRenderer *renderer,
+  mitk::SplineVtkMapper3D::Pointer splineVtkMapper)
 {
   // Update Mapper with null Pointer
   mitk::Point3D zp, zp1, zp2;
@@ -919,16 +924,25 @@ mitk::SplineVtkMapper3D::Pointer SplineVisualisationEvaluationUtil::clearAllRend
   splineVtkMapper->SetDataNode(emptyDatanode);
   emptyDatanode->SetMapper(mitk::BaseRenderer::StandardMapperSlot::Standard3D, splineVtkMapper);
   splineVtkMapper->UpdateSpline();
-  m_splineVisualisationPlugin->m_DataStorage->Remove(m_splineVisualisationPlugin->getDataStorage()->GetNamedNode(splineVtkMapper->GetDataNode()->GetName()));
-  m_splineVisualisationPlugin->m_DataStorage->Add(splineVtkMapper->GetDataNode());
+  m_SplineVisualisationPlugin->m_DataStorage->Remove(
+      m_SplineVisualisationPlugin->GetPluginDataStorage()->GetNamedNode(splineVtkMapper->GetDataNode()->GetName()));
+  m_SplineVisualisationPlugin->m_DataStorage->Add(splineVtkMapper->GetDataNode());
+  InitClearProps(renderer);
+  return splineVtkMapper;
+}
+
+
+void SplineVisualisationEvaluationUtil::InitClearProps(
+  mitk::BaseRenderer *renderer)
+{
   renderer->GetVtkRenderer()->RemoveAllViewProps();
   renderer->ForceImmediateUpdate();
   mitk::RenderingManager::GetInstance()->AbortRendering();
   mitk::RenderingManager::GetInstance()->RequestUpdateAll();
-  return splineVtkMapper;
+
 }
 
-double SplineVisualisationEvaluationUtil::getMinimumOfMap(std::map<double, double> inputMap)
+double SplineVisualisationEvaluationUtil::GetMinimumOfMap(std::map<double, double> inputMap)
 {
   auto minIter = std::min_element(
     std::begin(inputMap), std::end(inputMap), [](const auto &l, const auto &r) { return l.second < r.second; });
@@ -936,7 +950,7 @@ double SplineVisualisationEvaluationUtil::getMinimumOfMap(std::map<double, doubl
 }
 
 // see for Reference @ https://www.mail-archive.com/mitk-users@lists.sourceforge.net/msg06119.html
-double SplineVisualisationEvaluationUtil::getconvertedPixelSizeInMM(mitk::BaseRenderer *renderer, const mitk::Point3D &pos)
+double SplineVisualisationEvaluationUtil::GetconvertedPixelSizeInMM(mitk::BaseRenderer *renderer, const mitk::Point3D &pos)
 {
   renderer->GetVtkRenderer()->SetWorldPoint(pos[0], pos[1], pos[2], 1.0);
   renderer->GetVtkRenderer()->WorldToDisplay();
@@ -963,7 +977,7 @@ mitk::PointSet::Pointer SplineVisualisationEvaluationUtil::GenerateAdditionalAnc
   {
     for (auto iter = Anchorpoints->Begin(); iter != Anchorpoints->End(); iter++)
     {
-      if (i != m_splineVisualisationPlugin->getMControls().totalAnchorpointsSpinBox->value())
+      if (i != m_SplineVisualisationPlugin->GetMControls().totalAnchorpointsSpinBox->value())
       {
         if (i % 2 == 0)
         {
@@ -991,7 +1005,7 @@ mitk::PointSet::Pointer SplineVisualisationEvaluationUtil::GenerateAdditionalAnc
         }
       }
     }
-  } while (i < m_splineVisualisationPlugin->getMControls().totalAnchorpointsSpinBox->value());
+  } while (i < m_SplineVisualisationPlugin->GetMControls().totalAnchorpointsSpinBox->value());
   return tempAnchorPoints;
 }
 
@@ -1046,8 +1060,8 @@ void SplineVisualisationEvaluationUtil::WriteToCSVFile(mitk::PointSet::Pointer i
   }
 
   QString csvPointsText = QInputDialog::getText(QApplication::activeWindow(),
-                                                m_splineVisualisationPlugin->tr("Add point set..."),
-                                                m_splineVisualisationPlugin->tr("Enter name for the CSV save file"),
+                                                m_SplineVisualisationPlugin->tr("Add point set..."),
+                                                m_SplineVisualisationPlugin->tr("Enter name for the CSV save file"),
                                                 QLineEdit::Normal,
                                                 outputname.c_str(),
                                                 &ok);

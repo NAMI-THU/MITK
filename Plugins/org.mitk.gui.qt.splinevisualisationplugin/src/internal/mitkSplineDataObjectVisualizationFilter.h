@@ -68,43 +68,57 @@ class SplineDataObjectVisualizationFilter:  public mitk::NavigationDataToNavigat
 
 public:
 
-  bool m_resetRenderer; // resets the Rendering mechanism 
-  bool m_showVTKSubwindow; // optional VTK Renderwindow with spline   
-  bool m_debug; // if output is needed
-  QString tempString = " "; // a temporare QString for point output in the VTK Renderwindow
+  bool m_ResetRenderer; // resets the Rendering mechanism 
+  bool m_ShowVTKSubwindow; // optional VTK Renderwindow with spline   
+  bool m_Debug; // if output is needed
+  QString TempString = " "; // a temporare QString for point output in the VTK Renderwindow
   QTimer *m_TrackingLoggingTimer; // the Tracking logging Timer for aborting operations
   unsigned int m_MouseMotion; //  mouse motion count for the picker intergration
   int NumberOfHandles; // 
   int m_EMRefreshrate; // Refresh rate Settings
-  double bound;  // Bound of tracking range edge
-  double parametricRange;
-  mitk::NavigationToolStorage::Pointer m_toolStorage; // class wide instantiation for the tool storage
-  mitk::StandaloneDataStorage::Pointer dataStorage;// class wide instantiation for the standalone data storage
-  mitk::TrackingDeviceType::pointer m_trackingDeviceType; // class wide instantiation for tracking device type
-  mitk::Geometry3D::Pointer m_toolIconVisualization;
+  double Bound;  // Bound of tracking range edge
+  double m_CurrentRefDoubleSelection;
+  int m_CurrentSensoryIndex;
+  int m_SelectionType;
+  std::vector<mitk::NavigationData::Pointer> m_VecEMBaseData;
+
+  mitk::NavigationToolStorage::Pointer m_ToolStorage; // class wide instantiation for the tool storage
+  mitk::StandaloneDataStorage::Pointer DataStorage;// class wide instantiation for the standalone data storage
+  mitk::TrackingDeviceType::pointer m_TrackingDeviceType; // class wide instantiation for tracking device type
+  mitk::Geometry3D::Pointer m_ToolIconVisualization;
   mitk::VirtualTrackingDevice::Pointer Emtracker;
   mitk::NavigationData::Pointer EmTool0, EmTool1, EmTool2, EmTool3; // // class wide instantiation of all possible tools (currently #4 available)
-  mitk::ScalarType bounds[6];
+  mitk::ScalarType Bounds[6];
   mitk::TrackingDeviceSource::Pointer Emsource;
-  mitk::DataInteractor::Pointer dataInteractor;
+  mitk::DataInteractor::Pointer DataInteractor;
   mitk::PointSet::Pointer m_SplineReferencePointSet;
-  mitk::DataNode::Pointer outputDataNode;
-  mitk::DataNode::Pointer splineNode;
-  mitk::SplineVtkMapper3D::Pointer splineVtkMapper;
-  SplineVisualisationPlugin *splineVisualPlugin;
-  vtkRenderWindow *vtkrenderWindow;
-  vtkRenderer *vtkrenderer;
+  mitk::DataNode::Pointer OutputDataNode;
+  mitk::DataNode::Pointer SplineNode;
+  mitk::SplineVtkMapper3D::Pointer SplineVtkMapper;
+  vtkRenderWindow *VtkrenderWindow;
+  vtkRenderer *Vtkrenderer;
   QmitkMITKIGTTrackingToolboxViewWorker *m_Worker;
-  SplineVisualisationEvaluationUtil *m_splineVisualisationEvalUtil;
+  SplineVisualisationPlugin *m_SplineVisualPlugin;
+  SplineVisualisationEvaluationUtil *m_SplineVisualisationEvalUtil;
 
   mitk::NavigationDataObjectVisualizationFilter::RepresentationVectorPointerMap m_RepresentationVectorMap;
 
   mitk::NavigationDataObjectVisualizationFilter::RotationMode m_RotationMode; ///< defines the rotation mode Standard or Transposed, Standard is default
 
+  /**
+   * \brief Constructor
+   **/
+  SplineDataObjectVisualizationFilter(mitk::NavigationToolStorage::Pointer m_toolStorage,
+                                      mitk::StandaloneDataStorage::Pointer dataStorage);
+  /**
+   * \brief Destructor
+   **/
+  ~SplineDataObjectVisualizationFilter() override;
+
   /*
   * \brief Get the Spline Datanode from the selected converted VTK Spline Reprensentation Visualisation kind
   */
- mitk::DataNode::Pointer GetSplineDataNode(std::vector<mitk::NavigationData::Pointer> vecEMToolData, int selectiontype);
+ mitk::DataNode::Pointer GetSplineDataNode(std::vector<mitk::NavigationData::Pointer> vecEMToolData);
 
  void FreezeUnFreezeStandartView(bool freeze, int currentSensoryIndex);
 
@@ -126,12 +140,13 @@ public:
 
   mitk::DataNode::Pointer ConvertSCurveRepresentation(mitk::PointSet::Pointer AnchorPointSet);
 
- mitk::DataNode::Pointer InputTrackingData(
-    QmitkNavigationDataSourceSelectionWidget *navidatasourceselection,
-    mitk::StandaloneDataStorage::Pointer dataStorage,
-    int currentSensoryIndex,
-    int selectiontype,
-    bool resetRenderer);
+ mitk::DataNode::Pointer InputTrackingData(QmitkNavigationDataSourceSelectionWidget *navidatasourceselection,
+                                            mitk::StandaloneDataStorage::Pointer dataStorage);
+
+ void InitialiseInputTrackingData(int currentSensoryIndex,
+                                  int selectiontype,
+                                  bool resetRenderer,
+                                  double parametricRange);
 
   void ExecuteVtkRendering(vtkSmartPointer<vtkNamedColors> colors,
                           vtkActor *polydataActor,
@@ -139,14 +154,6 @@ public:
                           vtkActor *sphereAnchorPointActor,
                           vtkSmartPointer<vtkTextActor> textSource);
 
-   /**
-   * \brief Constructor
-   **/
-  SplineDataObjectVisualizationFilter(mitk::NavigationToolStorage::Pointer m_toolStorage, mitk::StandaloneDataStorage::Pointer dataStorage);
-  /**
-   * \brief Destructor
-   **/
-  ~SplineDataObjectVisualizationFilter() override;
 
   mitk::BaseData::Pointer GetRepresentationObject(unsigned int idx) const;
 
