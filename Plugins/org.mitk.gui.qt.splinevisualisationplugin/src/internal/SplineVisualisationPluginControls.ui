@@ -25,7 +25,7 @@
      <item>
       <widget class="QTabWidget" name="AllQTabsWidget">
        <property name="currentIndex">
-        <number>1</number>
+        <number>2</number>
        </property>
        <widget class="QWidget" name="threeDsplineInstrumentTracking">
         <property name="enabled">
@@ -34,32 +34,6 @@
         <attribute name="title">
          <string>Static Spline Evaluation</string>
         </attribute>
-        <widget class="QTextEdit" name="loggingTextBox">
-         <property name="enabled">
-          <bool>true</bool>
-         </property>
-         <property name="geometry">
-          <rect>
-           <x>0</x>
-           <y>30</y>
-           <width>691</width>
-           <height>31</height>
-          </rect>
-         </property>
-         <property name="sizePolicy">
-          <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
-           <horstretch>0</horstretch>
-           <verstretch>0</verstretch>
-          </sizepolicy>
-         </property>
-         <property name="html">
-          <string>&lt;!DOCTYPE HTML PUBLIC &quot;-//W3C//DTD HTML 4.0//EN&quot; &quot;http://www.w3.org/TR/REC-html40/strict.dtd&quot;&gt;
-&lt;html&gt;&lt;head&gt;&lt;meta name=&quot;qrichtext&quot; content=&quot;1&quot; /&gt;&lt;style type=&quot;text/css&quot;&gt;
-p, li { white-space: pre-wrap; }
-&lt;/style&gt;&lt;/head&gt;&lt;body style=&quot; font-family:'MS Shell Dlg 2'; font-size:8.25pt; font-weight:400; font-style:normal;&quot;&gt;
-&lt;p style=&quot; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;Logs								&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
-         </property>
-        </widget>
         <widget class="QLabel" name="labelWarning">
          <property name="geometry">
           <rect>
@@ -756,111 +730,8 @@ p, li { white-space: pre-wrap; }
        </widget>
        <widget class="QWidget" name="Logging">
         <attribute name="title">
-         <string>Logging</string>
+         <string>Combined Recordings Evaluation</string>
         </attribute>
-        <widget class="QGraphicsView" name="Logs">
-         <property name="geometry">
-          <rect>
-           <x>10</x>
-           <y>500</y>
-           <width>681</width>
-           <height>151</height>
-          </rect>
-         </property>
-        </widget>
-        <widget class="QRadioButton" name="m_SpCsvFormat">
-         <property name="geometry">
-          <rect>
-           <x>350</x>
-           <y>200</y>
-           <width>328</width>
-           <height>17</height>
-          </rect>
-         </property>
-         <property name="text">
-          <string>CSV format</string>
-         </property>
-         <property name="checked">
-          <bool>true</bool>
-         </property>
-        </widget>
-        <widget class="QCheckBox" name="m_SpSkipInvalidData">
-         <property name="geometry">
-          <rect>
-           <x>350</x>
-           <y>230</y>
-           <width>328</width>
-           <height>17</height>
-          </rect>
-         </property>
-         <property name="text">
-          <string>Skip invalid data</string>
-         </property>
-        </widget>
-        <widget class="QWidget" name="layoutWidget">
-         <property name="geometry">
-          <rect>
-           <x>40</x>
-           <y>34</y>
-           <width>281</width>
-           <height>31</height>
-          </rect>
-         </property>
-         <layout class="QHBoxLayout" name="horizontalLayout_4"/>
-        </widget>
-        <widget class="QRadioButton" name="m_SpXmlFormat">
-         <property name="geometry">
-          <rect>
-           <x>350</x>
-           <y>170</y>
-           <width>328</width>
-           <height>17</height>
-          </rect>
-         </property>
-         <property name="text">
-          <string>XML format</string>
-         </property>
-        </widget>
-        <widget class="QGroupBox" name="groupBox_4">
-         <property name="geometry">
-          <rect>
-           <x>350</x>
-           <y>330</y>
-           <width>328</width>
-           <height>65</height>
-          </rect>
-         </property>
-         <property name="title">
-          <string>Logging Status</string>
-         </property>
-         <layout class="QVBoxLayout" name="verticalLayout_6">
-          <item>
-           <widget class="QLabel" name="m_LoggingLabel">
-            <property name="text">
-             <string>Logging OFF</string>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QLabel" name="m_LoggedFramesLabel">
-            <property name="text">
-             <string>Logged Frames: 0</string>
-            </property>
-           </widget>
-          </item>
-         </layout>
-        </widget>
-        <widget class="QWidget" name="layoutWidget_2">
-         <property name="geometry">
-          <rect>
-           <x>90</x>
-           <y>190</y>
-           <width>204</width>
-           <height>25</height>
-          </rect>
-         </property>
-         <layout class="QHBoxLayout" name="horizontalLayout_5"/>
-        </widget>
         <widget class="QWidget" name="m_simpleWidget" native="true">
          <property name="geometry">
           <rect>
@@ -931,88 +802,6 @@ Mode</string>
           </item>
          </layout>
         </widget>
-        <widget class="QWidget" name="layoutWidget_3">
-         <property name="geometry">
-          <rect>
-           <x>350</x>
-           <y>20</y>
-           <width>282</width>
-           <height>25</height>
-          </rect>
-         </property>
-         <layout class="QHBoxLayout" name="horizontalLayout_7"/>
-        </widget>
-        <widget class="QSpinBox" name="m_SpLoggedFramesLimit">
-         <property name="geometry">
-          <rect>
-           <x>310</x>
-           <y>70</y>
-           <width>49</width>
-           <height>20</height>
-          </rect>
-         </property>
-         <property name="minimum">
-          <number>1</number>
-         </property>
-         <property name="maximum">
-          <number>9999</number>
-         </property>
-         <property name="value">
-          <number>300</number>
-         </property>
-        </widget>
-        <widget class="QCheckBox" name="m_SpLoggingLimit">
-         <property name="geometry">
-          <rect>
-           <x>20</x>
-           <y>70</y>
-           <width>280</width>
-           <height>17</height>
-          </rect>
-         </property>
-         <property name="text">
-          <string>Limit Number Of Logged Frames:</string>
-         </property>
-        </widget>
-        <widget class="QPushButton" name="m_SpStopLogging">
-         <property name="geometry">
-          <rect>
-           <x>380</x>
-           <y>110</y>
-           <width>75</width>
-           <height>23</height>
-          </rect>
-         </property>
-         <property name="text">
-          <string>Stop Logging</string>
-         </property>
-        </widget>
-        <widget class="QPushButton" name="m_SpStartLogging">
-         <property name="geometry">
-          <rect>
-           <x>300</x>
-           <y>110</y>
-           <width>75</width>
-           <height>23</height>
-          </rect>
-         </property>
-         <property name="text">
-          <string>Start Logging</string>
-         </property>
-        </widget>
-        <widget class="QPushButton" name="m_SpChooseFile">
-         <property name="geometry">
-          <rect>
-           <x>350</x>
-           <y>20</y>
-           <width>280</width>
-           <height>23</height>
-          </rect>
-         </property>
-         <property name="text">
-          <string>Choose File</string>
-         </property>
-        </widget>
         <widget class="QLabel" name="label">
          <property name="geometry">
           <rect>
@@ -1023,30 +812,367 @@ Mode</string>
           </rect>
          </property>
          <property name="text">
-          <string>Spline Visualisation Target Point Measurment Controls</string>
+          <string>Combined Dataset for Spline Visualisation  </string>
          </property>
         </widget>
-        <widget class="QLineEdit" name="m_SpLoggingFileName">
+        <widget class="QmitkSingleNodeSelectionWidget" name="EmtrackerPointSetWidget_1" native="true">
          <property name="geometry">
           <rect>
-           <x>100</x>
-           <y>40</y>
-           <width>214</width>
-           <height>20</height>
+           <x>123</x>
+           <y>160</y>
+           <width>591</width>
+           <height>51</height>
           </rect>
          </property>
+         <property name="sizePolicy">
+          <sizepolicy hsizetype="Preferred" vsizetype="Minimum">
+           <horstretch>0</horstretch>
+           <verstretch>0</verstretch>
+          </sizepolicy>
+         </property>
+         <property name="minimumSize">
+          <size>
+           <width>0</width>
+           <height>40</height>
+          </size>
+         </property>
         </widget>
-        <widget class="QLabel" name="label_2">
+        <widget class="QLabel" name="EMTrackerPointSetLabel_1">
          <property name="geometry">
           <rect>
-           <x>40</x>
-           <y>40</y>
-           <width>266</width>
-           <height>23</height>
+           <x>10</x>
+           <y>160</y>
+           <width>111</width>
+           <height>51</height>
           </rect>
          </property>
          <property name="text">
-          <string>Filename:</string>
+          <string>EM Tracker 1 Pointset</string>
+         </property>
+        </widget>
+        <widget class="QmitkSingleNodeSelectionWidget" name="EmtrackerPointSetWidget_2" native="true">
+         <property name="geometry">
+          <rect>
+           <x>120</x>
+           <y>220</y>
+           <width>591</width>
+           <height>51</height>
+          </rect>
+         </property>
+         <property name="sizePolicy">
+          <sizepolicy hsizetype="Preferred" vsizetype="Minimum">
+           <horstretch>0</horstretch>
+           <verstretch>0</verstretch>
+          </sizepolicy>
+         </property>
+         <property name="minimumSize">
+          <size>
+           <width>0</width>
+           <height>40</height>
+          </size>
+         </property>
+        </widget>
+        <widget class="QLabel" name="EMTrackerPointSetLabel_2">
+         <property name="geometry">
+          <rect>
+           <x>7</x>
+           <y>220</y>
+           <width>111</width>
+           <height>51</height>
+          </rect>
+         </property>
+         <property name="text">
+          <string>EM Tracker 2 Pointset</string>
+         </property>
+        </widget>
+        <widget class="QLabel" name="EMTrackerPointSetLabel_3">
+         <property name="geometry">
+          <rect>
+           <x>7</x>
+           <y>290</y>
+           <width>111</width>
+           <height>51</height>
+          </rect>
+         </property>
+         <property name="text">
+          <string>EM Tracker 3 Pointset</string>
+         </property>
+        </widget>
+        <widget class="QmitkSingleNodeSelectionWidget" name="EmtrackerPointSetWidget_3" native="true">
+         <property name="geometry">
+          <rect>
+           <x>120</x>
+           <y>290</y>
+           <width>591</width>
+           <height>51</height>
+          </rect>
+         </property>
+         <property name="sizePolicy">
+          <sizepolicy hsizetype="Preferred" vsizetype="Minimum">
+           <horstretch>0</horstretch>
+           <verstretch>0</verstretch>
+          </sizepolicy>
+         </property>
+         <property name="minimumSize">
+          <size>
+           <width>0</width>
+           <height>40</height>
+          </size>
+         </property>
+        </widget>
+        <widget class="QmitkSingleNodeSelectionWidget" name="EmtrackerPointSetWidget_4" native="true">
+         <property name="geometry">
+          <rect>
+           <x>120</x>
+           <y>350</y>
+           <width>591</width>
+           <height>51</height>
+          </rect>
+         </property>
+         <property name="sizePolicy">
+          <sizepolicy hsizetype="Preferred" vsizetype="Minimum">
+           <horstretch>0</horstretch>
+           <verstretch>0</verstretch>
+          </sizepolicy>
+         </property>
+         <property name="minimumSize">
+          <size>
+           <width>0</width>
+           <height>40</height>
+          </size>
+         </property>
+        </widget>
+        <widget class="QLabel" name="EMTrackerPointSetLabel_4">
+         <property name="geometry">
+          <rect>
+           <x>7</x>
+           <y>350</y>
+           <width>111</width>
+           <height>51</height>
+          </rect>
+         </property>
+         <property name="text">
+          <string>EM Tracker 4 Pointset</string>
+         </property>
+        </widget>
+        <widget class="QLabel" name="EMTrackerPointSetLabel_5">
+         <property name="geometry">
+          <rect>
+           <x>7</x>
+           <y>410</y>
+           <width>111</width>
+           <height>51</height>
+          </rect>
+         </property>
+         <property name="text">
+          <string>EM Tracker 5 Pointset</string>
+         </property>
+        </widget>
+        <widget class="QmitkSingleNodeSelectionWidget" name="EmtrackerPointSetWidget_5" native="true">
+         <property name="geometry">
+          <rect>
+           <x>120</x>
+           <y>410</y>
+           <width>591</width>
+           <height>51</height>
+          </rect>
+         </property>
+         <property name="sizePolicy">
+          <sizepolicy hsizetype="Preferred" vsizetype="Minimum">
+           <horstretch>0</horstretch>
+           <verstretch>0</verstretch>
+          </sizepolicy>
+         </property>
+         <property name="minimumSize">
+          <size>
+           <width>0</width>
+           <height>40</height>
+          </size>
+         </property>
+        </widget>
+        <widget class="QLabel" name="EMTrackerPointSetLabel_6">
+         <property name="geometry">
+          <rect>
+           <x>7</x>
+           <y>480</y>
+           <width>111</width>
+           <height>51</height>
+          </rect>
+         </property>
+         <property name="text">
+          <string>EM Tracker 6 Pointset</string>
+         </property>
+        </widget>
+        <widget class="QmitkSingleNodeSelectionWidget" name="EmtrackerPointSetWidget_6" native="true">
+         <property name="geometry">
+          <rect>
+           <x>120</x>
+           <y>480</y>
+           <width>591</width>
+           <height>51</height>
+          </rect>
+         </property>
+         <property name="sizePolicy">
+          <sizepolicy hsizetype="Preferred" vsizetype="Minimum">
+           <horstretch>0</horstretch>
+           <verstretch>0</verstretch>
+          </sizepolicy>
+         </property>
+         <property name="minimumSize">
+          <size>
+           <width>0</width>
+           <height>40</height>
+          </size>
+         </property>
+        </widget>
+        <widget class="QLabel" name="EMTrackerPointSetLabel_7">
+         <property name="geometry">
+          <rect>
+           <x>7</x>
+           <y>540</y>
+           <width>111</width>
+           <height>51</height>
+          </rect>
+         </property>
+         <property name="text">
+          <string>EM Tracker 7 Pointset</string>
+         </property>
+        </widget>
+        <widget class="QmitkSingleNodeSelectionWidget" name="EmtrackerPointSetWidget_7" native="true">
+         <property name="geometry">
+          <rect>
+           <x>120</x>
+           <y>540</y>
+           <width>591</width>
+           <height>51</height>
+          </rect>
+         </property>
+         <property name="sizePolicy">
+          <sizepolicy hsizetype="Preferred" vsizetype="Minimum">
+           <horstretch>0</horstretch>
+           <verstretch>0</verstretch>
+          </sizepolicy>
+         </property>
+         <property name="minimumSize">
+          <size>
+           <width>0</width>
+           <height>40</height>
+          </size>
+         </property>
+        </widget>
+        <widget class="QLabel" name="EMTrackerPointSetLabel_8">
+         <property name="geometry">
+          <rect>
+           <x>7</x>
+           <y>600</y>
+           <width>111</width>
+           <height>51</height>
+          </rect>
+         </property>
+         <property name="text">
+          <string>EM Tracker 8 Pointset</string>
+         </property>
+        </widget>
+        <widget class="QmitkSingleNodeSelectionWidget" name="EmtrackerPointSetWidget_8" native="true">
+         <property name="geometry">
+          <rect>
+           <x>120</x>
+           <y>600</y>
+           <width>591</width>
+           <height>51</height>
+          </rect>
+         </property>
+         <property name="sizePolicy">
+          <sizepolicy hsizetype="Preferred" vsizetype="Minimum">
+           <horstretch>0</horstretch>
+           <verstretch>0</verstretch>
+          </sizepolicy>
+         </property>
+         <property name="minimumSize">
+          <size>
+           <width>0</width>
+           <height>40</height>
+          </size>
+         </property>
+        </widget>
+        <widget class="QPushButton" name="startProcessing">
+         <property name="geometry">
+          <rect>
+           <x>120</x>
+           <y>670</y>
+           <width>591</width>
+           <height>31</height>
+          </rect>
+         </property>
+         <property name="text">
+          <string>Start Processing</string>
+         </property>
+        </widget>
+        <widget class="QLabel" name="CombinedSensorReadingsWarning">
+         <property name="geometry">
+          <rect>
+           <x>10</x>
+           <y>40</y>
+           <width>561</width>
+           <height>16</height>
+          </rect>
+         </property>
+         <property name="font">
+          <font>
+           <weight>75</weight>
+           <bold>true</bold>
+          </font>
+         </property>
+         <property name="frameShape">
+          <enum>QFrame::Box</enum>
+         </property>
+         <property name="frameShadow">
+          <enum>QFrame::Raised</enum>
+         </property>
+         <property name="text">
+          <string>Please select upto 8 EM Tracker Readings first! (Minimum 3 Datasets)</string>
+         </property>
+        </widget>
+        <widget class="QLabel" name="ProcessLabel">
+         <property name="geometry">
+          <rect>
+           <x>120</x>
+           <y>710</y>
+           <width>721</width>
+           <height>13</height>
+          </rect>
+         </property>
+         <property name="text">
+          <string>Processing Complete!</string>
+         </property>
+        </widget>
+        <widget class="QLabel" name="SplineVisConfigIGTLabel_2">
+         <property name="geometry">
+          <rect>
+           <x>10</x>
+           <y>90</y>
+           <width>201</width>
+           <height>31</height>
+          </rect>
+         </property>
+         <property name="font">
+          <font>
+           <weight>75</weight>
+           <bold>true</bold>
+          </font>
+         </property>
+         <property name="text">
+          <string>Choose Spline Visualisation: </string>
+         </property>
+        </widget>
+        <widget class="QComboBox" name="m_CombinedTrackingPointerSelectionBox">
+         <property name="geometry">
+          <rect>
+           <x>360</x>
+           <y>100</y>
+           <width>308</width>
+           <height>20</height>
+          </rect>
          </property>
         </widget>
        </widget>
@@ -1278,7 +1404,7 @@ Mode</string>
         </widget>
         <widget class="QLabel" name="m_RenderWarningLabel">
          <property name="enabled">
-          <bool>true</bool>
+          <bool>false</bool>
          </property>
          <property name="geometry">
           <rect>

@@ -13,53 +13,20 @@ found in the LICENSE file.
 #ifndef MITKSPLINEVISUALISATIONEVALUATIONUTIL_H_HEADER_INCLUDED_
 #define MITKSPLINEVISUALISATIONEVALUATIONUTIL_H_HEADER_INCLUDED_
 
-#include "mitkBaseData.h"
-#include "mitkDataStorage.h"
-#include "mitkNavigationData.h"
-#include "mitkNavigationDataObjectVisualizationFilter.h"
 #include "mitkNavigationDataToNavigationDataFilter.h"
-#include <QTimer>
-#include <QTimerEvent>
-#include <QWidget>
-#include <internal/SplineVisualisationPlugin.h>
 #include <itksys/SystemTools.hxx>
-#include <mitkBaseRenderer.h>
 #include <mitkDataNode.h>
-#include <mitkGeometry3D.h>
-#include <mitkNavigationData.h>
-#include <mitkNavigationDataObjectVisualizationFilter.h>
-#include <mitkNavigationToolStorage.h>
 #include <mitkRenderWindow.h>
 #include <mitkSplineVtkMapper3D.h>
 #include <mitkStandaloneDataStorage.h>
-#include <mitkTrackingDeviceSource.h>
 #include <mitkTrackingTool.h>
-#include <mitkVirtualTrackingDevice.h>
 #include <mitkSurfaceVtkMapper3D.h>
 
 // VTK imports
 #include <vtkNamedColors.h>
-#include "vtkGraphAlgorithm.h"
-#include "vtkInfovisCoreModule.h"
-#include <vtkCardinalSpline.h>
-#include <vtkGraphHierarchicalBundleEdges.h>
-#include <vtkGraphLayout.h>
-#include <vtkGraphLayoutView.h>
-#include <vtkImagePlaneWidget.h>
-#include <vtkKochanekSpline.h>
-#include <vtkOpenGLPolyDataMapper.h>
-#include <vtkOutlineFilter.h>
 #include <vtkParametricSpline.h>
-#include <vtkPolyData.h>
-#include <vtkRandomGraphSource.h>
-#include <vtkRenderWindowInteractor.h>
-#include <vtkSplineFilter.h>
-#include <vtkSplineWidget.h>
 #include <vtkTestUtilities.h>
-#include <vtkTreeLayoutStrategy.h>
-#include <vtkVolume16Reader.h>
-#include <vtkMitkRectangleProp.h>
-#include <vtkPoints.h>
+#include <vtkTupleInterpolator.h>
 
 class SplineVisualisationPlugin;
 
@@ -121,6 +88,9 @@ public:
 
   QString SearchForLogfiles();
 
+  vtkSmartPointer<vtkTupleInterpolator> GetInterpolatedRadiusValuesFromTupleInterpolator(
+    vtkSmartPointer<vtkTupleInterpolator> interpolatedRadius, mitk::PointSet::Pointer refPointSet);
+
    /*
    * \brief CSV Loading Functions
    */
@@ -140,8 +110,10 @@ public:
   /*
    * \brief dynamically adjusts the bais, tention and continuity for the current spline
    */
-  mitk::PointSet::Pointer GetKochanekOptimisations(vtkSmartPointer<vtkParametricSpline> parametricspline,
-                                                   mitk::PointSet::Pointer splinePointSet);
+  mitk::PointSet::Pointer GetKochanekOptimisations(
+    vtkSmartPointer<vtkParametricSpline> parametricspline,
+    mitk::PointSet::Pointer splinePointSet,
+    double currentRefDoubleSelection);
 
   void CalculateParametricErrorMeasure(mitk::PointSet::Pointer groundtruth, mitk::PointSet::Pointer measuredvalues);
 

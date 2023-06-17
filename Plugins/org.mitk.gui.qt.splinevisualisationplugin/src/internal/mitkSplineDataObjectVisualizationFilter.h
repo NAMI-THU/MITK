@@ -20,21 +20,14 @@ found in the LICENSE file.
 #include <internal/mitkSplineVisualisationEvaluationUtil.h>
 #include "mitkNavigationData.h"
 #include "mitkBaseData.h"
-#include "mitkDataStorage.h"
 #include <mitkGeometry3D.h>
 
-#include <QTimerEvent>
-#include <QTimer>
 #include <QWidget>
 
 #include <mitkVirtualTrackingDevice.h>
-#include <mitkNavigationData.h>
 #include <mitkTrackingDeviceSource.h>
-#include <mitkNavigationDataObjectVisualizationFilter.h>
 #include <mitkDataNode.h>
 #include <mitkRenderWindow.h>
-#include <itksys/SystemTools.hxx>
-#include <mitkTrackingTool.h>
 #include <vtkNamedColors.h>
 
 #include <mitkNavigationToolStorage.h>
@@ -125,16 +118,13 @@ public:
  /*
  * \brief Get the converted parametric spline representation for the Standard 3D View 
  */
-  mitk::DataNode::Pointer ConvertParametricSplineRepresentation(
-  mitk::PointSet::Pointer AnchorPointSet);
+  mitk::DataNode::Pointer ConvertParametricSplineRepresentation(mitk::PointSet::Pointer AnchorPointSet);
 
   mitk::DataNode::Pointer Convert3DTubeRepresentation(mitk::PointSet::Pointer AnchorPointSet);
 
-  mitk::DataNode::Pointer ConvertKochanekSplineRepresentation(
-     mitk::PointSet::Pointer AnchorPointSet);
+  mitk::DataNode::Pointer ConvertKochanekSplineRepresentation(mitk::PointSet::Pointer AnchorPointSet);
 
-  mitk::DataNode::Pointer ConvertCardinalSplineRepresentation(
-    mitk::PointSet::Pointer AnchorPointSet);
+  mitk::DataNode::Pointer ConvertCardinalSplineRepresentation(mitk::PointSet::Pointer AnchorPointSet);
 
   mitk::DataNode::Pointer ConvertBSplineRepresentation(mitk::PointSet::Pointer AnchorPointSet);
 

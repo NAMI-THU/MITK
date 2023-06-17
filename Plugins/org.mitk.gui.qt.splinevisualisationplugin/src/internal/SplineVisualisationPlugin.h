@@ -20,102 +20,49 @@ See LICENSE.txt or http://www.mitk.org for details.
 #include <ui_SplineVisualisationPluginControls.h>
 
 // Blueberry
-#include <berryISelectionListener.h>
-#include <berryISelectionService.h>
-#include <berryIWorkbenchWindow.h>
 
 // Qt
-#include <QMessageBox>
-#include <QPushButton>
-#include <QTimer>
 // #include<Qt3DAnimation/>
 
 // standard imports
-#include <algorithm>
 #include <ctkServiceEvent.h>
 #include <ctkServiceReference.h>
-#include <ep/include/ITK-5.2/itksys/SystemTools.hxx>
-#include <fstream>
-#include <iostream>
-#include <list>
 #include <new.h>
-#include <sstream>
 #include <string>
-#include <vector>
 
 // MITK imports
 // mitk image
 #include <mitkImage.h>
 // PointSet
-#include <mitkCommon.h>
 #include <mitkPointSet.h>
-#include <mitkProperties.h>
 // inheriting class...
 #include "mitkGL.h"
 #include <DataManagement/mitkTrackingDeviceTypeCollection.h>
-#include <QmitkAbstractView.h>
 #include <internal/QmitkMITKIGTTrackingToolboxViewWorker.h>
 #include <internal/mitkSplineDataObjectVisualizationFilter.h>
-#include <mitkAnnotation.h>
-#include <mitkBoundingObjectGroup.h>
 #include <mitkCameraVisualization.h>
-#include <mitkCone.h>
-#include <mitkContourModel.h>
 #include <mitkDataNode.h>
-#include <mitkIFileReader.h>
-#include <mitkIGTLMessageProvider.h>
-#include <mitkIGTLServer.h>
 #include <mitkIRenderWindowPartListener.h>
-#include <mitkManualPlacementAnnotationRenderer.h>
 #include <mitkNavigationData.h>
 #include <mitkNavigationDataObjectVisualizationFilter.h>
-#include <mitkNavigationDataRecorder.h>
-#include <mitkNavigationDataToIGTLMessageFilter.h>
 #include <mitkNavigationToolStorage.h>
-#include <mitkNeedleProjectionFilter.h>
-#include <mitkPlanarFigure.h>
-#include <mitkPlaneGeometryData.h>
-#include <mitkPointSetVtkMapper3D.h>
-#include <mitkRenderWindow.h>
-#include <mitkRenderingManager.h>
 #include <mitkSplineVtkMapper3D.h>
 #include <mitkStandaloneDataStorage.h>
-#include <mitkTextAnnotation3D.h>
 #include <mitkTrackingDeviceSource.h>
-#include <mitkTrackingTool.h>
-#include <mitkVector.h>
 #include <mitkVirtualTrackingDevice.h>
 #include <mitkVtkAnnotation3D.h>
-#include <mitkVtkPropRenderer.h>
 #include "QmitkStdMultiWidget.h"
 #include <mitkSurfaceVtkMapper3D.h>
 
 // VTK imports
-#include "vtkGraphAlgorithm.h"
-#include "vtkInfovisCoreModule.h"
-#include <vtkCardinalSpline.h>
-#include <vtkGraphHierarchicalBundleEdges.h>
-#include <vtkGraphLayout.h>
-#include <vtkGraphLayoutView.h>
-#include <vtkImagePlaneWidget.h>
-#include <vtkKochanekSpline.h>
-#include <vtkOpenGLPolyDataMapper.h>
-#include <vtkOutlineFilter.h>
 #include <vtkParametricSpline.h>
 #include <vtkPolyData.h>
-#include <vtkRandomGraphSource.h>
-#include <vtkRenderWindowInteractor.h>
-#include <vtkSplineFilter.h>
-#include <vtkSplineWidget.h>
 #include <vtkTestUtilities.h>
-#include <vtkTreeLayoutStrategy.h>
-#include <vtkVolume16Reader.h>
-#include <vtkMitkRectangleProp.h>
 #include <internal/mitkSplineVisualisationEvaluationUtil.h>
 
 /*
-\brief SplineVisualisationPlugin - The Spline Visualisation plug-in The Spline Visualisation Plugin is both a
-static and dynamic tracking mechanism of (EM) Sensors, to deliver a coherent continuous representation of vtk inherited
+\brief SplineVisualisationPlugin - The Spline Visualisation Plugin consists of both
+static and dynamic tracking mechanisms of (EM) Sensors, to deliver a coherent continuous representation of vtk inherited
 spline methods for path visualisation of possible endoscopic equipment while traveling through a patients abdomen.
 Several diffrent predefined options for targeting the correct region of interest, sensor count and visualisation method
 (2D and 3D) exist.
@@ -227,6 +174,8 @@ public:
 
   virtual void CreateQtPartControl(QWidget *parent);
 
+  mitk::PointSet::Pointer getPointsetQmitkWidget(mitk::DataNode::Pointer currentDatanode);
+
   virtual void SetFocus() override;
 
   void StopTrackingMechanism();
@@ -265,9 +214,12 @@ public:
   void RenderWindowPartActivated(mitk::IRenderWindowPart *renderWindowPart);
   void RenderWindowPartDeactivated(mitk::IRenderWindowPart *renderWindowPart);
 
+  void CommonBsplineRenderFunction(mitk::BaseRenderer::Pointer renderer, 
+                                  vtkParametricSpline* spline);
+
   void CommonSplineRenderFunction(mitk::BaseRenderer *renderer);
 
-  void CommonTubeRenderFunction(mitk::BaseRenderer *renderer,
+  void CommonTubeRenderFunction(mitk::BaseRenderer::Pointer renderer,
                                 vtkParametricSpline *spline,
                                 mitk::PointSet::Pointer splinePointset);
 
@@ -286,6 +238,7 @@ public slots:
   void SetAnchorPointSelection(bool checked);
   void SetReferencePointSetDistance(bool checked);
   void SetEMTrackingSensorDisplaying(bool checked);
+  void StartProcessingRecordings();
 
  protected:
   static long couterCoordinates;

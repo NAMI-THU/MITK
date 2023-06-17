@@ -17,27 +17,19 @@ See LICENSE.txt or http://www.mitk.org for details.
 // Blueberry
 #include <berryISelectionListener.h>
 #include <berryISelectionService.h>
-#include <berryIWorkbenchWindow.h>
-#include <internal/berryTemporaryObjectManager.h>
 
 // Qmitk
 #include <internal/SplineVisualisationPlugin.h>
-#include "org_mitk_gui_qt_splinevisualisationplugin_Activator.h"
-#include <errno.h>
 #include <filesystem>
-#include <internal/mitkSplineDataObjectVisualizationFilter.h>
 #include <ui_SplineVisualisationPluginControls.h>
 #include <map>
-#include <sys/types.h>
 #include <tchar.h>
 #include <vector>
 
 // Qt
 #include <QFileDialog>
 #include <QMessageBox>
-#include <QPushButton>
 #include <QSettings>
-#include <QTimer>
 #include <QWidget.h>
 #include <qthread.h>
 
@@ -51,23 +43,12 @@ See LICENSE.txt or http://www.mitk.org for details.
 #include <QmitkRenderWindow.h>
 #include <QmitkSliceWidget.h>
 #include <mitkContourModel.h>
-#include <mitkGL.h>
-#include <mitkGeometry3D.h>
-#include <mitkIFileReader.h>
-#include <mitkNavigationData.h>
-#include <mitkNavigationDataObjectVisualizationFilter.h>
-#include <mitkPlanarFigure.h>
-#include <mitkPointSet.h>
-#include <mitkPointSetVtkMapper3D.h>
 #include <mitkRenderingManager.h>
-#include <mitkTrackingDeviceSource.h>
 #include <mitkVector.h>
 #include <mitkVirtualTrackingDevice.h>
-#include <vtkMitkRectangleProp.h>
 
 // standard imports
 #include <algorithm>
-#include <boost/timer/progress_display.hpp>
 #include <chrono>
 #include <ctkServiceEvent.h>
 #include <dirent_win32.h>
@@ -80,124 +61,35 @@ See LICENSE.txt or http://www.mitk.org for details.
 #include <vector>
 
 // MITK imports
-#include "QmitkStdMultiWidget.h"
-#include "mitkCircularProfileTubeElement.h"
 #include "mitkTubeGraph.h"
-#include "mitkVtkMapper3D.h"
 #include <../../../org.mitk.gui.qt.igttracking/src/internal/QmitkMITKIGTTrackingToolboxView.h>
-#include <MitkTubeGraphExports.h>
 #include <QInputDialog>
 #include <QmitkAbstractView.h>
 #include <QmitkSliceNavigationListener.h>
-#include <internal/QmitkMITKIGTTrackingToolboxViewWorker.h>
-#include <mitkAnnotation.h>
 #include <mitkBaseRenderer.h>
-#include <mitkBoundingObjectGroup.h>
 #include <mitkClippingProperty.h>
-#include <mitkDataInteractor.h>
 #include <mitkDataNode.h>
-#include <mitkDispatcher.h>
 #include <mitkGradientBackground.h>
-#include <mitkIGTException.h>
-#include <mitkIOUtil.h>
 #include <mitkIRenderWindowPart.h>
-#include <mitkLocalStorageHandler.h>
 #include <mitkLog.h>
-#include <mitkManualPlacementAnnotationRenderer.h>
-#include <mitkNavigationDataToNavigationDataFilter.h>
-#include <mitkNavigationToolStorageDeserializer.h>
-#include <mitkNeedleProjectionFilter.h>
-#include <mitkNodePredicateAnd.h>
-#include <mitkNodePredicateDataType.h>
-#include <mitkNodePredicateNot.h>
-#include <mitkNodePredicateOr.h>
-#include <mitkNodePredicateProperty.h>
-#include <mitkPlaneGeometryData.h>
-#include <mitkRenderWindow.h>
-#include <mitkRenderWindowBase.h>
 #include <mitkStandaloneDataStorage.h>
-#include <mitkTextAnnotation3D.h>
-#include <mitkTrackingTool.h>
-#include <mitkTrackingVolumeGenerator.h>
-#include <mitkTubeGraphVtkMapper3D.h>
-#include <mitkVectorProperty.h>
-#include <mitkVtkAnnotation3D.h>
-#include <mitkVtkLoggingAdapter.h>
 #include <mitkVtkMapper.h>
-#include <mitkVtkPropRenderer.h>
-#include <mitkTubeGraphDataInteractor.h>
 #include "mitkSplineVisualisationEvaluationUtil.h"
 
 //  VTK imports
-#include "vtkAttributesErrorMetric.h"
-#include "vtkGarbageCollector.h"
-#include "vtkGeometricErrorMetric.h"
-#include <mitkCameraVisualization.h>
-#include <mitkRotationOperation.h>
 #include <mitkSurfaceVtkMapper3D.h>
-#include <mitkVtkLayerController.h>
 #include <vtkCamera.h>
-#include <vtkCardinalSpline.h>
-#include <vtkCellArray.h>
-#include <vtkCleanPolyData.h>
-#include <vtkColor.h>
-#include <vtkContourFilter.h>
 #include <vtkDataReader.h>
-#include <vtkDepthSortPolyData.h>
-#include <vtkDoubleArray.h>
-#include <vtkFloatArray.h>
-#include <vtkGenericDataSet.h>
-#include <vtkGenericSubdivisionErrorMetric.h>
-#include <vtkGlyph3DMapper.h>
-#include <vtkGraphAlgorithm.h>
-#include <vtkGraphHierarchicalBundleEdges.h>
-#include <vtkGraphLayout.h>
-#include <vtkGraphLayoutView.h>
-#include <vtkIdFilter.h>
-#include <vtkImagePlaneWidget.h>
-#include <vtkInfovisCoreModule.h>
-#include <vtkInteractorStyleImage.h>
 #include <vtkKdTreePointLocator.h>
 #include <vtkKochanekSpline.h>
-#include <vtkLookupTable.h>
-#include <vtkMath.h>
-#include <vtkMitkRenderProp.h>
-#include <vtkNamedColors.h>
 #include <vtkNew.h>
-#include <vtkOpenGLHelper.h>
 #include <vtkOpenGLPolyDataMapper.h>
 #include <vtkOpenGLRenderWindow.h>
-#include <vtkOutlineFilter.h>
-#include <vtkParametricFunctionSource.h>
 #include <vtkParametricSpline.h>
-#include <vtkPlane.h>
-#include <vtkPointData.h>
 #include <vtkPolyData.h>
-#include <vtkPolyDataMapper.h>
-#include <vtkPolyLine.h>
-#include <vtkPropAssembly.h>
-#include <vtkProperty.h>
-#include <vtkQuadricDecimation.h>
-#include <vtkRandomGraphSource.h>
-#include <vtkRenderWindowInteractor.h>
 #include <vtkRenderer.h>
-#include <vtkRibbonFilter.h>
-#include <vtkShaderProgram.h>
 #include <vtkSmartPointer.h>
-#include <vtkSphereSource.h>
-#include <vtkSplineFilter.h>
-#include <vtkSplineRepresentation.h>
-#include <vtkSplineWidget.h>
-#include <vtkSplineWidget2.h>
-#include <vtkTestUtilities.h>
-#include <vtkTextActor.h>
-#include <vtkTextProperty.h>
-#include <vtkTreeLayoutStrategy.h>
-#include <vtkTubeFilter.h>
 #include <vtkTupleInterpolator.h>
-#include <vtkVolume16Reader.h>
-#include <vtkWin32RenderWindowInteractor.h>
-#include <vtkImageBSplineCoefficients.h>
 #include <vtkSCurveSpline.h>
 
 
@@ -795,8 +687,8 @@ mitk::PointSet::Pointer SplineVisualisationEvaluationUtil::GenerateSplinePoints(
 
 
 mitk::PointSet::Pointer SplineVisualisationEvaluationUtil::GetKochanekOptimisations(
-  vtkSmartPointer<vtkParametricSpline> parametricspline, mitk::PointSet::Pointer splinePointSet)
-{
+  vtkSmartPointer<vtkParametricSpline> parametricspline, mitk::PointSet::Pointer splinePointSet, double currentRefDoubleSelection) {
+
   // first initialisation
   double selected_bais, selected_continuity, selected_tension;
   std::map<double, double> baisAvgEucli, continuityAvgEucli, tensionAvgEucli;
@@ -810,7 +702,9 @@ mitk::PointSet::Pointer SplineVisualisationEvaluationUtil::GetKochanekOptimisati
   parametricspline->SetZSpline(zSpline);
   parametricspline->SetPoints(ConvertMITKIntoVTKPointset(splinePointSet));
   m_SplineReferencePointSet =
-    GenerateSplinePoints(parametricspline, splinePointSet, m_SplineVisualisationPlugin->m_CurrentRefDoubleSelection);
+    GenerateSplinePoints(parametricspline,
+                         splinePointSet,
+                         currentRefDoubleSelection );
 
   mitk::PointSet::Pointer groundtruth;
   std::vector<vtkSmartPointer<vtkKochanekSpline>> kochVec;
@@ -836,18 +730,17 @@ mitk::PointSet::Pointer SplineVisualisationEvaluationUtil::GetKochanekOptimisati
         auto nxtnxt = std::next(nxt, 1);
         parametricspline->SetZSpline(nxtnxt->GetPointer());
         parametricspline->SetPoints(ConvertMITKIntoVTKPointset(splinePointSet));
-        m_SplineReferencePointSet = GenerateSplinePoints(parametricspline, splinePointSet, m_SplineVisualisationPlugin->m_CurrentRefDoubleSelection);
+        m_SplineReferencePointSet = GenerateSplinePoints(parametricspline, splinePointSet, currentRefDoubleSelection);
         groundtruth = KdTreeLocator(m_SplineVisualisationPlugin->GetCurrentPointsetInListWidget(), m_SplineReferencePointSet, false);
         AVGEuclidian = CalculateEuclideanDistance(groundtruth, m_SplineReferencePointSet);
         baisAvgEucli.insert({i, AVGEuclidian});
         continuityAvgEucli.insert({j, AVGEuclidian});
         tensionAvgEucli.insert({k, AVGEuclidian});
-        qDebug() << "----------------------------------------------------------"
+        MITK_INFO << "----------------------------------------------------------"
                  << "\n";
-        qDebug() << "Current kochanek spline: " << iter->GetPointer()->GetClassName() << "\n";
-        qDebug() << "Current Bais : " << i << "\n";
-        qDebug() << "Current Continuity : " << j << "\n";
-        qDebug() << "Current Tension : " << k << "\n";
+        MITK_INFO << "Current Bais : " << i << "\n";
+        MITK_INFO << "Current Continuity : " << j << "\n";
+        MITK_INFO << "Current Tension : " << k << "\n";
       }
     }
   }
@@ -872,8 +765,7 @@ mitk::PointSet::Pointer SplineVisualisationEvaluationUtil::GetKochanekOptimisati
   zSpline->SetDefaultTension(selected_tension);
   parametricspline->SetZSpline(zSpline);
   parametricspline->SetPoints(ConvertMITKIntoVTKPointset(splinePointSet));
-  m_SplineReferencePointSet =
-    GenerateSplinePoints(parametricspline, splinePointSet, m_SplineVisualisationPlugin->m_CurrentRefDoubleSelection);
+  m_SplineReferencePointSet = GenerateSplinePoints(parametricspline, splinePointSet, currentRefDoubleSelection);
   return m_SplineReferencePointSet;
 }
 
@@ -904,6 +796,90 @@ mitk::SurfaceVtkMapper3D::Pointer SplineVisualisationEvaluationUtil::ClearTubeVt
   return tubeVtkMapper;
 }
 
+vtkSmartPointer<vtkTupleInterpolator>
+  SplineVisualisationEvaluationUtil::GetInterpolatedRadiusValuesFromTupleInterpolator(
+    vtkSmartPointer<vtkTupleInterpolator> interpolatedRadius, mitk::PointSet::Pointer refPointSet)
+{
+  double rad;  //1-5
+  double xDiffrence;
+  double yDiffrence;
+  double zDiffrence;
+  auto iter = refPointSet->Begin();
+  mitk::Point3D firstpoint;
+  mitk::Point3D secondpoint;
+    for (auto iter = refPointSet->Begin(); iter != refPointSet->End(); ++iter)
+    {
+      firstpoint = iter.Value();
+      ++std::move(iter);
+      if (iter != refPointSet->End())
+      {
+        secondpoint = iter.Value();
+      }
+      else
+      {
+        --std::move(iter);
+        secondpoint = iter.Value();
+      }
+
+      xDiffrence = abs(firstpoint[0]) - abs(secondpoint[0]);
+      yDiffrence = abs(firstpoint[1]) - abs(secondpoint[1]);
+      zDiffrence = abs(firstpoint[2]) - abs(secondpoint[2]);
+      if (m_Debug)
+      {
+        MITK_INFO << " xfirst : " << firstpoint[0] << " yfirst : " << firstpoint[1] << " zfirst : " << firstpoint[2] << std::endl;
+        MITK_INFO << " xsec : " << secondpoint[0] << " ysec : " << secondpoint[1] << " zsec : " << secondpoint[2] << std::endl;
+        MITK_INFO << " xDif : " << abs(xDiffrence) << " yDif : " << abs(yDiffrence) << " zDif : " << abs(zDiffrence) << std::endl;
+      }
+
+      if (45.0 < abs(xDiffrence) || 45.0 < abs(yDiffrence) || 45.0 < abs(zDiffrence) )
+      {
+        rad = 1.0;
+      }
+      else if (35 < abs(xDiffrence) && abs(xDiffrence) < 45 || 35 < abs(yDiffrence) && abs(yDiffrence) < 45.0 ||
+               35 < abs(zDiffrence) && abs(zDiffrence) < 45.0)
+      {
+        rad = 1.5;
+      }
+      else if (30 < abs(xDiffrence) && abs(xDiffrence) < 35 || 30 < abs(yDiffrence) && abs(yDiffrence) < 35 ||
+               30 < abs(zDiffrence) && abs(zDiffrence) < 35)
+      {
+        rad = 2.0;
+      }
+      else if (25 < abs(xDiffrence) && abs(xDiffrence) < 30 || 25 < abs(yDiffrence) && abs(yDiffrence) < 30.0 ||
+          25 < abs(zDiffrence) && abs(zDiffrence) < 30.0)
+      {
+        rad = 2.5;
+      }
+      else if (20 < abs(xDiffrence) && abs(xDiffrence) < 25 || 20 < abs(yDiffrence) && abs(yDiffrence) < 25 ||
+               20 < abs(zDiffrence) && abs(zDiffrence) < 25)
+      {
+        rad = 3.0;
+      }
+      else if (15 < abs(xDiffrence) && abs(xDiffrence) < 20 || 15 < abs(yDiffrence) && abs(yDiffrence) < 20 ||
+               15 < abs(zDiffrence) && abs(zDiffrence) < 20)
+      {
+        rad = 3.5;
+      }
+      else if (10 < abs(xDiffrence) && abs(xDiffrence) < 15 || 10 < abs(yDiffrence) && abs(yDiffrence) < 15 ||
+               10 < abs(zDiffrence) && abs(zDiffrence) < 15)
+      {
+        rad = 4.0;
+      }
+      else if (5 < abs(xDiffrence) && abs(xDiffrence) < 10 || 5 < abs(yDiffrence) && abs(yDiffrence) < 10 ||
+               5 < abs(zDiffrence) && abs(zDiffrence) < 10)
+      {
+        rad = 4.5;
+      }
+      else if (0.01 < abs(xDiffrence) && abs(xDiffrence) < 5 || 0.01 < abs(yDiffrence) && abs(yDiffrence) < 5 ||
+          0.01 < abs(zDiffrence) && abs(zDiffrence) < 5)
+      {
+        rad = 5.0;
+      }
+      MITK_INFO << "index: " << iter.Index() << " selected rad: " << rad << std::endl;
+      interpolatedRadius->AddTuple(iter.Index(), &rad);
+  }
+  return interpolatedRadius;
+}
 
 mitk::SplineVtkMapper3D::Pointer SplineVisualisationEvaluationUtil::ClearSplineVtkMapperProps(
   mitk::BaseRenderer *renderer,
