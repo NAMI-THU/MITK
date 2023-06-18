@@ -115,6 +115,10 @@ public:
   unsigned int m_Toolcount;
   bool m_Debug; // enable/disable debug output 
   double m_CurrentRefDoubleSelection;
+  mitk::PointSet::Pointer m_combinedPointset; // combined from input of all EM Sensors
+  int m_counterofDN; // Datanode Counter for combined Measurments
+  int m_stepCounter; // for UpdateCombinedMethod counts the currently selected Points
+  mitk::PointSet::Pointer m_combinedtempPointset;
 
   static const std::string VIEW_ID;
   QmitkAbstractView::Pointer Qmitkabtractview;
@@ -184,6 +188,8 @@ public:
 
   void Combined3DTubeMapperUpdate(mitk::DataNode::Pointer datanode);
 
+  void CombinedSplineRenderFunction(mitk::PointSet::Pointer combinedPointset);
+
   virtual void OnSelectionChanged(berry::IWorkbenchPart::Pointer source,
                                   const QList<mitk::DataNode::Pointer> &nodes) override;
 
@@ -239,6 +245,7 @@ public slots:
   void SetReferencePointSetDistance(bool checked);
   void SetEMTrackingSensorDisplaying(bool checked);
   void StartProcessingRecordings();
+  void UpdateCombinedTimerSlot();
 
  protected:
   static long couterCoordinates;

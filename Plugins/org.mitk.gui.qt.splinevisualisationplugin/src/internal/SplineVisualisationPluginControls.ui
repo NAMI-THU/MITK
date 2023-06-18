@@ -1175,6 +1175,35 @@ Mode</string>
           </rect>
          </property>
         </widget>
+        <widget class="QPushButton" name="m_CombinedEvaluateButton">
+         <property name="enabled">
+          <bool>false</bool>
+         </property>
+         <property name="geometry">
+          <rect>
+           <x>120</x>
+           <y>750</y>
+           <width>591</width>
+           <height>31</height>
+          </rect>
+         </property>
+         <property name="text">
+          <string>Evaluate Spline</string>
+         </property>
+        </widget>
+        <widget class="QCheckBox" name="m_selectedAnchorpointscheckBox">
+         <property name="geometry">
+          <rect>
+           <x>470</x>
+           <y>710</y>
+           <width>231</width>
+           <height>21</height>
+          </rect>
+         </property>
+         <property name="text">
+          <string>Show only current Anchorpoints</string>
+         </property>
+        </widget>
        </widget>
        <widget class="QWidget" name="Options">
         <attribute name="title">

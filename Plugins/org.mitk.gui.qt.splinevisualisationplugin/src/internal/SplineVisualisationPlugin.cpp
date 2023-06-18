@@ -353,8 +353,8 @@ void SplineVisualisationPlugin::CreateQtPartControl(QWidget *parent)
 
   // Combined Recordings Evaluation
   m_Controls.ProcessLabel->setVisible(false);
-  connect(
-    m_Controls.startProcessing, SIGNAL(clicked(bool)), this, SLOT(StartProcessingRecordings()));
+
+ connect(m_Controls.startProcessing, SIGNAL(clicked(bool)), this, SLOT(StartProcessingRecordings()));
 
 
   // try to deserialize the tool storage from the given tool storage file name
@@ -416,6 +416,8 @@ void SplineVisualisationPlugin::CreateQtPartControl(QWidget *parent)
   /* Populate the comboBoxes */
   m_Controls.m_TrackingPointerSelectionBox->addItems(stringsMethodList);
   m_Controls.m_TrackingPointerSelectionBox->setCurrentIndex(0);
+  m_Controls.m_CombinedTrackingPointerSelectionBox->addItems(stringsMethodList);
+  m_Controls.m_CombinedTrackingPointerSelectionBox->setCurrentIndex(0);
   m_Controls.VisMethodcomboBox->addItems(stringsMethodList);
   m_Controls.VisMethodcomboBox->setCurrentIndex(0);
   m_Controls.NumEMTrackSensorCombobox->addItems(stringsEMSensorList);
@@ -509,8 +511,7 @@ void SplineVisualisationPlugin::CreateQtPartControl(QWidget *parent)
           this,
           [this]()
           {
-            mitk::PointSet::Pointer selectedPointSet = m_Controls.pointSplineSetListWidget->GetPointSet();
-            m_SplineVisualisationEvaluationUtil->WriteToCSVFile(selectedPointSet);
+            m_SplineVisualisationEvaluationUtil->WriteToCSVFile(m_Controls.pointSplineSetListWidget->GetPointSet());
           });
 
   connect(m_Controls.ToogleSplinesButtonIGTRTT,
@@ -532,6 +533,44 @@ void SplineVisualisationPlugin::CreateQtPartControl(QWidget *parent)
             }
           });
 
+    connect(m_Controls.m_CombinedEvaluateButton,
+          &QPushButton::clicked,
+          this,
+          [this]()
+          {
+            if (m_Controls.m_CombinedEvaluateButton->text() == "Evaluate Spline")
+            {
+              m_Controls.m_CombinedEvaluateButton->setText("Stop Evaluation");
+              m_reConnect = true;
+            }
+            else
+            {
+              m_Controls.m_CombinedEvaluateButton->setText("Evaluate Spline");
+              StopTimer();
+              m_reConnect = false;
+              return;
+            }
+            if (m_Controls.checkBoxEnableReferencePointDistance->isChecked())
+            {
+              SetReferenceDistanceEvaluationStep(m_Controls.m_PSReferenceSplineComboBox->currentIndex());
+            }
+            else
+            {
+              SetReferenceDistanceEvaluationStep(2);
+            }
+            if (m_Initialise)
+            {
+              InitialiseTimerSlot();
+              m_Initialise = false;
+            }
+            if (m_reConnect)
+            {
+              this->connect(m_TrackingRenderTimer, SIGNAL(timeout()), this, SLOT(UpdateCombinedTimerSlot()));
+              this->m_TrackingRenderTimer->start(1000);
+              m_reConnect = false;
+            }
+          });
+
   auto renderWindowPart = this->GetRenderWindowPart();
 
   if (nullptr != renderWindowPart)
@@ -542,7 +581,121 @@ void SplineVisualisationPlugin::CreateQtPartControl(QWidget *parent)
           this,
           &SplineVisualisationPlugin::OnCurrentSelectionChanged);
 
+  m_Controls.EmtrackerPointSetWidget_1->SetDataStorage(this->GetDataStorage());
+  m_Controls.EmtrackerPointSetWidget_1->SetNodePredicate(mitk::NodePredicateAnd::New(
+    mitk::TNodePredicateDataType<mitk::PointSet>::New(),
+    mitk::NodePredicateNot::New(mitk::NodePredicateOr::New(mitk::NodePredicateProperty::New("helper object"),
+                                                           mitk::NodePredicateProperty::New("hidden object")))));
+  m_Controls.EmtrackerPointSetWidget_1->SetSelectionIsOptional(true);
+  m_Controls.EmtrackerPointSetWidget_1->SetAutoSelectNewNodes(true);
+  m_Controls.EmtrackerPointSetWidget_1->SetEmptyInfo(QString("Please select a point set"));
+  m_Controls.EmtrackerPointSetWidget_1->SetPopUpTitel(QString("Select point set"));
+
+  connect(m_Controls.EmtrackerPointSetWidget_1,
+          &QmitkSingleNodeSelectionWidget::CurrentSelectionChanged,
+          this,
+          &SplineVisualisationPlugin::OnCurrentSelectionChanged);
+
+  m_Controls.EmtrackerPointSetWidget_2->SetDataStorage(this->GetDataStorage());
+  m_Controls.EmtrackerPointSetWidget_2->SetNodePredicate(mitk::NodePredicateAnd::New(
+    mitk::TNodePredicateDataType<mitk::PointSet>::New(),
+    mitk::NodePredicateNot::New(mitk::NodePredicateOr::New(mitk::NodePredicateProperty::New("helper object"),
+                                                           mitk::NodePredicateProperty::New("hidden object")))));
+  m_Controls.EmtrackerPointSetWidget_2->SetSelectionIsOptional(true);
+  m_Controls.EmtrackerPointSetWidget_2->SetAutoSelectNewNodes(true);
+  m_Controls.EmtrackerPointSetWidget_2->SetEmptyInfo(QString("Please select a point set"));
+  m_Controls.EmtrackerPointSetWidget_2->SetPopUpTitel(QString("Select point set"));
+  connect(m_Controls.EmtrackerPointSetWidget_2,
+          &QmitkSingleNodeSelectionWidget::CurrentSelectionChanged,
+          this,
+          &SplineVisualisationPlugin::OnCurrentSelectionChanged);
+
+  m_Controls.EmtrackerPointSetWidget_3->SetDataStorage(this->GetDataStorage());
+  m_Controls.EmtrackerPointSetWidget_3->SetNodePredicate(mitk::NodePredicateAnd::New(
+    mitk::TNodePredicateDataType<mitk::PointSet>::New(),
+    mitk::NodePredicateNot::New(mitk::NodePredicateOr::New(mitk::NodePredicateProperty::New("helper object"),
+                                                           mitk::NodePredicateProperty::New("hidden object")))));
+  m_Controls.EmtrackerPointSetWidget_3->SetSelectionIsOptional(true);
+  m_Controls.EmtrackerPointSetWidget_3->SetAutoSelectNewNodes(true);
+  m_Controls.EmtrackerPointSetWidget_3->SetEmptyInfo(QString("Please select a point set"));
+  m_Controls.EmtrackerPointSetWidget_3->SetPopUpTitel(QString("Select point set"));
+
+  connect(m_Controls.EmtrackerPointSetWidget_3,
+          &QmitkSingleNodeSelectionWidget::CurrentSelectionChanged,
+          this,
+          &SplineVisualisationPlugin::OnCurrentSelectionChanged);
+
+  m_Controls.EmtrackerPointSetWidget_4->SetDataStorage(this->GetDataStorage());
+  m_Controls.EmtrackerPointSetWidget_4->SetNodePredicate(mitk::NodePredicateAnd::New(
+    mitk::TNodePredicateDataType<mitk::PointSet>::New(),
+    mitk::NodePredicateNot::New(mitk::NodePredicateOr::New(mitk::NodePredicateProperty::New("helper object"),
+                                                           mitk::NodePredicateProperty::New("hidden object")))));
+  m_Controls.EmtrackerPointSetWidget_4->SetSelectionIsOptional(true);
+  m_Controls.EmtrackerPointSetWidget_4->SetAutoSelectNewNodes(false);
+  m_Controls.EmtrackerPointSetWidget_4->SetEmptyInfo(QString("Please select a point set"));
+  m_Controls.EmtrackerPointSetWidget_4->SetPopUpTitel(QString("Select point set"));
+  connect(m_Controls.EmtrackerPointSetWidget_4,
+          &QmitkSingleNodeSelectionWidget::CurrentSelectionChanged,
+          this,
+          &SplineVisualisationPlugin::OnCurrentSelectionChanged);
  
+  
+  m_Controls.EmtrackerPointSetWidget_5->SetDataStorage(this->GetDataStorage());
+  m_Controls.EmtrackerPointSetWidget_5->SetNodePredicate(mitk::NodePredicateAnd::New(
+    mitk::TNodePredicateDataType<mitk::PointSet>::New(),
+    mitk::NodePredicateNot::New(mitk::NodePredicateOr::New(mitk::NodePredicateProperty::New("helper object"),
+                                                           mitk::NodePredicateProperty::New("hidden object")))));
+  m_Controls.EmtrackerPointSetWidget_5->SetSelectionIsOptional(true);
+  m_Controls.EmtrackerPointSetWidget_5->SetAutoSelectNewNodes(false);
+  m_Controls.EmtrackerPointSetWidget_5->SetEmptyInfo(QString("Please select a point set"));
+  m_Controls.EmtrackerPointSetWidget_5->SetPopUpTitel(QString("Select point set"));
+  connect(m_Controls.EmtrackerPointSetWidget_5,
+          &QmitkSingleNodeSelectionWidget::CurrentSelectionChanged,
+          this,
+          &SplineVisualisationPlugin::OnCurrentSelectionChanged);
+
+  m_Controls.EmtrackerPointSetWidget_6->SetDataStorage(this->GetDataStorage());
+  m_Controls.EmtrackerPointSetWidget_6->SetNodePredicate(mitk::NodePredicateAnd::New(
+    mitk::TNodePredicateDataType<mitk::PointSet>::New(),
+    mitk::NodePredicateNot::New(mitk::NodePredicateOr::New(mitk::NodePredicateProperty::New("helper object"),
+                                                           mitk::NodePredicateProperty::New("hidden object")))));
+  m_Controls.EmtrackerPointSetWidget_6->SetSelectionIsOptional(true);
+  m_Controls.EmtrackerPointSetWidget_6->SetAutoSelectNewNodes(false);
+  m_Controls.EmtrackerPointSetWidget_6->SetEmptyInfo(QString("Please select a point set"));
+  m_Controls.EmtrackerPointSetWidget_6->SetPopUpTitel(QString("Select point set"));
+  connect(m_Controls.EmtrackerPointSetWidget_6,
+          &QmitkSingleNodeSelectionWidget::CurrentSelectionChanged,
+          this,
+          &SplineVisualisationPlugin::OnCurrentSelectionChanged);
+  
+  m_Controls.EmtrackerPointSetWidget_7->SetDataStorage(this->GetDataStorage());
+  m_Controls.EmtrackerPointSetWidget_7->SetNodePredicate(mitk::NodePredicateAnd::New(
+    mitk::TNodePredicateDataType<mitk::PointSet>::New(),
+    mitk::NodePredicateNot::New(mitk::NodePredicateOr::New(mitk::NodePredicateProperty::New("helper object"),
+                                                           mitk::NodePredicateProperty::New("hidden object")))));
+  m_Controls.EmtrackerPointSetWidget_7->SetSelectionIsOptional(true);
+  m_Controls.EmtrackerPointSetWidget_7->SetAutoSelectNewNodes(false);
+  m_Controls.EmtrackerPointSetWidget_7->SetEmptyInfo(QString("Please select a point set"));
+  m_Controls.EmtrackerPointSetWidget_7->SetPopUpTitel(QString("Select point set"));
+  connect(m_Controls.EmtrackerPointSetWidget_7,
+          &QmitkSingleNodeSelectionWidget::CurrentSelectionChanged,
+          this,
+          &SplineVisualisationPlugin::OnCurrentSelectionChanged);
+
+  m_Controls.EmtrackerPointSetWidget_8->SetDataStorage(this->GetDataStorage());
+  m_Controls.EmtrackerPointSetWidget_8->SetNodePredicate(mitk::NodePredicateAnd::New(
+    mitk::TNodePredicateDataType<mitk::PointSet>::New(),
+    mitk::NodePredicateNot::New(mitk::NodePredicateOr::New(mitk::NodePredicateProperty::New("helper object"),
+                                                           mitk::NodePredicateProperty::New("hidden object")))));
+  m_Controls.EmtrackerPointSetWidget_8->SetSelectionIsOptional(true);
+  m_Controls.EmtrackerPointSetWidget_8->SetAutoSelectNewNodes(false);
+  m_Controls.EmtrackerPointSetWidget_8->SetEmptyInfo(QString("Please select a point set"));
+  m_Controls.EmtrackerPointSetWidget_8->SetPopUpTitel(QString("Select point set"));
+
+  connect(m_Controls.EmtrackerPointSetWidget_8,
+          &QmitkSingleNodeSelectionWidget::CurrentSelectionChanged,
+          this,
+          &SplineVisualisationPlugin::OnCurrentSelectionChanged);
 
   this->OnCurrentSelectionChanged(m_Controls.selectedPointSetWidget->GetSelectedNodes());
 }
@@ -557,9 +710,9 @@ mitk::PointSet::Pointer SplineVisualisationPlugin::getPointsetQmitkWidget(mitk::
 void SplineVisualisationPlugin::StartProcessingRecordings()
 {
     //check if minimum of 3 EM Tracking Recordings are set
-  if (m_Controls.EmtrackerPointSetWidget_1->GetSelectedNode() != nullptr &&
-        m_Controls.EmtrackerPointSetWidget_2->GetSelectedNode() != nullptr &&
-        m_Controls.EmtrackerPointSetWidget_3->GetSelectedNode() != nullptr)
+  if (m_Controls.EmtrackerPointSetWidget_1->GetSelectedNode() == nullptr ||
+        m_Controls.EmtrackerPointSetWidget_2->GetSelectedNode() == nullptr ||
+        m_Controls.EmtrackerPointSetWidget_3->GetSelectedNode() == nullptr)
   {
     QMessageBox msgError;
     msgError.setText("Error Message: \n A minimum of three pointset datanodes need to be selected! \n Select more Datasets "
@@ -570,52 +723,86 @@ void SplineVisualisationPlugin::StartProcessingRecordings()
     return;
   }
   mitk::DataNode::Pointer combinedDatanode = mitk::DataNode::New();
-  mitk::DataNode::Pointer EMtrackerDatanode1 = m_Controls.EmtrackerPointSetWidget_1->GetSelectedNode();
-  mitk::PointSet::Pointer EMPointSet1 = getPointsetQmitkWidget(EMtrackerDatanode1);
-  mitk::DataNode::Pointer EMtrackerDatanode2 = m_Controls.EmtrackerPointSetWidget_2->GetSelectedNode();
-  mitk::DataNode::Pointer EMtrackerDatanode3 = m_Controls.EmtrackerPointSetWidget_3->GetSelectedNode();
-  std::vector<mitk::DataNode::Pointer> allSeperateDataNodes;
-  allSeperateDataNodes.push_back(EMtrackerDatanode1);
-  int counterofDN = 3;
+  m_combinedPointset = mitk::PointSet::New();
+  mitk::PointSet::Pointer selectedPointset = mitk::PointSet::New();
+  m_counterofDN = 3;
+  mitk::PointSet::Pointer EMPointSet1 = getPointsetQmitkWidget(m_Controls.EmtrackerPointSetWidget_1->GetSelectedNode());
+  int NumPS1 = EMPointSet1->GetSize();
+  mitk::PointSet::Pointer EMPointSet2 = getPointsetQmitkWidget(m_Controls.EmtrackerPointSetWidget_2->GetSelectedNode());
+  int NumPS2 = EMPointSet2->GetSize();
+  mitk::PointSet::Pointer EMPointSet3 = getPointsetQmitkWidget(m_Controls.EmtrackerPointSetWidget_3->GetSelectedNode());
+  int NumPS3 = EMPointSet3->GetSize();
+  std::vector<mitk::PointSet::Pointer> allPointsets;
+  allPointsets.push_back(EMPointSet1);
+  allPointsets.push_back(EMPointSet2);
+  allPointsets.push_back(EMPointSet3);
+  int minPoints = std::min({NumPS1, NumPS2, NumPS3});
   if (m_Controls.EmtrackerPointSetWidget_4->GetSelectedNode() != nullptr)
   {
-    mitk::DataNode::Pointer EMtrackerDatanode4 = m_Controls.EmtrackerPointSetWidget_4->GetSelectedNode();
-    counterofDN = 4;
+    m_counterofDN = 4;
+    mitk::PointSet::Pointer EMPointSet4 = getPointsetQmitkWidget(m_Controls.EmtrackerPointSetWidget_4->GetSelectedNode());
+    allPointsets.push_back(EMPointSet4);
+    int NumPS4 = EMPointSet4->GetSize();
+    minPoints = std::min({NumPS1, NumPS2, NumPS3, NumPS4});
   }
   if (m_Controls.EmtrackerPointSetWidget_5->GetSelectedNode() != nullptr)
   {
-    mitk::DataNode::Pointer EMtrackerDatanode5 = m_Controls.EmtrackerPointSetWidget_5->GetSelectedNode();
-    counterofDN = 5;
+    m_counterofDN = 5;
+    mitk::PointSet::Pointer EMPointSet5 = getPointsetQmitkWidget(m_Controls.EmtrackerPointSetWidget_5->GetSelectedNode());
+    allPointsets.push_back(EMPointSet5);
+    int NumPS5 = EMPointSet5->GetSize();
+    minPoints = std::min({minPoints, NumPS5});
   }
   if (m_Controls.EmtrackerPointSetWidget_6->GetSelectedNode() != nullptr)
   {
-    mitk::DataNode::Pointer EMtrackerDatanode6 = m_Controls.EmtrackerPointSetWidget_6->GetSelectedNode();
-    counterofDN = 6;
+    m_counterofDN = 6;
+    mitk::PointSet::Pointer EMPointSet6 = getPointsetQmitkWidget(m_Controls.EmtrackerPointSetWidget_6->GetSelectedNode());
+    allPointsets.push_back(EMPointSet6);
+    int NumPS6 = EMPointSet6->GetSize();
+    minPoints = std::min({minPoints, NumPS6});
   }
   if (m_Controls.EmtrackerPointSetWidget_7->GetSelectedNode() != nullptr)
   {
-    mitk::DataNode::Pointer EMtrackerDatanode7 = m_Controls.EmtrackerPointSetWidget_7->GetSelectedNode();
-    counterofDN = 7;
+    m_counterofDN = 7;
+    mitk::PointSet::Pointer EMPointSet7 = getPointsetQmitkWidget(m_Controls.EmtrackerPointSetWidget_7->GetSelectedNode());
+    allPointsets.push_back(EMPointSet7);
+    int NumPS7 = EMPointSet7->GetSize();
+    minPoints = std::min({minPoints, NumPS7});
   }
   if (m_Controls.EmtrackerPointSetWidget_8->GetSelectedNode() != nullptr)
   {
-    mitk::DataNode::Pointer EMtrackerDatanode8 = m_Controls.EmtrackerPointSetWidget_8->GetSelectedNode();
-    counterofDN = 8;
+    m_counterofDN = 8;
+    mitk::PointSet::Pointer EMPointSet8 = getPointsetQmitkWidget(m_Controls.EmtrackerPointSetWidget_8->GetSelectedNode());
+    allPointsets.push_back(EMPointSet8);
+    int NumPS8 = EMPointSet8->GetSize();
+    minPoints = std::min({minPoints, NumPS8});
   }
+  // Combine Datasets to one single datanode to analyse
+  mitk::Point3D tempPoint;
+  int pointCount = 0;
+  do
+  {
+    for (auto iter = allPointsets.begin(); iter != allPointsets.end(); iter++)
+    { 
+      selectedPointset = iter->GetPointer();// select a Dataset
+      m_combinedPointset->InsertPoint(selectedPointset->GetPoint(pointCount));
+    }
+    pointCount++;
+  } while (pointCount <= minPoints);
 
-  EMtrackerDatanode1.GetPointer()->GetData();
-  // TODO Combine Datasets to one single datanode to analyse
-
-  // TODO VIsualise dataset 
-  // TODO Timer for 
-
-
-
-
-
-
+  combinedDatanode->SetData(m_combinedPointset);
+  combinedDatanode->SetName("Combined Datanode");
+  this->m_DataStorage->Add(combinedDatanode);
+  if (m_Debug)
+  {
+    MITK_INFO << "Completed Combined DataNode!" << std::endl;
+  }
+  m_Controls.ProcessLabel->setVisible(true);
+  m_Controls.m_CombinedEvaluateButton->setEnabled(true);
+  m_Controls.m_CombinedEvaluateButton->setVisible(true);
 
 }
+
 
 void SplineVisualisationPlugin::SetEMTrackingSensorDisplaying(bool checked)
 {
@@ -721,8 +908,7 @@ void SplineVisualisationPlugin::OnCurrentSelectionChanged(QmitkSingleNodeSelecti
   m_Controls.pointSplineSetListWidget->SetPointSetNode(m_Controls.selectedPointSetWidget->GetSelectedNode());
 }
 
-void SplineVisualisationPlugin::SpOnFreezeUnfreezeDisplay(QWidget *parent,
-                                                                 mitk::StandaloneDataStorage *m_DataStorage)
+void SplineVisualisationPlugin::SpOnFreezeUnfreezeDisplay(QWidget *parent, mitk::StandaloneDataStorage *m_DataStorage)
 {
   m_SplineDataObjectVisualisationfilter = new SplineDataObjectVisualizationFilter(this->m_ToolStorage, m_DataStorage);
 
@@ -776,8 +962,6 @@ void SplineVisualisationPlugin::StopReadPointSet()
   this->m_PointSetTimer->stop();
   disconnect(
     this->m_PointSetTimer, SIGNAL(timeout()), this, SLOT(&SplineVisualisationPlugin::StartReadPointSet));
-  m_PointSetTimer = NULL;
-  this->m_PointSetTimer;
   MITK_INFO << "QMITK Timer was stopped" << std::endl;
 }
 
@@ -807,7 +991,7 @@ void SplineVisualisationPlugin::PrepareRTEMSensorTracking(mitk::BaseRenderer *re
 
   // get TrackingToolboxAutoSave.IGTToolStorage
   SplineDataObjectVisualizationFilter *splineDataObjectVisFilter;
-  QmitkMITKIGTTrackingToolboxView::Pointer qmitkMITKIGTtrackingtoolboxView = QmitkMITKIGTTrackingToolboxView::Pointer();
+  QmitkMITKIGTTrackingToolboxView::Pointer qmitkMITKIGTtrackingtoolboxView;
   QmitkMITKIGTTrackingToolboxViewWorker qmitkMITKIGTtrackingtoolboxViewWorker = QmitkMITKIGTTrackingToolboxViewWorker();
 
   // Initialize views as axial, sagittal, coronar (from top-left to bottom)
@@ -908,11 +1092,22 @@ void SplineVisualisationPlugin::InitialiseTimerSlot()
 {
   renderer->SetKeepDisplayedRegion(true);
   // set reference distance evaluation step
-  SetReferenceDistanceEvaluationStep(m_Controls.m_PSRTReferenceSplineComboBox->currentIndex());
-  m_SplineDataObjectVisualisationfilter = new SplineDataObjectVisualizationFilter(this->m_ToolStorage, m_DataStorage);
-  m_Toolcount = m_Controls.m_SplineTrackingDeviceSelectionWidget->GetSelectedNavigationDataSource()->GetNumberOfOutputs();
-  m_NaviDataSourceSelection = m_Controls.m_SplineTrackingDeviceSelectionWidget;
-  m_Selectiontype = m_Controls.m_TrackingPointerSelectionBox->currentIndex();
+ 
+  if (m_Controls.IGTMeasurementRT->isVisible())
+  {
+    SetReferenceDistanceEvaluationStep(m_Controls.m_PSRTReferenceSplineComboBox->currentIndex());
+    m_SplineDataObjectVisualisationfilter = new SplineDataObjectVisualizationFilter(this->m_ToolStorage, m_DataStorage);
+    m_Toolcount = m_Controls.m_SplineTrackingDeviceSelectionWidget->GetSelectedNavigationDataSource()->GetNumberOfOutputs();
+    m_NaviDataSourceSelection = m_Controls.m_SplineTrackingDeviceSelectionWidget;
+    m_Selectiontype = m_Controls.m_TrackingPointerSelectionBox->currentIndex();
+  }
+  if (m_Controls.Logging->isVisible())
+  {
+    m_Selectiontype = m_Controls.m_CombinedTrackingPointerSelectionBox->currentIndex();
+    m_stepCounter = 0;
+
+  }
+
   mitk::PointSet::Pointer realtimePointset = mitk::PointSet::New();
   m_SplineReturnDataNote = mitk::DataNode::New();
   m_SplineVtkMapper = mitk::SplineVtkMapper3D::New();
@@ -985,14 +1180,83 @@ void SplineVisualisationPlugin::InitialiseTimerSlot()
     bSplineDataNode->SetVisibility(true, this->renderer, "visable");
     this->m_DataStorage->Add(bSplineDataNode);
   }
-
-  m_SplineDataObjectVisualisationfilter->InitialiseInputTrackingData(m_Toolcount, m_Selectiontype, m_Controls.checkBoxVTKVisRT->isChecked(), m_CurrentRefDoubleSelection);
-
+  if (m_Controls.IGTMeasurementRT->isVisible())
+  {
+    m_SplineDataObjectVisualisationfilter->InitialiseInputTrackingData(
+      m_Toolcount, m_Selectiontype, m_Controls.checkBoxVTKVisRT->isChecked(), m_CurrentRefDoubleSelection);
+  }
+  if (m_Controls.m_selectedAnchorpointscheckBox->isChecked() == false)
+  {
+    m_combinedtempPointset = mitk::PointSet::New();
+  }
   MITK_INFO << "Initialise..." << std::endl;
 }
 
-void SplineVisualisationPlugin::UpdateTimerSlot()
-{
+void SplineVisualisationPlugin::UpdateCombinedTimerSlot() {
+
+  // update position (sequential player)
+  m_stepCounter = m_stepCounter + m_counterofDN;
+  if (m_Debug)
+  {
+    MITK_INFO << "m_stepCounter:  " << m_stepCounter << std::endl;
+  }
+  if (m_Controls.m_selectedAnchorpointscheckBox->isChecked())
+  {
+    m_combinedtempPointset = mitk::PointSet::New();
+  }
+  for (int i = m_stepCounter; i < m_stepCounter+m_counterofDN; i++)
+  {
+    m_combinedtempPointset->InsertPoint(i, m_combinedPointset.GetPointer()->GetPoint(i));
+    if (m_Debug)
+      {
+        MITK_INFO << "index : " << i << std::endl;
+        MITK_INFO << "x : " << m_combinedPointset.GetPointer()->GetPoint(i)[0]
+                  << "y : " << m_combinedPointset.GetPointer()->GetPoint(i)[1]
+                  << "z: " << m_combinedPointset.GetPointer()->GetPoint(i)[2] << std::endl;
+      }
+    }
+
+    m_SplineReturnDataNote->SetData(m_combinedtempPointset);
+
+    if (m_Selectiontype == 0)
+    {
+      this->m_DataStorage->GetNamedNode("Spline Datanode")->SetData(m_SplineReturnDataNote->GetData());
+      CombinedSplineMapperUpdate(this->m_DataStorage->GetNamedNode("Spline Datanode"), true);
+    }
+    if (m_Selectiontype == 1)
+    {
+      this->m_DataStorage->GetNamedNode("3D Tube Datanode")->SetData(m_SplineReturnDataNote->GetData());
+      Combined3DTubeMapperUpdate(this->m_DataStorage->GetNamedNode("3D Tube Datanode"));
+      m_reExecuteTube = true;
+    }
+    if (m_Selectiontype == 2)
+    {
+      this->m_DataStorage->GetNamedNode("sCurve Datanode")->SetData(m_SplineReturnDataNote->GetData());
+      CombinedSplineMapperUpdate(this->m_DataStorage->GetNamedNode("sCurve Datanode"), false);
+    }
+    if (m_Selectiontype == 3)
+    {
+      this->m_DataStorage->GetNamedNode("Kochanek Datanode")->SetData(m_SplineReturnDataNote->GetData());
+      CombinedSplineMapperUpdate(this->m_DataStorage->GetNamedNode("Kochanek Datanode"), true);
+    }
+    if (m_Selectiontype == 4)
+    {
+      this->m_DataStorage->GetNamedNode("Cardinal Datanode")->SetData(m_SplineReturnDataNote->GetData());
+      CombinedSplineMapperUpdate(this->m_DataStorage->GetNamedNode("Cardinal Datanode"), true);
+    }
+    if (m_Selectiontype == 5)
+    {
+      this->m_DataStorage->GetNamedNode("BSpline Datanode")->SetData(m_SplineReturnDataNote->GetData());
+      CombinedSplineMapperUpdate(this->m_DataStorage->GetNamedNode("BSpline Datanode"), false);
+    }
+  
+  m_reExecuteSpline = true;
+  qDebug() << "Update ... " << NumUpdates << "";
+  NumUpdates++;
+}
+
+  void SplineVisualisationPlugin::UpdateTimerSlot(){
+
   // update position (sequential player)
   m_SplineReturnDataNote = m_SplineDataObjectVisualisationfilter->InputTrackingData(
     m_NaviDataSourceSelection,
@@ -1038,6 +1302,7 @@ void SplineVisualisationPlugin::StopTimer()
 {
   this->m_TrackingRenderTimer->stop();
   this->disconnect(m_TrackingRenderTimer, SIGNAL(timeout()), this, SLOT(UpdateTimerSlot()));
+  this->disconnect(m_TrackingRenderTimer, SIGNAL(timeout()), this, SLOT(UpdateCombinedTimerSlot()));
   m_TrackingRenderTimer = new QTimer();
   this->m_TrackingRenderTimer->setInterval(10 / m_Fps); // 100/60
   this->m_TrackingRenderTimer->stop();
