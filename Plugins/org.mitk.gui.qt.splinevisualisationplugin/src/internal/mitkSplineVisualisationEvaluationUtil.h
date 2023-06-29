@@ -54,7 +54,8 @@ public:
 
   void SetDebug(bool setting);
 
-  double CalculateJitter(mitk::PointSet::Pointer groundtruth, mitk::PointSet::Pointer measuredvalues);
+  std::vector<double> CalculateAVGStandartDeviation(mitk::PointSet::Pointer groundtruth,
+                                                               mitk::PointSet::Pointer measuredvalues);
 
   double CalculateEuclideanDistance(mitk::PointSet::Pointer groundtruth, mitk::PointSet::Pointer measuredvalues);
 
@@ -64,7 +65,8 @@ public:
 
   mitk::PointSet::Pointer KdTreeLocator(mitk::PointSet::Pointer groundtruth,
                                         mitk::PointSet::Pointer measuredvalues,
-                                        bool writeToFile);
+                                        bool writeToFile,
+                                        std::string windowInput);
 
   void InitClearProps(
     mitk::BaseRenderer *renderer);
@@ -115,14 +117,31 @@ public:
     mitk::PointSet::Pointer splinePointSet,
     double currentRefDoubleSelection);
 
-  void CalculateParametricErrorMeasure(mitk::PointSet::Pointer groundtruth, mitk::PointSet::Pointer measuredvalues);
+  double CalculateDirectionalDerivativeDeviation(mitk::PointSet::Pointer groundtruth,
+                                                 mitk::PointSet::Pointer measuredvalues);
+
+  void CalculateParametricErrorMeasure(mitk::PointSet::Pointer  groundtruth,
+                                        mitk::PointSet::Pointer measuredvalues,
+                                       std::string windowInput,
+                                       bool writeToFile,
+                                       bool writeAllToFile,
+                                       bool printheader);
+
+  void WriteToErrorDataFile(std::string MSEInputs,
+                       std::string RMSEInputs,
+                       std::string EuclidInputs,
+                       std::string VarianceInputs, bool printheader);
+
 
   double GetconvertedPixelSizeInMM(mitk::BaseRenderer *renderer, const mitk::Point3D &pos);
 
   double RoundUp(double value);
 
-  public slots:
-    
+  vtkSmartPointer<vtkImageData> convertVTKPolydataToVTKImagedata(vtkSmartPointer<vtkPolyData> polydata,
+                                                                 std::vector<int> dimensions,
+                                                                 int padding);
+  
+
 protected:
   // PointSet
   static std::vector<double> TimeStamp_Tool0;

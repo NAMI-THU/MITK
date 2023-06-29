@@ -94,6 +94,7 @@ See LICENSE.txt or http://www.mitk.org for details.
 #include <internal/QmitkMITKIGTTrackingToolboxViewWorker.h>
 
 //  VTK imports
+#include "mitkSmartPointerProperty.h"
 #include <mitkSurfaceVtkMapper3D.h>
 #include <vtkBSplineTransform.h>
 #include <vtkCamera.h>
@@ -162,7 +163,12 @@ See LICENSE.txt or http://www.mitk.org for details.
 #include "vtkThinPlateSplineTransform.h"
 #include "vtkTransformToGrid.h"
 #include <vtkImageViewer2.h>
+#include <vtkTexture.h>
+#include "vtkShaderProgram.h"
+#include "vtkShaderProperty.h"
+#include <vtkStructuredPointsReader.h>
 
+#define USE_SHADER_PROPERTIES 1
 #define vtkSPtr vtkSmartPointer
 #define vtkSPtrNew(Var, Type) vtkSPtr<Type> Var = vtkSPtr<Type>::New();
 
@@ -189,9 +195,6 @@ SplineVisualisationPlugin::SplineVisualisationPlugin()
     m_ToolProjectionNode(nullptr),
     m_Trackingdevicedata(),
     m_Worker(),
-    m_DataStorage(),
-    m_SplineVtkMapper(),
-    m_TubeSurfaceVTKmapper(),
     MultiWidget()
 {
   m_WorkerThread = new QThread();
@@ -484,7 +487,7 @@ void SplineVisualisationPlugin::CreateQtPartControl(QWidget *parent)
             }
           });
 
-  // Example Spline Generator
+  // Reference Distance Evaluation Step Combobox 
   connect(m_Controls.EvaluatePointsSplinesGen,
           &QPushButton::clicked,
           this,
@@ -723,9 +726,9 @@ void SplineVisualisationPlugin::StartProcessingRecordings()
     return;
   }
   mitk::DataNode::Pointer combinedDatanode = mitk::DataNode::New();
-  m_combinedPointset = mitk::PointSet::New();
+  m_CombinedPointset = mitk::PointSet::New();
   mitk::PointSet::Pointer selectedPointset = mitk::PointSet::New();
-  m_counterofDN = 3;
+  m_CounterofDN = 3;
   mitk::PointSet::Pointer EMPointSet1 = getPointsetQmitkWidget(m_Controls.EmtrackerPointSetWidget_1->GetSelectedNode());
   int NumPS1 = EMPointSet1->GetSize();
   mitk::PointSet::Pointer EMPointSet2 = getPointsetQmitkWidget(m_Controls.EmtrackerPointSetWidget_2->GetSelectedNode());
@@ -739,7 +742,7 @@ void SplineVisualisationPlugin::StartProcessingRecordings()
   int minPoints = std::min({NumPS1, NumPS2, NumPS3});
   if (m_Controls.EmtrackerPointSetWidget_4->GetSelectedNode() != nullptr)
   {
-    m_counterofDN = 4;
+    m_CounterofDN = 4;
     mitk::PointSet::Pointer EMPointSet4 = getPointsetQmitkWidget(m_Controls.EmtrackerPointSetWidget_4->GetSelectedNode());
     allPointsets.push_back(EMPointSet4);
     int NumPS4 = EMPointSet4->GetSize();
@@ -747,7 +750,7 @@ void SplineVisualisationPlugin::StartProcessingRecordings()
   }
   if (m_Controls.EmtrackerPointSetWidget_5->GetSelectedNode() != nullptr)
   {
-    m_counterofDN = 5;
+    m_CounterofDN = 5;
     mitk::PointSet::Pointer EMPointSet5 = getPointsetQmitkWidget(m_Controls.EmtrackerPointSetWidget_5->GetSelectedNode());
     allPointsets.push_back(EMPointSet5);
     int NumPS5 = EMPointSet5->GetSize();
@@ -755,7 +758,7 @@ void SplineVisualisationPlugin::StartProcessingRecordings()
   }
   if (m_Controls.EmtrackerPointSetWidget_6->GetSelectedNode() != nullptr)
   {
-    m_counterofDN = 6;
+    m_CounterofDN = 6;
     mitk::PointSet::Pointer EMPointSet6 = getPointsetQmitkWidget(m_Controls.EmtrackerPointSetWidget_6->GetSelectedNode());
     allPointsets.push_back(EMPointSet6);
     int NumPS6 = EMPointSet6->GetSize();
@@ -763,7 +766,7 @@ void SplineVisualisationPlugin::StartProcessingRecordings()
   }
   if (m_Controls.EmtrackerPointSetWidget_7->GetSelectedNode() != nullptr)
   {
-    m_counterofDN = 7;
+    m_CounterofDN = 7;
     mitk::PointSet::Pointer EMPointSet7 = getPointsetQmitkWidget(m_Controls.EmtrackerPointSetWidget_7->GetSelectedNode());
     allPointsets.push_back(EMPointSet7);
     int NumPS7 = EMPointSet7->GetSize();
@@ -771,7 +774,7 @@ void SplineVisualisationPlugin::StartProcessingRecordings()
   }
   if (m_Controls.EmtrackerPointSetWidget_8->GetSelectedNode() != nullptr)
   {
-    m_counterofDN = 8;
+    m_CounterofDN = 8;
     mitk::PointSet::Pointer EMPointSet8 = getPointsetQmitkWidget(m_Controls.EmtrackerPointSetWidget_8->GetSelectedNode());
     allPointsets.push_back(EMPointSet8);
     int NumPS8 = EMPointSet8->GetSize();
@@ -785,12 +788,12 @@ void SplineVisualisationPlugin::StartProcessingRecordings()
     for (auto iter = allPointsets.begin(); iter != allPointsets.end(); iter++)
     { 
       selectedPointset = iter->GetPointer();// select a Dataset
-      m_combinedPointset->InsertPoint(selectedPointset->GetPoint(pointCount));
+      m_CombinedPointset->InsertPoint(selectedPointset->GetPoint(pointCount));
     }
     pointCount++;
   } while (pointCount <= minPoints);
 
-  combinedDatanode->SetData(m_combinedPointset);
+  combinedDatanode->SetData(m_CombinedPointset);
   combinedDatanode->SetName("Combined Datanode");
   this->m_DataStorage->Add(combinedDatanode);
   if (m_Debug)
@@ -1104,11 +1107,12 @@ void SplineVisualisationPlugin::InitialiseTimerSlot()
   if (m_Controls.Logging->isVisible())
   {
     m_Selectiontype = m_Controls.m_CombinedTrackingPointerSelectionBox->currentIndex();
-    m_stepCounter = 0;
+    m_StepCounter = 0;
 
   }
 
   mitk::PointSet::Pointer realtimePointset = mitk::PointSet::New();
+  m_Parametricspline = vtkSmartPointer<vtkParametricSpline>::New();
   m_SplineReturnDataNote = mitk::DataNode::New();
   m_SplineVtkMapper = mitk::SplineVtkMapper3D::New();
   m_SplineVtkMapper->SetSplineResolution(m_Splineresolution);
@@ -1135,6 +1139,13 @@ void SplineVisualisationPlugin::InitialiseTimerSlot()
   }
   if (m_Selectiontype == 2)
   {
+    // set the spline class
+    vtkNew<vtkSCurveSpline> xSpline;
+    vtkNew<vtkSCurveSpline> ySpline;
+    vtkNew<vtkSCurveSpline> zSpline;
+    m_Parametricspline->SetXSpline(xSpline);
+    m_Parametricspline->SetYSpline(ySpline);
+    m_Parametricspline->SetZSpline(zSpline);
     mitk::DataNode::Pointer sCurveDataNode = mitk::DataNode::New();
     sCurveDataNode->SetName("sCurve Datanode");
     sCurveDataNode->SetData(realtimePointset);
@@ -1148,6 +1159,13 @@ void SplineVisualisationPlugin::InitialiseTimerSlot()
   }
   if (m_Selectiontype == 3)
   {
+    // set the spline class 
+    vtkNew<vtkKochanekSpline> xSpline;
+    vtkNew<vtkKochanekSpline> ySpline;
+    vtkNew<vtkKochanekSpline> zSpline;
+    m_Parametricspline->SetXSpline(xSpline);
+    m_Parametricspline->SetYSpline(ySpline);
+    m_Parametricspline->SetZSpline(zSpline);
     mitk::DataNode::Pointer kochanekDataNode = mitk::DataNode::New();
     kochanekDataNode->SetName("Kochanek Datanode");
     kochanekDataNode->SetData(realtimePointset);
@@ -1159,6 +1177,13 @@ void SplineVisualisationPlugin::InitialiseTimerSlot()
   if (m_Selectiontype == 4)
   {
     mitk::DataNode::Pointer cardinalDataNode = mitk::DataNode::New();
+    // set the spline class
+    vtkNew<vtkCardinalSpline> xSpline;
+    vtkNew<vtkCardinalSpline> ySpline;
+    vtkNew<vtkCardinalSpline> zSpline;
+    m_Parametricspline->SetXSpline(xSpline);
+    m_Parametricspline->SetYSpline(ySpline);
+    m_Parametricspline->SetZSpline(zSpline);
     cardinalDataNode->SetName("Cardinal Datanode");
     cardinalDataNode->SetData(realtimePointset);
     cardinalDataNode->SetProperty("color", mitk::ColorProperty::New(0.0f, 0.0f, 1.0f)); // set to blue
@@ -1187,7 +1212,7 @@ void SplineVisualisationPlugin::InitialiseTimerSlot()
   }
   if (m_Controls.m_selectedAnchorpointscheckBox->isChecked() == false)
   {
-    m_combinedtempPointset = mitk::PointSet::New();
+    m_CombinedTempPointset = mitk::PointSet::New();
   }
   MITK_INFO << "Initialise..." << std::endl;
 }
@@ -1195,33 +1220,44 @@ void SplineVisualisationPlugin::InitialiseTimerSlot()
 void SplineVisualisationPlugin::UpdateCombinedTimerSlot() {
 
   // update position (sequential player)
-  m_stepCounter = m_stepCounter + m_counterofDN;
+  m_StepCounter = m_StepCounter + m_CounterofDN;
+  if (NumUpdates ==0)
+  {
+    m_Printheader = true;
+  } else
+  {
+    m_Printheader = false;
+  }
   if (m_Debug)
   {
-    MITK_INFO << "m_stepCounter:  " << m_stepCounter << std::endl;
+    MITK_INFO << "m_stepCounter:  " << m_StepCounter << std::endl;
   }
   if (m_Controls.m_selectedAnchorpointscheckBox->isChecked())
   {
-    m_combinedtempPointset = mitk::PointSet::New();
+    m_CombinedTempPointset = mitk::PointSet::New();
   }
-  for (int i = m_stepCounter; i < m_stepCounter+m_counterofDN; i++)
+  for (int i = m_StepCounter; i < m_StepCounter+m_CounterofDN; i++)
   {
-    m_combinedtempPointset->InsertPoint(i, m_combinedPointset.GetPointer()->GetPoint(i));
+    m_CombinedTempPointset->InsertPoint(i, m_CombinedPointset.GetPointer()->GetPoint(i));
     if (m_Debug)
       {
         MITK_INFO << "index : " << i << std::endl;
-        MITK_INFO << "x : " << m_combinedPointset.GetPointer()->GetPoint(i)[0]
-                  << "y : " << m_combinedPointset.GetPointer()->GetPoint(i)[1]
-                  << "z: " << m_combinedPointset.GetPointer()->GetPoint(i)[2] << std::endl;
+        MITK_INFO << "x : " << m_CombinedPointset.GetPointer()->GetPoint(i)[0]
+                  << "y : " << m_CombinedPointset.GetPointer()->GetPoint(i)[1]
+                  << "z: " << m_CombinedPointset.GetPointer()->GetPoint(i)[2] << std::endl;
       }
-    }
+  }
 
-    m_SplineReturnDataNote->SetData(m_combinedtempPointset);
+    m_SplineReturnDataNote->SetData(m_CombinedTempPointset);
 
     if (m_Selectiontype == 0)
     {
-      this->m_DataStorage->GetNamedNode("Spline Datanode")->SetData(m_SplineReturnDataNote->GetData());
+      m_Parametricspline.GetPointer()->SetPoints(m_SplineVisualisationEvaluationUtil->ConvertMITKIntoVTKPointset(m_CombinedTempPointset));
+      m_SplineReferencePointSet = m_SplineVisualisationEvaluationUtil->GenerateSplinePoints(m_Parametricspline, m_CombinedTempPointset, m_CurrentRefDoubleSelection);
+      this->m_DataStorage->GetNamedNode("Spline Datanode")->SetData(m_SplineReferencePointSet);
       CombinedSplineMapperUpdate(this->m_DataStorage->GetNamedNode("Spline Datanode"), true);
+      m_SplineVisualisationEvaluationUtil->CalculateParametricErrorMeasure(
+        m_CombinedTempPointset, m_SplineReferencePointSet, "", false, true, m_Printheader);
     }
     if (m_Selectiontype == 1)
     {
@@ -1231,18 +1267,37 @@ void SplineVisualisationPlugin::UpdateCombinedTimerSlot() {
     }
     if (m_Selectiontype == 2)
     {
-      this->m_DataStorage->GetNamedNode("sCurve Datanode")->SetData(m_SplineReturnDataNote->GetData());
-      CombinedSplineMapperUpdate(this->m_DataStorage->GetNamedNode("sCurve Datanode"), false);
+
+      m_Parametricspline.GetPointer()->SetPoints(
+        m_SplineVisualisationEvaluationUtil->ConvertMITKIntoVTKPointset(m_CombinedTempPointset));
+      m_SplineReferencePointSet = m_SplineVisualisationEvaluationUtil->GenerateSplinePoints(
+        m_Parametricspline, m_CombinedTempPointset, m_CurrentRefDoubleSelection);
+      this->m_DataStorage->GetNamedNode("sCurve Datanode")->SetData(m_SplineReferencePointSet);
+      CombinedSplineMapperUpdate(this->m_DataStorage->GetNamedNode("sCurve Datanode"), true);
+      m_SplineVisualisationEvaluationUtil->CalculateParametricErrorMeasure(
+        m_CombinedTempPointset, m_SplineReferencePointSet, "", false, true, m_Printheader);
     }
     if (m_Selectiontype == 3)
     {
-      this->m_DataStorage->GetNamedNode("Kochanek Datanode")->SetData(m_SplineReturnDataNote->GetData());
+      m_Parametricspline.GetPointer()->SetPoints(
+        m_SplineVisualisationEvaluationUtil->ConvertMITKIntoVTKPointset(m_CombinedTempPointset));
+      m_SplineReferencePointSet = m_SplineVisualisationEvaluationUtil->GenerateSplinePoints(
+        m_Parametricspline, m_CombinedTempPointset, m_CurrentRefDoubleSelection);
+      this->m_DataStorage->GetNamedNode("Kochanek Datanode")->SetData(m_SplineReferencePointSet);
       CombinedSplineMapperUpdate(this->m_DataStorage->GetNamedNode("Kochanek Datanode"), true);
+      m_SplineVisualisationEvaluationUtil->CalculateParametricErrorMeasure(
+        m_CombinedTempPointset, m_SplineReferencePointSet, "", false, true, m_Printheader);
     }
     if (m_Selectiontype == 4)
     {
-      this->m_DataStorage->GetNamedNode("Cardinal Datanode")->SetData(m_SplineReturnDataNote->GetData());
+      m_Parametricspline.GetPointer()->SetPoints(
+        m_SplineVisualisationEvaluationUtil->ConvertMITKIntoVTKPointset(m_CombinedTempPointset));
+      m_SplineReferencePointSet = m_SplineVisualisationEvaluationUtil->GenerateSplinePoints(
+        m_Parametricspline, m_CombinedTempPointset, m_CurrentRefDoubleSelection);
+      this->m_DataStorage->GetNamedNode("Cardinal Datanode")->SetData(m_SplineReferencePointSet);
       CombinedSplineMapperUpdate(this->m_DataStorage->GetNamedNode("Cardinal Datanode"), true);
+      m_SplineVisualisationEvaluationUtil->CalculateParametricErrorMeasure(
+        m_CombinedTempPointset, m_SplineReferencePointSet, "", false, true, m_Printheader);
     }
     if (m_Selectiontype == 5)
     {
@@ -1415,7 +1470,7 @@ void SplineVisualisationPlugin::CommonTubeRenderFunction(mitk::BaseRenderer::Poi
                                                          vtkParametricSpline *spline,
                                                          mitk::PointSet::Pointer splinePointset)
 {
-  vtkSPtrNew(textPointInfo, vtkTextActor);
+  vtkSPtrNew(const textPointInfo, vtkTextActor);
   vtkNew<vtkNamedColors> colors;
   vtkNew<vtkParametricFunctionSource> functionSource;
   functionSource->SetParametricFunction(spline);
@@ -1459,22 +1514,60 @@ void SplineVisualisationPlugin::CommonTubeRenderFunction(mitk::BaseRenderer::Poi
   vtkNew<vtkTubeFilter> tuber;
   tuber->SetInputData(tubePolyData);
   tuber->SetNumberOfSides(m_SplineReferencePointSet->GetSize());
-  tuber->SetVaryRadiusToVaryRadiusByAbsoluteScalar();
+  tuber->SetVaryRadiusToVaryRadiusOff();
+  tuber->SetGenerateTCoords(tMax);
+  tuber->SetRadius(7.0);
   tuber->SetProgressText("3D Spline Tube");
+  tuber->SetGenerateTCoordsToUseScalars();
   tuber->UpdateDataObject();
 
   vtkNew<vtkPolyDataMapper> tubeMapper;
   tubeMapper->SetInputConnection(tuber->GetOutputPort());
   tubeMapper->SetScalarRange(tubePolyData->GetScalarRange());
+  
 
   // Actor for the Tube
   vtkNew<vtkActor> tubeActor;
-  vtkNew<vtkProperty> vtkproper;
-  vtkproper->SetLineWidth(5.5f);
-  // TubeActor Propertys
   tubeActor->SetMapper(tubeMapper);
-  tubeActor->GetProperty()->SetOpacity(0.6);
-  tubeActor->SetProperty(vtkproper);
+  // TubeActor Propertys
+  tubeActor->GetProperty()->SetOpacity(0.9);
+  tubeActor->GetProperty()->SetLineWidth(5.5f);
+
+  std::map<string, vtkTexture*> testingColors = tubeActor->GetProperty()->GetAllTextures();
+
+  for (auto iter = testingColors.begin(); iter != testingColors.end(); ++iter)
+  {
+    MITK_INFO << "test first: " << iter->first << std::endl;
+    MITK_INFO << "test second: " << iter->second << std::endl;
+  }
+
+  vtkSmartPointer<vtkImageData> tubeImageData =
+    m_SplineVisualisationEvaluationUtil->convertVTKPolydataToVTKImagedata(tubePolyData, {100,100,100}, 1);
+
+  vtkNew<vtkTexture> tubeTexture;
+  //tubeTexture->SetInputConnection(tubeImageData->GetOutputPort());
+  tubeTexture->SetInputData(tubeImageData);
+  // tubeTexture->SetColorModeToMapScalars();
+  //tubeTexture->SetUseSRGBColorSpace(true);
+  // tubeTexture->GetImageDataInput();
+
+  //tubeTexture->InterpolateOn();
+  //tubeTexture->RepeatOff();
+  //tubeTexture->EdgeClampOn();
+  MITK_INFO << "This is the color mode: " << tubeTexture->GetColorMode() << std::endl;
+  MITK_INFO << "This is the border color : " << tubeTexture->GetBorderColor() << std::endl;
+
+  //  texture maps
+  /*std::vector<vtkSmartPointer<vtkTexture>> textureMaps;
+  for (int i = 2; i < n; ++i)
+  {
+    vtkNew<vtkTexture> texture;
+    texture->SetInputData(tuber->GetOutput());
+    texture->SetColorModeToMapScalars()
+    texture->InterpolateOff();
+    texture->RepeatOff();
+    textureMaps.push_back(texture);
+  } */
 
   vtkNew<vtkPolyDataNormals> normals;
   normals->SetInputConnection(tuber->GetOutputPort());
@@ -1500,32 +1593,33 @@ void SplineVisualisationPlugin::CommonTubeRenderFunction(mitk::BaseRenderer::Poi
   splatMapper->SetInputConnection(contour->GetOutputPort());
   splatMapper->ScalarVisibilityOff();
  
- // vtkNew<vtkOpenGLPolyDataMapper> mapper;
- // mapper->SetInputConnection(contour->GetOutputPort());
+  vtkNew<vtkOpenGLPolyDataMapper> openGLPolyDataMapper;
+  openGLPolyDataMapper->SetInputConnection(tuber->GetOutputPort());
+  openGLPolyDataMapper->ScalarVisibilityOff();
+  //openGLPolyDataMapper->AddShaderReplacement(vtkShader::Geometry, "//VTK::", true, "crap_text", false);
+
+  vtkNew<vtkActor> openGLActor;
+  openGLActor->SetMapper(openGLPolyDataMapper);
+  openGLActor->GetProperty()->SetOpacity(0.6);
+  openGLActor->GetProperty()->SetLineWidth(5.5f);
 
   vtkNew<vtkActor> splatActor;
   splatActor->SetMapper(splatMapper);
   // TODO make color palette visable -> green to red /good to bad
-  // splatActor->GetProperty()->SetColor(colors->GetColor3d("Flesh").GetData());
-  splatActor->GetProperty()->SetAmbientColor(0.1, 0.1, 0.1);
+  // set black with high specular lighting
+  //splatActor->SetTexture(tubeTexture);
+  splatActor->GetProperty()->SetBaseColorTexture(tubeTexture);
+  /*  splatActor->GetProperty()->SetAmbientColor(0.1, 0.1, 0.1);
   splatActor->GetProperty()->SetDiffuseColor(0.1, 0.1, 0.1);
   splatActor->GetProperty()->SetSpecularColor(1.0, 1.0, 1.0);
+
   splatActor->GetProperty()->SetRoughness(0.1);
   splatActor->GetProperty()->SetSpecular(0.75);
   splatActor->GetProperty()->SetDiffuse(0.25);
   splatActor->GetProperty()->SetAmbient(0.25);
   splatActor->GetProperty()->SetSpecularPower(20.0);
-  splatActor->GetProperty()->SetOpacity(1.0);
-  
+  splatActor->GetProperty()->SetOpacity(1.0); */
 
-  vtkNew<vtkPolyDataMapper> cyberMapper;
-  cyberMapper->SetInputConnection(tuber->GetOutputPort());
-  cyberMapper->ScalarVisibilityOff();
-
-  vtkNew<vtkActor> cyberActor;
-  cyberActor->SetMapper(cyberMapper);
-  cyberActor->GetProperty()->SetRepresentationToWireframe();
-  cyberActor->GetProperty()->SetColor(colors->GetColor3d("Turquoise").GetData());
 
   // get the standard baserenderer, specifically the 3D part of the QmitkRenderWindow
   renderer->mitk::BaseRenderer::GetInstance(GetRenderWindowPart()->GetQmitkRenderWindow("3d")->GetRenderWindow());
@@ -1540,35 +1634,140 @@ void SplineVisualisationPlugin::CommonTubeRenderFunction(mitk::BaseRenderer::Poi
   textPointInfo->GetTextProperty()->SetColor(1, 1, 1);
 
   vtkSmartPointer<vtkFloatArray> textureCoordinates = vtkSmartPointer<vtkFloatArray>::New();
-  textureCoordinates->SetNumberOfComponents(interpolatedRadius->GetNumberOfTuples()); 
+  textureCoordinates->SetNumberOfComponents(tubeRadius->GetNumberOfTuples()); 
   textureCoordinates->SetName("TextureCoordinates");
 
-  mitk::Image::Pointer textureImage = dynamic_cast<mitk::Image *>(tubePolyData);
+  /*vtkShaderProperty *tubeShaderProperty = splatActor->GetShaderProperty();
 
-  // Generate MITK surface 
+
+  // Clear all custom shader tag replacements
+  // The following code is mainly for regression testing as we do not have any
+  // custom shader replacements.
+  tubeShaderProperty->ClearAllVertexShaderReplacements();
+  tubeShaderProperty->ClearAllFragmentShaderReplacements();
+  tubeShaderProperty->ClearAllGeometryShaderReplacements();
+  tubeShaderProperty->ClearAllShaderReplacements();
+
+  // Use our own hardcoded shader code. Generally this is a bad idea in a
+  // general purpose program as there are so many things VTK supports that
+  // hardcoded shaders will not handle depth peeling, picking, etc, but if you
+  // know what your data will be like it can be very useful. The mapper will set
+  // a bunch of uniforms regardless of if you are using them. But feel free to
+  // use them :-)
+
+  tubeShaderProperty->SetVertexShaderCode("//VTK::System::Dec\n" // always start with this line
+    "//VTK::Output::Dec\n" // always have this line in your FS
+    "in vec4 vertexMC;\n" // frag position in VC
+    "out vec4 vertexVCVSOutput;\n" // optional normal declaration
+    // VTK::Normal::Dec
+    "in vec3 normalMC;\n"
+    "uniform mat3 normalMatrix;\n"
+    "out vec3 normalVCVSOutput;\n"
+    // extra lighting parameters
+    // VTK::Light::Dec
+    // Texture coordinates
+    // VTK::TCoord::Dec
+    // material property values
+    // VTK::Color::Dec
+    // clipping plane vars
+    // VTK::Clip::Dec
+    // camera and actor matrix values
+    "uniform mat4 MCDCMatrix;\n"
+    "uniform mat4 MCVCMatrix;\n"
+    // Apple Bug
+    // VTK::PrimID::Dec
+    // Value raster
+    // VTK::ValuePass::Dec
+    // picking support
+    // VTK::Picking::Dec
+    "void main(){\n" 
+    // VTK::CustomBegin::Impl
+    // VTK::Color::Impl
+    "normalVCVSOutput = normalMatrix * normalMC;\n"
+    // VTK::Normal::Impl
+    // // VTK::TCoord::Impl
+    // VTK::Clip::Impl
+    // VTK::PrimID::Impl
+    "vertexVCVSOutput = MCVCMatrix * vertexMC;\n"
+    "gl_Position = MCDCMatrix * vertexMC;\n"
+     // VTK::ValuePass::Impl
+    // VTK::Light::Impl
+     // VTK::Picking::Impl
+    // VTK::CustomEnd::Impl
+    "}");
+
+  tubeShaderProperty->AddVertexShaderReplacement("//VTK::Color::Impl", // dummy replacement for testing clear method
+                                 true,
+                                 "VTK::Color::Impl\n",
+                                 false);
+
+
+  tubeShaderProperty->ClearVertexShaderReplacement("//VTK::Color::Impl", true);
+
+
+  tubeShaderProperty->AddFragmentShaderReplacement("//VTK::Normal::Dec",  // replace the normal block
+                                                   true,                  // before the standard replacements
+                                                   "//VTK::Normal::Dec\n", // we still want the default
+                                                    // but we add this
+                                                   false);  // only do it once
+                                   
+  tubeShaderProperty->AddFragmentShaderReplacement("//VTK::Normal::Impl",  // replace the normal block
+                                   true,                                          // before the standard replacements
+                                   "//VTK::Normal::Impl\n"                        // we still want the default calc
+                                   "  diffuseColor = abs(normalVCVSOutput);\n", // but we add this
+                                                   false);                                        // only do it once
+
+                                                   */
+  // generate texture coordinates assuming that surface and texture can be mapped 1 to 1
+  mitk::DataNode::Pointer imageDatanode = mitk::DataNode::New();
+  imageDatanode->SetName("ImageDatanode");
+  mitk::Image::Pointer textureImage = mitk::Image::New(); // * > (tubeTexture->GetInput()); // tubeTexture->GetInput()
+  textureImage->Initialize(tubeImageData);                // TODO no dimensions given
+  imageDatanode->SetData(textureImage);
+  
+  // generate texture coordinates assuming that surface and texture can be mapped 1 to 1
+  /*unsigned int *dims = textureImage->GetDimensions();
+  for (unsigned int j = 0; j < dims[1]; ++j)
+  {
+    for (unsigned int i = 0; i < dims[0]; ++i)
+    {
+      int pixelID = i + j * dims[0];
+      float xNorm = (((float)i) / dims[0]);
+      float yNorm = ((float)j) / dims[1];
+      textureCoordinates->InsertTuple2(pixelID, xNorm, yNorm);
+    }
+  } */
+  // Generate MITK surface
   mitk::Surface::Pointer surfaceToPutTextureOn = mitk::Surface::New();
   surfaceToPutTextureOn->SetVtkPolyData(static_cast<vtkPolyData *>(tuber->GetOutput()));
   surfaceToPutTextureOn->GetVtkPolyData()->GetPointData()->SetTCoords(textureCoordinates);
   // Generate a node
   mitk::DataNode::Pointer surfaceNode = mitk::DataNode::New();
-  surfaceNode->SetData(surfaceToPutTextureOn); // TODO retrieve m_SplineReferencePointSet from Datanode for evaluation
-  surfaceNode->SetProperty("line width", mitk::IntProperty::New(8));
-  surfaceNode->SetProperty("pointsize", mitk::IntProperty::New(10));
+  surfaceNode->SetData(surfaceToPutTextureOn);
+  surfaceNode->SetProperty("pointsize", mitk::IntProperty::New(5));
+  surfaceNode->SetProperty("color mode", mitk::BoolProperty::New(true));
   // TODO make color palette visable -> green to red /good to bad
-  surfaceNode->SetProperty("color", mitk::ColorProperty::New(1.0f, 1.0f, 0.0f)); // set to yellow 
+  // surfaceNode->SetProperty("color", mitk::ColorProperty::New(1.0f, 1.0f, 0.0f)); // set to yellow
   surfaceNode->SetName("Surface Node (Tube)");
   // Make a Property and add to the node
-  /* mitk::SmartPointerProperty::Pointer textureProperty = mitk::SmartPointerProperty::New(textureImage);
-  surfaceNode->SetProperty("Surface.Texture", textureProperty);*/
+  //mitk::SmartPointerProperty::Pointer textureProperty = mitk::SmartPointerProperty::New(imageDatanode);
+  mitk::ColorProperty::Pointer colorProperty = dynamic_cast<mitk::ColorProperty *>(tubeTexture->GetInput()); 
+  surfaceNode->SetProperty("color", colorProperty);
+  //surfaceNode->SetProperty("Surface.Texture", textureProperty);
+
+  // surfaceNode->SetProperty("color", colorProperty);
   // remove the image from the data storage in order to not disturb the world geometry
   //(only the surface geometry should be used for rendering)
-  renderer->GetDataStorage()->Remove(renderer->GetDataStorage()->GetNode(mitk::NodePredicateDataType::New("Image")));
+  renderer->GetDataStorage()->Remove(renderer->GetDataStorage()->GetNamedNode("ImageDatanode"));
   // execute combined Update for Tube Mapper
   mitk::SurfaceVtkMapper3D::Pointer TubeSurfaceVTKmapper = mitk::SurfaceVtkMapper3D::New();
   // execute combined Update for Tube Tip Mapper 
   mitk::SurfaceVtkMapper3D::Pointer TipSurfaceVtkMapper = mitk::SurfaceVtkMapper3D::New();
   TubeSurfaceVTKmapper->SetDataNode(surfaceNode);
   TubeSurfaceVTKmapper->SetObjectName("3d Tube Visualisation");
+  //TubeSurfaceVTKmapper->ApplyColorAndOpacityProperties(renderer, openGLActor);
+  //TubeSurfaceVTKmapper->ApplyShaderProperties(renderer);
+  // TubeSurfaceVTKmapper->ApplyAllProperties(renderer, openGLActor); 
   surfaceNode->SetMapper(mitk::BaseRenderer::StandardMapperSlot::Standard3D, TubeSurfaceVTKmapper);
   // add all datanodes to the standalone datastorage
   if (!(m_reExecuteTube))
@@ -1589,13 +1788,13 @@ void SplineVisualisationPlugin::CommonTubeRenderFunction(mitk::BaseRenderer::Poi
   else
   {
     // first remove old datanode from general datastorage
-    this->GetDataStorage()->Remove(Referencepointsdatanode);
     this->GetDataStorage()->Remove(
       this->GetDataStorage()->GetNamedNode(m_TubeSurfaceVTKmapper->GetDataNode()->GetName()));
     // second adjust spline vtk mapper with new empty datanode
     m_TubeSurfaceVTKmapper =
       m_SplineVisualisationEvaluationUtil->ClearTubeVtkMapperProps(renderer, m_TubeSurfaceVTKmapper);
     // third, add converted datanode to standalone datastorage
+
     if (TubeSurfaceVTKmapper->GetDataNode() != m_TubeSurfaceVTKmapper->GetDataNode())
     {
       this->m_DataStorage->Add(m_TubeSurfaceVTKmapper->GetDataNode());
@@ -1637,7 +1836,7 @@ void SplineVisualisationPlugin::CommonTubeRenderFunction(mitk::BaseRenderer::Poi
     renderWindowInteractor->SetRenderWindow(renderWindow);
     renderWindowInteractor2->SetRenderWindow(renderWindow2);
     vtkrenderer->AddActor(tubeActor);
-    vtkrenderer2->AddActor(splatActor);
+    vtkrenderer2->AddActor(openGLActor);
     vtkrenderer->SetBackground(colors->GetColor3d("SlateGray").GetData());
     vtkrenderer2->SetBackground(colors->GetColor3d("SlateGray").GetData());
     // Correct the vtkwindow positioning of the textPointInfo
@@ -1980,7 +2179,13 @@ void SplineVisualisationPlugin::CommonSplineRenderFunction(mitk::BaseRenderer *r
     parametricspline->SetPoints(m_SplineVisualisationEvaluationUtil->ConvertMITKIntoVTKPointset(splinePointSet));
     m_SplineReferencePointSet = m_SplineVisualisationEvaluationUtil->GenerateSplinePoints(
       parametricspline, splinePointSet, m_CurrentRefDoubleSelection);
+    if (m_Controls.NumEMTrackSensorCombobox->isEnabled() &&
+      m_Controls.checkBoxEnableTipEMTracking->isChecked())
+    {
+      m_TipSplineReferencePointSet = m_SplineVisualisationEvaluationUtil->GenerateSplinePoints(
+        parametricspline, tipPointSet, m_CurrentRefDoubleSelection);
 
+    }
   }
   if (m_Controls.VisMethodcomboBox->currentIndex() == 3)
   {
@@ -1996,6 +2201,11 @@ void SplineVisualisationPlugin::CommonSplineRenderFunction(mitk::BaseRenderer *r
     {
       m_SplineReferencePointSet =
         m_SplineVisualisationEvaluationUtil->GetKochanekOptimisations(parametricspline, splinePointSet, m_CurrentRefDoubleSelection);
+      if (m_Controls.NumEMTrackSensorCombobox->isEnabled() && m_Controls.checkBoxEnableTipEMTracking->isChecked())
+      {
+        m_TipSplineReferencePointSet = m_SplineVisualisationEvaluationUtil->GetKochanekOptimisations(
+          parametricspline, tipPointSet, m_CurrentRefDoubleSelection);
+      }
     }
     else {
     // first initialisation
@@ -2010,7 +2220,12 @@ void SplineVisualisationPlugin::CommonSplineRenderFunction(mitk::BaseRenderer *r
     m_SplineReferencePointSet = m_SplineVisualisationEvaluationUtil->GenerateSplinePoints(
       parametricspline, splinePointSet, m_CurrentRefDoubleSelection);
     }
-
+    if (m_Controls.NumEMTrackSensorCombobox->isEnabled() && m_Controls.checkBoxEnableTipEMTracking->isChecked())
+    {
+      parametricspline->SetPoints(m_SplineVisualisationEvaluationUtil->ConvertMITKIntoVTKPointset(tipPointSet));
+      m_TipSplineReferencePointSet = m_SplineVisualisationEvaluationUtil->GenerateSplinePoints(
+        parametricspline, tipPointSet, m_CurrentRefDoubleSelection);
+    }
   }
   else if (m_Controls.VisMethodcomboBox->currentIndex() == 4)
   {
@@ -2023,7 +2238,14 @@ void SplineVisualisationPlugin::CommonSplineRenderFunction(mitk::BaseRenderer *r
     parametricspline->SetYSpline(ySpline);
     parametricspline->SetZSpline(zSpline);
     parametricspline->SetPoints(m_SplineVisualisationEvaluationUtil->ConvertMITKIntoVTKPointset(splinePointSet));
+
     m_SplineReferencePointSet = m_SplineVisualisationEvaluationUtil->GenerateSplinePoints(parametricspline, splinePointSet, m_CurrentRefDoubleSelection);
+    if (m_Controls.NumEMTrackSensorCombobox->isEnabled() && m_Controls.checkBoxEnableTipEMTracking->isChecked())
+    {
+      parametricspline->SetPoints(m_SplineVisualisationEvaluationUtil->ConvertMITKIntoVTKPointset(tipPointSet));
+      m_TipSplineReferencePointSet = m_SplineVisualisationEvaluationUtil->GenerateSplinePoints(
+        parametricspline, tipPointSet, m_CurrentRefDoubleSelection);
+    }
   }
   else
   {
@@ -2035,6 +2257,12 @@ void SplineVisualisationPlugin::CommonSplineRenderFunction(mitk::BaseRenderer *r
     splineWidget->SetInteractor(renderWindowInteractor);
     // get anchor and reference Points from the spline
     m_SplineReferencePointSet = m_SplineVisualisationEvaluationUtil->GenerateSplinePoints(parametricspline, splinePointSet, m_CurrentRefDoubleSelection);
+    if (m_Controls.NumEMTrackSensorCombobox->isEnabled() && m_Controls.checkBoxEnableTipEMTracking->isChecked())
+    {
+      parametricspline->SetPoints(m_SplineVisualisationEvaluationUtil->ConvertMITKIntoVTKPointset(tipPointSet));
+      m_TipSplineReferencePointSet = m_SplineVisualisationEvaluationUtil->GenerateSplinePoints(
+        parametricspline, tipPointSet, m_CurrentRefDoubleSelection);
+    }
     // Parametric function for spline
     functionSource->SetParametricFunction(parametricspline);
     functionSource->Update();
@@ -2113,6 +2341,7 @@ void SplineVisualisationPlugin::CommonSplineRenderFunction(mitk::BaseRenderer *r
   // get the standard baserenderer the 3D partof the QmitkRenderWindow
   renderer->mitk::BaseRenderer::GetInstance(GetRenderWindowPart()->GetQmitkRenderWindow("3d")->GetRenderWindow());
   mitk::DataNode::Pointer EndTipPointsdatanode = mitk::DataNode::New();
+  mitk::DataNode::Pointer TipRefpointsdatanode = mitk::DataNode::New();
   if (m_Controls.NumEMTrackSensorCombobox->isEnabled() &&
       m_Controls.checkBoxEnableTipEMTracking->isChecked()) 
   {
@@ -2123,6 +2352,12 @@ void SplineVisualisationPlugin::CommonSplineRenderFunction(mitk::BaseRenderer *r
     EndTipPointsdatanode->SetProperty("pointsize", mitk::IntProperty::New(5));
     EndTipPointsdatanode->SetProperty("show contour", mitk::BoolProperty::New(true));
     EndTipPointsdatanode->SetName("Tip Points");
+    // changes to the name so that the datastorage can copy the datanode
+    TipRefpointsdatanode->SetData(m_TipSplineReferencePointSet);
+    TipRefpointsdatanode->SetProperty("color", mitk::ColorProperty::New(0.0f, 0.5f, 0.0f)); // set to blue
+    TipRefpointsdatanode->SetProperty("line width", mitk::IntProperty::New(3));
+    TipRefpointsdatanode->SetProperty("pointsize", mitk::IntProperty::New(5));
+    TipRefpointsdatanode->SetName("Tip Measured Points");
   }
   // changes to the name so that the datastorage can copy the datanode
   mitk::DataNode::Pointer Referencepointsdatanode = mitk::DataNode::New();
@@ -2130,7 +2365,7 @@ void SplineVisualisationPlugin::CommonSplineRenderFunction(mitk::BaseRenderer *r
   Referencepointsdatanode->SetProperty("color", mitk::ColorProperty::New(0.0f, 0.0f, 1.0f)); // set to blue
   Referencepointsdatanode->SetProperty("line width", mitk::IntProperty::New(3));
   Referencepointsdatanode->SetProperty("pointsize", mitk::IntProperty::New(5));
-  Referencepointsdatanode->SetName("Selected Measured Points");
+  Referencepointsdatanode->SetName("Reference Measured Points");
 
   // execute combined Update for Spline Mapper
   mitk::SplineVtkMapper3D::Pointer SplineVtkMapper = mitk::SplineVtkMapper3D::New();
@@ -2145,9 +2380,9 @@ void SplineVisualisationPlugin::CommonSplineRenderFunction(mitk::BaseRenderer *r
   if (m_Controls.NumEMTrackSensorCombobox->isEnabled() && m_Controls.checkBoxEnableTipEMTracking->isChecked()) 
   {
     // convert Reference Datanode
-    TipSplineVtkMapper->SetDataNode(EndTipPointsdatanode);
+    TipSplineVtkMapper->SetDataNode(TipRefpointsdatanode);
     TipSplineVtkMapper->SetSplineResolution(m_Splineresolution);
-    EndTipPointsdatanode->SetMapper(mitk::BaseRenderer::StandardMapperSlot::Standard3D, TipSplineVtkMapper);
+    TipRefpointsdatanode->SetMapper(mitk::BaseRenderer::StandardMapperSlot::Standard3D, TipSplineVtkMapper);
     TipSplineVtkMapper->UpdateSpline();
   }
   // add all datanodes to the standalone datastorage
@@ -2158,6 +2393,7 @@ void SplineVisualisationPlugin::CommonSplineRenderFunction(mitk::BaseRenderer *r
     if (m_Controls.NumEMTrackSensorCombobox->isEnabled() && m_Controls.checkBoxEnableTipEMTracking->isChecked()) 
     {
       this->GetDataStorage()->Add(TipSplineVtkMapper->GetDataNode());
+      this->GetDataStorage()->Add(EndTipPointsdatanode);
       m_TipSplineVtkMapper = TipSplineVtkMapper;
     }
 
@@ -2187,6 +2423,8 @@ void SplineVisualisationPlugin::CommonSplineRenderFunction(mitk::BaseRenderer *r
       // first remove old datanode from general datastorage
       this->GetDataStorage()->Remove(
         this->GetDataStorage()->GetNamedNode(TipSplineVtkMapper->GetDataNode()->GetName()));
+      this->GetDataStorage()->Remove(
+        this->GetDataStorage()->GetNamedNode(EndTipPointsdatanode->GetName()));
       if (m_TipSplineVtkMapper.GetPointer() != nullptr)
       {
         // second adjust spline vtk mapper with new empty datanode
@@ -2196,6 +2434,7 @@ void SplineVisualisationPlugin::CommonSplineRenderFunction(mitk::BaseRenderer *r
       else
       {
           this->GetDataStorage()->Add(TipSplineVtkMapper->GetDataNode());
+          this->GetDataStorage()->Add(EndTipPointsdatanode);
           m_TipSplineVtkMapper = TipSplineVtkMapper;
       }
       // third, add converted datanode to standalone datastorage
@@ -2241,7 +2480,24 @@ void SplineVisualisationPlugin::CommonSplineRenderFunction(mitk::BaseRenderer *r
   {
     m_Controls.pointSplineSetListWidget->SetPointSetNode(this->GetDataStorage()->GetNamedNode("GroundTruthPoints"));
     m_Controls.selectedPointSetWidget->SetCurrentSelectedNode(this->GetDataStorage()->GetNamedNode("GroundTruthPoints"));
-    m_SplineVisualisationEvaluationUtil->CalculateParametricErrorMeasure(m_Controls.pointSplineSetListWidget->GetPointSet(), m_SplineReferencePointSet);
+    m_SplineVisualisationEvaluationUtil->CalculateParametricErrorMeasure(
+      m_Controls.pointSplineSetListWidget->GetPointSet(),
+      m_SplineReferencePointSet,
+      "Closest GT Point values",
+      true,
+      false,
+      m_Printheader);
+    if (m_Controls.NumEMTrackSensorCombobox->isEnabled() && m_Controls.checkBoxEnableTipEMTracking->isChecked())
+    {
+      m_SplineVisualisationEvaluationUtil->CalculateParametricErrorMeasure(
+        m_Controls.pointSplineSetListWidget->GetPointSet(),
+        m_TipSplineReferencePointSet,
+        "Closest GT Tip Point values",
+        true,
+        false,
+        m_Printheader);
+    }
+
   }
   else
   {

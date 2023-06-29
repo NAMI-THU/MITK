@@ -105,6 +105,7 @@ public:
   bool m_SimpleModeEnabled = false;
   bool m_Tracking; // bool which is true if tracking is running, false if not tool visualization filter second filter of
                    // the IGT pipeline)
+  bool m_Printheader; //  flag for combined Error measurment list 
   float m_TubeRadius; // 3D Tube radius for the 3d tube splatting
   int m_TubeSides;    // 3d Tube Sides
   int m_LineWidth;    // Line Width of the Spline Visualisation
@@ -115,11 +116,10 @@ public:
   unsigned int m_Toolcount;
   bool m_Debug; // enable/disable debug output 
   double m_CurrentRefDoubleSelection;
-  mitk::PointSet::Pointer m_combinedPointset; // combined from input of all EM Sensors
-  int m_counterofDN; // Datanode Counter for combined Measurments
-  int m_stepCounter; // for UpdateCombinedMethod counts the currently selected Points
-  mitk::PointSet::Pointer m_combinedtempPointset;
-
+  mitk::PointSet::Pointer m_CombinedPointset; // combined from input of all EM Sensors
+  int m_CounterofDN; // Datanode Counter for combined Measurments
+  int m_StepCounter; // for UpdateCombinedMethod counts the currently selected Points
+  mitk::PointSet::Pointer m_CombinedTempPointset;
   static const std::string VIEW_ID;
   QmitkAbstractView::Pointer Qmitkabtractview;
   static mitk::VirtualTrackingDevice::Pointer Tracker;
@@ -149,10 +149,12 @@ public:
   static mitk::NavigationData FixedNavigationData;
   mitk::CameraVisualization::Pointer m_VirtualView;  ///< filter to update
   mitk::PointSet::Pointer m_SplineReferencePointSet; // all selected evaluated reference Points on the calculated spline
+  mitk::PointSet::Pointer m_TipSplineReferencePointSet; // only evaluated tip points, seperate from normal reference points of the spline
   mitk::NavigationData::Pointer m_PointSetRecordingNavigationData;
   mitk::NavigationData::Pointer m_NavigationData; ///< navigation data
   mitk::NavigationData::Pointer m_NavigationDataLastUpdate; ///< this is the position of the tracker from the last call of update(); it is used to
                                 ///< check the difference and decide if the visualization must be updated
+  vtkSmartPointer<vtkParametricSpline> m_Parametricspline;
   mitk::DataNode::Pointer m_SplineReferencePointsDataNode;
   mitk::SplineVtkMapper3D::Pointer m_SplineVtkMapper;
   mitk::SurfaceVtkMapper3D::Pointer m_TubeSurfaceVTKmapper;
