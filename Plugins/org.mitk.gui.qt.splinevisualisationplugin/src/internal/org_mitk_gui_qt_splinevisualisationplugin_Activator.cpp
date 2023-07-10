@@ -18,7 +18,7 @@ See LICENSE.txt or http://www.mitk.org for details.
 #include "org_mitk_gui_qt_splinevisualisationplugin_Activator.h"
 #include "SplineVisualisationPlugin.h"
 #include <internal/mitkSplineDataObjectVisualizationFilter.h>
-
+// #include <internal/mitkSplineVisualisationPluginTestSuite.cpp>
 
 namespace mitk
 {

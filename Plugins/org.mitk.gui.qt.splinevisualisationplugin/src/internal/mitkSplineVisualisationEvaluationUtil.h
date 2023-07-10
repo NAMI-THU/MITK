@@ -126,11 +126,12 @@ public:
                                        bool writeToFile,
                                        bool writeAllToFile,
                                        bool printheader);
+  double CalculateAVGVTKPoints(vtkSmartPointer<vtkPoints> inputPoints);
 
   void WriteToErrorDataFile(std::string MSEInputs,
-                       std::string RMSEInputs,
-                       std::string EuclidInputs,
-                       std::string VarianceInputs, bool printheader);
+                            std::string RMSEInputs,
+                            std::string EuclidInputs,
+                            std::string VarianceInputs, bool printheader);
 
 
   double GetconvertedPixelSizeInMM(mitk::BaseRenderer *renderer, const mitk::Point3D &pos);

@@ -73,6 +73,7 @@ public:
   double m_CurrentRefDoubleSelection;
   int m_CurrentSensoryIndex;
   int m_SelectionType;
+  bool m_appendPointset;
   std::vector<mitk::NavigationData::Pointer> m_VecEMBaseData;
 
   mitk::NavigationToolStorage::Pointer m_ToolStorage; // class wide instantiation for the tool storage
@@ -85,6 +86,8 @@ public:
   mitk::TrackingDeviceSource::Pointer Emsource;
   mitk::DataInteractor::Pointer DataInteractor;
   mitk::PointSet::Pointer m_SplineReferencePointSet;
+  mitk::PointSet::Pointer m_combinedPointSet;
+
   mitk::DataNode::Pointer OutputDataNode;
   mitk::DataNode::Pointer SplineNode;
   mitk::SplineVtkMapper3D::Pointer SplineVtkMapper;
@@ -130,13 +133,13 @@ public:
 
   mitk::DataNode::Pointer ConvertSCurveRepresentation(mitk::PointSet::Pointer AnchorPointSet);
 
- mitk::DataNode::Pointer InputTrackingData(QmitkNavigationDataSourceSelectionWidget *navidatasourceselection,
-                                            mitk::StandaloneDataStorage::Pointer dataStorage);
+  mitk::DataNode::Pointer InputTrackingData(
+    QmitkNavigationDataSourceSelectionWidget *navidatasourceselection,
+    mitk::StandaloneDataStorage::Pointer dataStorage,
+    bool appendPointset);
 
- void InitialiseInputTrackingData(int currentSensoryIndex,
-                                  int selectiontype,
-                                  bool resetRenderer,
-                                  double parametricRange);
+ void  InitialiseInputTrackingData(
+   int currentSensoryIndex, int selectiontype, bool resetRenderer, double parametricRange, bool debug);
 
   void ExecuteVtkRendering(vtkSmartPointer<vtkNamedColors> colors,
                           vtkActor *polydataActor,

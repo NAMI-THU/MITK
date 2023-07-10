@@ -92,10 +92,11 @@ See LICENSE.txt or http://www.mitk.org for details.
 #include <mitkVtkPropRenderer.h>
 #include <../../../org.mitk.gui.qt.igttracking/src/internal/QmitkMITKIGTTrackingToolboxView.h>
 #include <internal/QmitkMITKIGTTrackingToolboxViewWorker.h>
-
-//  VTK imports
+#include "mitkLookupTableProperty.h"
 #include "mitkSmartPointerProperty.h"
 #include <mitkSurfaceVtkMapper3D.h>
+
+//  VTK imports
 #include <vtkBSplineTransform.h>
 #include <vtkCamera.h>
 #include <vtkCardinalSpline.h>
@@ -111,21 +112,17 @@ See LICENSE.txt or http://www.mitk.org for details.
 #include <vtkGlyph3DMapper.h>
 #include <vtkGraphAlgorithm.h>
 #include <vtkImageBSplineCoefficients.h>
-#include <vtkImageReslice.h>
 #include <vtkKochanekSpline.h>
 #include <vtkMaskPoints.h>
 #include <vtkNamedColors.h>
 #include <vtkNew.h>
 #include <vtkOpenGLPolyDataMapper.h>
-#include <vtkOpenGLRenderWindow.h>
 #include <vtkParametricFunctionSource.h>
 #include <vtkParametricSpline.h>
 #include <vtkPointData.h>
 #include <vtkPolyData.h>
 #include <vtkPolyDataMapper.h>
-#include <vtkPolyLine.h>
 #include <vtkProperty.h>
-#include <vtkRegressionTestImage.h>
 #include <vtkRenderWindowInteractor.h>
 #include <vtkRenderer.h>
 #include <vtkSCurveSpline.h>
@@ -141,32 +138,12 @@ See LICENSE.txt or http://www.mitk.org for details.
 #include <vtkTubeFilter.h>
 #include <vtkTupleInterpolator.h>
 #include "vtkImageGridSource.h"
-#include "vtkImageMapToColors.h"
-#include "vtkImageBlend.h"
-#include "vtkImageViewer.h"
 #include <vtkLookupTable.h>
-#include "vtkBSplineTransform.h"
-#include "vtkImageBSplineCoefficients.h"
-#include "vtkImageBSplineInterpolator.h"
-#include "vtkImageBlend.h"
-#include "vtkImageGridSource.h"
-#include "vtkImageMapToColors.h"
-#include "vtkImageReslice.h"
-#include "vtkImageViewer.h"
-#include "vtkLookupTable.h"
 #include "vtkPoints.h"
-#include "vtkRegressionTestImage.h"
 #include "vtkRenderWindow.h"
-#include "vtkRenderWindowInteractor.h"
-#include "vtkRenderer.h"
-#include "vtkSmartPointer.h"
-#include "vtkThinPlateSplineTransform.h"
-#include "vtkTransformToGrid.h"
-#include <vtkImageViewer2.h>
 #include <vtkTexture.h>
-#include "vtkShaderProgram.h"
-#include "vtkShaderProperty.h"
-#include <vtkStructuredPointsReader.h>
+#include <vtkScalarBarActor.h>
+
 
 #define USE_SHADER_PROPERTIES 1
 #define vtkSPtr vtkSmartPointer
@@ -1116,6 +1093,7 @@ void SplineVisualisationPlugin::InitialiseTimerSlot()
   m_SplineReturnDataNote = mitk::DataNode::New();
   m_SplineVtkMapper = mitk::SplineVtkMapper3D::New();
   m_SplineVtkMapper->SetSplineResolution(m_Splineresolution);
+  m_TubeSurfaceVTKmapper = mitk::SurfaceVtkMapper3D::New();
   if (m_Selectiontype == 0)
   {
     mitk::DataNode::Pointer splineDataNode = mitk::DataNode::New();
@@ -1123,7 +1101,7 @@ void SplineVisualisationPlugin::InitialiseTimerSlot()
     splineDataNode->SetData(realtimePointset);
     splineDataNode->SetProperty("color", mitk::ColorProperty::New(0.0f, 0.0f, 1.0f)); // set to blue
     splineDataNode->SetProperty("pointsize", mitk::FloatProperty::New(3));
-    splineDataNode->SetProperty("line width", mitk::IntProperty::New(3));
+    splineDataNode->SetProperty("line width", mitk::FloatProperty::New(3.5));
     splineDataNode->SetVisibility(true, this->renderer, "visable");
     this->m_DataStorage->Add(splineDataNode);
   }
@@ -1133,8 +1111,8 @@ void SplineVisualisationPlugin::InitialiseTimerSlot()
     tubeDataNode->SetName("3D Tube Datanode");
     tubeDataNode->SetData(realtimePointset);
     tubeDataNode->SetProperty("pointsize", mitk::FloatProperty::New(3));
-    tubeDataNode->SetProperty("line width", mitk::IntProperty::New(3));
-    tubeDataNode->SetVisibility(true);
+    tubeDataNode->SetProperty("line width", mitk::FloatProperty::New(3.5));
+    tubeDataNode->SetVisibility(true, this->renderer, "visable");
     this->m_DataStorage->Add(tubeDataNode);
   }
   if (m_Selectiontype == 2)
@@ -1170,7 +1148,7 @@ void SplineVisualisationPlugin::InitialiseTimerSlot()
     kochanekDataNode->SetName("Kochanek Datanode");
     kochanekDataNode->SetData(realtimePointset);
     kochanekDataNode->SetProperty("pointsize", mitk::FloatProperty::New(3));
-    kochanekDataNode->SetProperty("line width", mitk::IntProperty::New(3));
+    kochanekDataNode->SetProperty("line width", mitk::FloatProperty::New(3.5));
     kochanekDataNode->SetVisibility(true, this->renderer, "visable");
     this->m_DataStorage->Add(kochanekDataNode);
   }
@@ -1188,7 +1166,7 @@ void SplineVisualisationPlugin::InitialiseTimerSlot()
     cardinalDataNode->SetData(realtimePointset);
     cardinalDataNode->SetProperty("color", mitk::ColorProperty::New(0.0f, 0.0f, 1.0f)); // set to blue
     cardinalDataNode->SetProperty("pointsize", mitk::FloatProperty::New(3));
-    cardinalDataNode->SetProperty("line width", mitk::IntProperty::New(3));
+    cardinalDataNode->SetProperty("line width", mitk::FloatProperty::New(3.5));
     cardinalDataNode->SetVisibility(true, this->renderer, "visable");
     this->m_DataStorage->Add(cardinalDataNode);
   }
@@ -1208,13 +1186,99 @@ void SplineVisualisationPlugin::InitialiseTimerSlot()
   if (m_Controls.IGTMeasurementRT->isVisible())
   {
     m_SplineDataObjectVisualisationfilter->InitialiseInputTrackingData(
-      m_Toolcount, m_Selectiontype, m_Controls.checkBoxVTKVisRT->isChecked(), m_CurrentRefDoubleSelection);
+      m_Toolcount, m_Selectiontype, m_Controls.checkBoxVTKVisRT->isChecked(), m_CurrentRefDoubleSelection, m_Debug);
   }
   if (m_Controls.m_selectedAnchorpointscheckBox->isChecked() == false)
   {
     m_CombinedTempPointset = mitk::PointSet::New();
   }
   MITK_INFO << "Initialise..." << std::endl;
+}
+
+mitk::Surface::Pointer SplineVisualisationPlugin::getUpdateSurfaceTubeData()
+{
+  vtkNew<vtkNamedColors> colors;
+  vtkNew<vtkParametricFunctionSource> functionSource;
+  functionSource->SetParametricFunction(m_Parametricspline);
+  functionSource->SetUResolution(10 * m_SplineReferencePointSet->GetSize());
+  functionSource->Update();
+
+  // changes to the name so that the datastorage can copy the datanode
+  mitk::DataNode::Pointer Referencepointsdatanode = mitk::DataNode::New();
+  Referencepointsdatanode->SetData(m_SplineReferencePointSet);
+  Referencepointsdatanode->SetProperty("color", mitk::ColorProperty::New(0.0f, 0.0f, 1.0f)); // set to blue
+  Referencepointsdatanode->SetProperty("line width", mitk::IntProperty::New(3));
+  Referencepointsdatanode->SetProperty("pointsize", mitk::IntProperty::New(5));
+  Referencepointsdatanode->SetName("Selected Measured Points");
+
+  // Interpolate the scalars
+  vtkSmartPointer<vtkTupleInterpolator> interpolatedRadius = vtkSmartPointer<vtkTupleInterpolator>::New();
+  interpolatedRadius->SetInterpolationTypeToLinear();
+  interpolatedRadius->SetNumberOfComponents(1);
+  interpolatedRadius = m_SplineVisualisationEvaluationUtil->GetInterpolatedRadiusValuesFromTupleInterpolator(
+    interpolatedRadius, m_SplineReferencePointSet);
+
+  // Generate the radius scalars
+  vtkNew<vtkDoubleArray> tubeRadius;
+  unsigned int n = functionSource->GetOutput()->GetNumberOfPoints();
+  tubeRadius->SetNumberOfTuples(n);
+  tubeRadius->SetName("TubeRadius");
+  auto tMin = interpolatedRadius->GetMinimumT();
+  auto tMax = interpolatedRadius->GetMaximumT();
+  double r = .1;
+  for (int index = 0; index <= n; index++)
+  {
+    auto t = (tMax - tMin) / (n - 1) * index + tMin;
+    interpolatedRadius->InterpolateTuple(t, &r);
+    tubeRadius->SetTuple1(index, r);
+  }
+
+  // Add the scalars to the polydata
+  auto tubePolyData = functionSource->GetOutput();
+  tubePolyData->GetPointData()->AddArray(tubeRadius);
+  tubePolyData->GetPointData()->SetActiveScalars("TubeRadius");
+
+  // tubePolyData->GetPointData()->AddArray(colors);
+  // Create the tubes
+  vtkNew<vtkTubeFilter> tuber;
+  tuber->SetInputData(tubePolyData);
+  tuber->SetNumberOfSides(m_SplineReferencePointSet->GetSize());
+  tuber->SetVaryRadiusToVaryRadiusOff();
+  tuber->SetGenerateTCoords(tMax);
+  tuber->SetRadius(7.0);
+  tuber->SetProgressText("3D Spline Tube");
+  tuber->SetGenerateTCoordsToUseScalars();
+  tuber->UpdateDataObject();
+
+  vtkSmartPointer<vtkImageData> tubeImageData = m_SplineVisualisationEvaluationUtil->convertVTKPolydataToVTKImagedata(
+    tubePolyData,
+    {static_cast<int>(tubeRadius->GetNumberOfTuples()),
+     static_cast<int>(tubeRadius->GetNumberOfTuples()),
+     static_cast<int>(tubeRadius->GetNumberOfTuples())},
+    1);
+
+  vtkNew<vtkTexture> tubeTexture;
+  tubeTexture->SetInputData(tubeImageData);
+
+  vtkNew<vtkProperty> tubeColorProp;
+  tubeColorProp->SetBaseColorTexture(tubeTexture);
+
+  // Generate MITK surface
+  mitk::Surface::Pointer surfaceToPutTextureOn = mitk::Surface::New();
+  surfaceToPutTextureOn->SetVtkPolyData(tuber->GetOutput());
+  surfaceToPutTextureOn->SetProperty(
+    "back color", mitk::ColorProperty::New(reinterpret_cast<const float *>(tubeColorProp->GetColor())));
+  surfaceToPutTextureOn->SetProperty(
+    "material.ambientCoefficient",
+    mitk::FloatProperty::New(tubeColorProp->GetAmbient())); // set to yellow 1.0f, 1.0f, 0.0f
+  surfaceToPutTextureOn->SetProperty(
+    "material.diffuseCoefficient",
+    mitk::FloatProperty::New(tubeColorProp->GetDiffuse())); // material.diffuseCoefficient
+  surfaceToPutTextureOn->SetProperty("material.specularCoefficient",
+                                     mitk::FloatProperty::New(tubeColorProp->GetSpecular()));
+  surfaceToPutTextureOn->SetProperty("material.specularPower",
+                                     mitk::FloatProperty::New(tubeColorProp->GetSpecularPower()));
+  return surfaceToPutTextureOn;
 }
 
 void SplineVisualisationPlugin::UpdateCombinedTimerSlot() {
@@ -1261,13 +1325,18 @@ void SplineVisualisationPlugin::UpdateCombinedTimerSlot() {
     }
     if (m_Selectiontype == 1)
     {
-      this->m_DataStorage->GetNamedNode("3D Tube Datanode")->SetData(m_SplineReturnDataNote->GetData());
+      m_Parametricspline.GetPointer()->SetPoints(
+        m_SplineVisualisationEvaluationUtil->ConvertMITKIntoVTKPointset(m_CombinedTempPointset));
+      m_SplineReferencePointSet = m_SplineVisualisationEvaluationUtil->GenerateSplinePoints(
+        m_Parametricspline, m_CombinedTempPointset, m_CurrentRefDoubleSelection);
+      this->m_DataStorage->GetNamedNode("3D Tube Datanode")->SetData(m_SplineReferencePointSet);
       Combined3DTubeMapperUpdate(this->m_DataStorage->GetNamedNode("3D Tube Datanode"));
+      m_SplineVisualisationEvaluationUtil->CalculateParametricErrorMeasure(
+        m_CombinedTempPointset, m_SplineReferencePointSet, "", false, true, m_Printheader);
       m_reExecuteTube = true;
     }
     if (m_Selectiontype == 2)
     {
-
       m_Parametricspline.GetPointer()->SetPoints(
         m_SplineVisualisationEvaluationUtil->ConvertMITKIntoVTKPointset(m_CombinedTempPointset));
       m_SplineReferencePointSet = m_SplineVisualisationEvaluationUtil->GenerateSplinePoints(
@@ -1314,8 +1383,7 @@ void SplineVisualisationPlugin::UpdateCombinedTimerSlot() {
 
   // update position (sequential player)
   m_SplineReturnDataNote = m_SplineDataObjectVisualisationfilter->InputTrackingData(
-    m_NaviDataSourceSelection,
-    m_DataStorage); 
+    m_NaviDataSourceSelection, m_DataStorage, m_Controls.m_checkboxAllPointsSpline->isChecked()); 
 
   if (m_Selectiontype == 0)
   {
@@ -1331,7 +1399,7 @@ void SplineVisualisationPlugin::UpdateCombinedTimerSlot() {
   if (m_Selectiontype == 2)
   {
     this->m_DataStorage->GetNamedNode("sCurve Datanode")->SetData(m_SplineReturnDataNote->GetData());
-    CombinedSplineMapperUpdate(this->m_DataStorage->GetNamedNode("sCurve Datanode"), false);
+    CombinedSplineMapperUpdate(this->m_DataStorage->GetNamedNode("sCurve Datanode"), true);
   }
   if (m_Selectiontype == 3)
   {
@@ -1346,7 +1414,9 @@ void SplineVisualisationPlugin::UpdateCombinedTimerSlot() {
   if (m_Selectiontype == 5)
   {
     this->m_DataStorage->GetNamedNode("BSpline Datanode")->SetData(m_SplineReturnDataNote->GetData());
-    CombinedSplineMapperUpdate(this->m_DataStorage->GetNamedNode("BSpline Datanode"), false);
+    Combined3DTubeMapperUpdate(this->m_DataStorage->GetNamedNode("BSpline Datanode"));
+    m_reExecuteTube = true;
+
   }
   m_reExecuteSpline = true;
   qDebug() << "Update ... " << NumUpdates << "";
@@ -1366,48 +1436,33 @@ void SplineVisualisationPlugin::StopTimer()
 
 void SplineVisualisationPlugin::Combined3DTubeMapperUpdate(mitk::DataNode::Pointer surfaceNode)
 {
+  //(only the surface geometry should be used for rendering)
+  renderer->GetDataStorage()->Remove(renderer->GetDataStorage()->GetNamedNode("ImageDatanode"));
   // execute combined Update for Tube Mapper
-  mitk::SurfaceVtkMapper3D::Pointer TubeSurfaceVTKmapper = mitk::SurfaceVtkMapper3D::New();
-  // execute combined Update for Tube Tip Mapper
-  mitk::SurfaceVtkMapper3D::Pointer TipSurfaceVtkMapper = mitk::SurfaceVtkMapper3D::New();
-  TubeSurfaceVTKmapper->SetDataNode(surfaceNode);
-  TubeSurfaceVTKmapper->SetObjectName("3d Tube Visualisation");
-  surfaceNode->SetMapper(mitk::BaseRenderer::StandardMapperSlot::Standard3D, TubeSurfaceVTKmapper);
+  m_TubeSurfaceVTKmapper =  mitk::SurfaceVtkMapper3D::New();
+  m_TubeSurfaceVTKmapper->SetDataNode(surfaceNode);
+  m_TubeSurfaceVTKmapper->SetDefaultProperties(surfaceNode, renderer);
+  surfaceNode->SetMapper(mitk::BaseRenderer::StandardMapperSlot::Standard3D, m_TubeSurfaceVTKmapper);
   // add all datanodes to the standalone datastorage
-  if (!(m_reExecuteTube))
+
+ 
+    if (!(m_reExecuteSpline))
   {
-    this->GetDataStorage()->Add(TubeSurfaceVTKmapper->GetDataNode());
-    m_TubeSurfaceVTKmapper = TubeSurfaceVTKmapper; // m_TubeGraphVTKmapper
-    if (m_Controls.NumEMTrackSensorCombobox->isEnabled() && m_Controls.checkBoxEnableTipEMTracking->isChecked())
-    {
-      this->GetDataStorage()->Add(TubeSurfaceVTKmapper->GetDataNode());
-    }
     for (int i = 0; i < this->GetDataStorage()->GetAll()->Size(); i++)
     {
       this->m_DataStorage->Add(this->GetDataStorage()->GetAll()->GetElement(i).GetPointer());
     }
-    this->m_reExecuteTube = true;
+    this->GetDataStorage()->Add(m_TubeSurfaceVTKmapper->GetDataNode());
   }
   else
   {
     // first remove old datanode from general datastorage
-    this->GetDataStorage()->Remove(this->GetDataStorage()->GetNamedNode(m_TubeSurfaceVTKmapper->GetDataNode()->GetName()));
-    // second adjust spline vtk mapper with new empty datanode
-    m_TubeSurfaceVTKmapper =
-      m_SplineVisualisationEvaluationUtil->ClearTubeVtkMapperProps(renderer, m_TubeSurfaceVTKmapper);
-    // third, add converted datanode to standalone datastorage
-    if (TubeSurfaceVTKmapper->GetDataNode() != m_TubeSurfaceVTKmapper->GetDataNode())
-    {
-      this->m_DataStorage->Add(m_TubeSurfaceVTKmapper->GetDataNode());
-    }
-    if (m_Controls.NumEMTrackSensorCombobox->isEnabled() &&
-        m_Controls.checkBoxEnableTipEMTracking->isChecked()) // checkBoxEnableTipEMTracking
-    {
-      this->GetDataStorage()->Remove(
-        this->GetDataStorage()->GetNamedNode(m_TubeSurfaceVTKmapper->GetDataNode()->GetName()));
-      this->GetDataStorage()->Add(TipSurfaceVtkMapper->GetDataNode());
-    }
+    this->GetDataStorage()->Remove(
+      this->GetDataStorage()->GetNamedNode(m_TubeSurfaceVTKmapper->GetDataNode()->GetName()));
+    // second, add converted datanode to standalone datastorage
+    this->GetDataStorage()->Add(m_TubeSurfaceVTKmapper->GetDataNode());
   }
+
   renderer->SetDataStorage(this->m_DataStorage);
   renderer->SetMapperID(mitk::BaseRenderer::StandardMapperSlot::Standard3D);
   // add standalone datastorage to the RenderingManager
@@ -1420,8 +1475,7 @@ void SplineVisualisationPlugin::CombinedSplineMapperUpdate(mitk::DataNode::Point
   // get the standard baserenderer the 3D partof the QmitkRenderWindow
   renderer->mitk::BaseRenderer::GetInstance(GetRenderWindowPart()->GetQmitkRenderWindow("3d")->GetRenderWindow());
   renderer->SetKeepDisplayedRegion(true);
-  if (spline)
-  {
+  
     // execute combined Update for Spline Mapper
     m_SplineVtkMapper->SetDataNode(Referencepointsdatanode);
     Referencepointsdatanode->SetMapper(mitk::BaseRenderer::StandardMapperSlot::Standard3D, m_SplineVtkMapper);
@@ -1441,24 +1495,6 @@ void SplineVisualisationPlugin::CombinedSplineMapperUpdate(mitk::DataNode::Point
       this->GetDataStorage()->Remove(this->GetDataStorage()->GetNamedNode(m_SplineVtkMapper->GetDataNode()->GetName()));
       this->GetDataStorage()->Add(m_SplineVtkMapper->GetDataNode());
     }
-  }
-  else
-  {
-    if (!(m_reExecuteSpline))
-    {
-      this->GetDataStorage()->Add(Referencepointsdatanode);
-
-      for (int i = 0; i < this->GetDataStorage()->GetAll()->Size(); i++)
-      {
-        this->m_DataStorage->Add(this->GetDataStorage()->GetAll()->GetElement(i).GetPointer());
-      }
-    }
-    else
-    {
-      this->GetDataStorage()->Remove(this->GetDataStorage()->GetNamedNode(Referencepointsdatanode->GetName()));
-      this->GetDataStorage()->Add(Referencepointsdatanode);
-    }
-  }
   renderer->SetDataStorage(this->m_DataStorage);
   renderer->SetMapperID(mitk::BaseRenderer::StandardMapperSlot::Standard3D);
   // add standalone datastorage to the RenderingManager
@@ -1510,6 +1546,9 @@ void SplineVisualisationPlugin::CommonTubeRenderFunction(mitk::BaseRenderer::Poi
   auto tubePolyData = functionSource->GetOutput();
   tubePolyData->GetPointData()->AddArray(tubeRadius);
   tubePolyData->GetPointData()->SetActiveScalars("TubeRadius");
+
+  
+  //tubePolyData->GetPointData()->AddArray(colors);
   // Create the tubes
   vtkNew<vtkTubeFilter> tuber;
   tuber->SetInputData(tubePolyData);
@@ -1521,10 +1560,29 @@ void SplineVisualisationPlugin::CommonTubeRenderFunction(mitk::BaseRenderer::Poi
   tuber->SetGenerateTCoordsToUseScalars();
   tuber->UpdateDataObject();
 
+  // Create a lookup table that consists of the full hue circle
+  // (from HSV).
+  auto belowRangeColor = colors->GetColor4d("Black").GetData();
+  belowRangeColor[3] = 0.2;
+  auto aboveRangeColor = colors->GetColor4d("White").GetData();
+  aboveRangeColor[3] = 0.2;
+  vtkNew<vtkLookupTable> hueLut;
+  hueLut->SetTableRange(-1.0, tMax);
+  hueLut->SetHueRange(0.667, 0);
+  hueLut->SetSaturationRange(1, 1);
+  hueLut->SetValueRange(0, 1);
+  hueLut->UseBelowRangeColorOn();
+  hueLut->SetBelowRangeColor(belowRangeColor);
+  hueLut->UseAboveRangeColorOn();
+  hueLut->SetAboveRangeColor(aboveRangeColor);
+  hueLut->SetNumberOfColors(5);
+  double *last = hueLut->GetTableValue(4);
+  hueLut->SetAboveRangeColor(last[0], last[1], last[2], 0);
+  hueLut->Build();
+
   vtkNew<vtkPolyDataMapper> tubeMapper;
   tubeMapper->SetInputConnection(tuber->GetOutputPort());
   tubeMapper->SetScalarRange(tubePolyData->GetScalarRange());
-  
 
   // Actor for the Tube
   vtkNew<vtkActor> tubeActor;
@@ -1533,41 +1591,18 @@ void SplineVisualisationPlugin::CommonTubeRenderFunction(mitk::BaseRenderer::Poi
   tubeActor->GetProperty()->SetOpacity(0.9);
   tubeActor->GetProperty()->SetLineWidth(5.5f);
 
-  std::map<string, vtkTexture*> testingColors = tubeActor->GetProperty()->GetAllTextures();
-
-  for (auto iter = testingColors.begin(); iter != testingColors.end(); ++iter)
-  {
-    MITK_INFO << "test first: " << iter->first << std::endl;
-    MITK_INFO << "test second: " << iter->second << std::endl;
-  }
-
-  vtkSmartPointer<vtkImageData> tubeImageData =
-    m_SplineVisualisationEvaluationUtil->convertVTKPolydataToVTKImagedata(tubePolyData, {100,100,100}, 1);
+  vtkSmartPointer<vtkImageData> tubeImageData = m_SplineVisualisationEvaluationUtil->convertVTKPolydataToVTKImagedata(
+    tubePolyData,
+    {static_cast<int>(tubeRadius->GetNumberOfTuples()),
+     static_cast<int>(tubeRadius->GetNumberOfTuples()),
+     static_cast<int>(tubeRadius->GetNumberOfTuples())},
+    1);
 
   vtkNew<vtkTexture> tubeTexture;
-  //tubeTexture->SetInputConnection(tubeImageData->GetOutputPort());
   tubeTexture->SetInputData(tubeImageData);
-  // tubeTexture->SetColorModeToMapScalars();
-  //tubeTexture->SetUseSRGBColorSpace(true);
-  // tubeTexture->GetImageDataInput();
 
-  //tubeTexture->InterpolateOn();
-  //tubeTexture->RepeatOff();
-  //tubeTexture->EdgeClampOn();
-  MITK_INFO << "This is the color mode: " << tubeTexture->GetColorMode() << std::endl;
-  MITK_INFO << "This is the border color : " << tubeTexture->GetBorderColor() << std::endl;
-
-  //  texture maps
-  /*std::vector<vtkSmartPointer<vtkTexture>> textureMaps;
-  for (int i = 2; i < n; ++i)
-  {
-    vtkNew<vtkTexture> texture;
-    texture->SetInputData(tuber->GetOutput());
-    texture->SetColorModeToMapScalars()
-    texture->InterpolateOff();
-    texture->RepeatOff();
-    textureMaps.push_back(texture);
-  } */
+  vtkNew<vtkProperty> tubeColorProp;
+  tubeColorProp->SetBaseColorTexture(tubeTexture);
 
   vtkNew<vtkPolyDataNormals> normals;
   normals->SetInputConnection(tuber->GetOutputPort());
@@ -1585,178 +1620,82 @@ void SplineVisualisationPlugin::CommonTubeRenderFunction(mitk::BaseRenderer::Poi
   splatter->SetScaleFactor(1.0);
   splatter->SetRadius(0.025);
 
+  // clang-format on
   vtkNew<vtkContourFilter> contour;
   contour->SetInputConnection(splatter->GetOutputPort());
   contour->SetValue(0, 0.25);
 
   vtkNew<vtkPolyDataMapper> splatMapper;
   splatMapper->SetInputConnection(contour->GetOutputPort());
-  splatMapper->ScalarVisibilityOff();
- 
-  vtkNew<vtkOpenGLPolyDataMapper> openGLPolyDataMapper;
-  openGLPolyDataMapper->SetInputConnection(tuber->GetOutputPort());
-  openGLPolyDataMapper->ScalarVisibilityOff();
-  //openGLPolyDataMapper->AddShaderReplacement(vtkShader::Geometry, "//VTK::", true, "crap_text", false);
-
-  vtkNew<vtkActor> openGLActor;
-  openGLActor->SetMapper(openGLPolyDataMapper);
-  openGLActor->GetProperty()->SetOpacity(0.6);
-  openGLActor->GetProperty()->SetLineWidth(5.5f);
+  splatMapper->SetLookupTable(hueLut);
+  splatMapper->Update();
 
   vtkNew<vtkActor> splatActor;
   splatActor->SetMapper(splatMapper);
-  // TODO make color palette visable -> green to red /good to bad
-  // set black with high specular lighting
-  //splatActor->SetTexture(tubeTexture);
-  splatActor->GetProperty()->SetBaseColorTexture(tubeTexture);
-  /*  splatActor->GetProperty()->SetAmbientColor(0.1, 0.1, 0.1);
+  splatActor->SetProperty(tubeColorProp);  
+  /*splatActor->GetProperty()->SetAmbientColor(0.1, 0.1, 0.1);
   splatActor->GetProperty()->SetDiffuseColor(0.1, 0.1, 0.1);
   splatActor->GetProperty()->SetSpecularColor(1.0, 1.0, 1.0);
-
   splatActor->GetProperty()->SetRoughness(0.1);
   splatActor->GetProperty()->SetSpecular(0.75);
   splatActor->GetProperty()->SetDiffuse(0.25);
   splatActor->GetProperty()->SetAmbient(0.25);
   splatActor->GetProperty()->SetSpecularPower(20.0);
-  splatActor->GetProperty()->SetOpacity(1.0); */
+  splatActor->GetProperty()->SetOpacity(1.0);*/
 
+  // Create a scalar bar
+  vtkNew<vtkScalarBarActor> scalarBar;
+  scalarBar->SetLookupTable(hueLut);
+  scalarBar->SetTitle("Degree Measure of an Angle");
+  scalarBar->SetNumberOfLabels(5);
 
   // get the standard baserenderer, specifically the 3D part of the QmitkRenderWindow
   renderer->mitk::BaseRenderer::GetInstance(GetRenderWindowPart()->GetQmitkRenderWindow("3d")->GetRenderWindow());
 
-   // Reference Points Q string
-  QtempString = m_SplineVisualisationEvaluationUtil->VtkQStringTextBlock(splinePointset, m_SplineReferencePointSet);
-  textPointInfo->SetInput(QtempString.toLocal8Bit().data());
-  textPointInfo->GetTextProperty()->SetFontSize(18);
-  textPointInfo->GetTextProperty()->SetJustificationToLeft();
-  textPointInfo->GetTextProperty()->SetVerticalJustificationToBottom();
-  textPointInfo->GetTextProperty()->BoldOn();
-  textPointInfo->GetTextProperty()->SetColor(1, 1, 1);
-
+  // generate texture coordinates assuming that surface and texture can be mapped 1 to 1
   vtkSmartPointer<vtkFloatArray> textureCoordinates = vtkSmartPointer<vtkFloatArray>::New();
-  textureCoordinates->SetNumberOfComponents(tubeRadius->GetNumberOfTuples()); 
+  textureCoordinates->SetNumberOfComponents(tubeRadius->GetNumberOfComponents());
+  textureCoordinates->SetNumberOfTuples(tubeRadius->GetNumberOfTuples());
   textureCoordinates->SetName("TextureCoordinates");
 
-  /*vtkShaderProperty *tubeShaderProperty = splatActor->GetShaderProperty();
-
-
-  // Clear all custom shader tag replacements
-  // The following code is mainly for regression testing as we do not have any
-  // custom shader replacements.
-  tubeShaderProperty->ClearAllVertexShaderReplacements();
-  tubeShaderProperty->ClearAllFragmentShaderReplacements();
-  tubeShaderProperty->ClearAllGeometryShaderReplacements();
-  tubeShaderProperty->ClearAllShaderReplacements();
-
-  // Use our own hardcoded shader code. Generally this is a bad idea in a
-  // general purpose program as there are so many things VTK supports that
-  // hardcoded shaders will not handle depth peeling, picking, etc, but if you
-  // know what your data will be like it can be very useful. The mapper will set
-  // a bunch of uniforms regardless of if you are using them. But feel free to
-  // use them :-)
-
-  tubeShaderProperty->SetVertexShaderCode("//VTK::System::Dec\n" // always start with this line
-    "//VTK::Output::Dec\n" // always have this line in your FS
-    "in vec4 vertexMC;\n" // frag position in VC
-    "out vec4 vertexVCVSOutput;\n" // optional normal declaration
-    // VTK::Normal::Dec
-    "in vec3 normalMC;\n"
-    "uniform mat3 normalMatrix;\n"
-    "out vec3 normalVCVSOutput;\n"
-    // extra lighting parameters
-    // VTK::Light::Dec
-    // Texture coordinates
-    // VTK::TCoord::Dec
-    // material property values
-    // VTK::Color::Dec
-    // clipping plane vars
-    // VTK::Clip::Dec
-    // camera and actor matrix values
-    "uniform mat4 MCDCMatrix;\n"
-    "uniform mat4 MCVCMatrix;\n"
-    // Apple Bug
-    // VTK::PrimID::Dec
-    // Value raster
-    // VTK::ValuePass::Dec
-    // picking support
-    // VTK::Picking::Dec
-    "void main(){\n" 
-    // VTK::CustomBegin::Impl
-    // VTK::Color::Impl
-    "normalVCVSOutput = normalMatrix * normalMC;\n"
-    // VTK::Normal::Impl
-    // // VTK::TCoord::Impl
-    // VTK::Clip::Impl
-    // VTK::PrimID::Impl
-    "vertexVCVSOutput = MCVCMatrix * vertexMC;\n"
-    "gl_Position = MCDCMatrix * vertexMC;\n"
-     // VTK::ValuePass::Impl
-    // VTK::Light::Impl
-     // VTK::Picking::Impl
-    // VTK::CustomEnd::Impl
-    "}");
-
-  tubeShaderProperty->AddVertexShaderReplacement("//VTK::Color::Impl", // dummy replacement for testing clear method
-                                 true,
-                                 "VTK::Color::Impl\n",
-                                 false);
-
-
-  tubeShaderProperty->ClearVertexShaderReplacement("//VTK::Color::Impl", true);
-
-
-  tubeShaderProperty->AddFragmentShaderReplacement("//VTK::Normal::Dec",  // replace the normal block
-                                                   true,                  // before the standard replacements
-                                                   "//VTK::Normal::Dec\n", // we still want the default
-                                                    // but we add this
-                                                   false);  // only do it once
-                                   
-  tubeShaderProperty->AddFragmentShaderReplacement("//VTK::Normal::Impl",  // replace the normal block
-                                   true,                                          // before the standard replacements
-                                   "//VTK::Normal::Impl\n"                        // we still want the default calc
-                                   "  diffuseColor = abs(normalVCVSOutput);\n", // but we add this
-                                                   false);                                        // only do it once
-
-                                                   */
-  // generate texture coordinates assuming that surface and texture can be mapped 1 to 1
-  mitk::DataNode::Pointer imageDatanode = mitk::DataNode::New();
-  imageDatanode->SetName("ImageDatanode");
   mitk::Image::Pointer textureImage = mitk::Image::New(); // * > (tubeTexture->GetInput()); // tubeTexture->GetInput()
-  textureImage->Initialize(tubeImageData);                // TODO no dimensions given
-  imageDatanode->SetData(textureImage);
+  textureImage->Initialize(tubeImageData); 
+  // imageDatanode->SetData(textureImage);
+  mitk::SmartPointerProperty::Pointer textureProperty = mitk::SmartPointerProperty::New(textureImage);
   
   // generate texture coordinates assuming that surface and texture can be mapped 1 to 1
-  /*unsigned int *dims = textureImage->GetDimensions();
-  for (unsigned int j = 0; j < dims[1]; ++j)
-  {
-    for (unsigned int i = 0; i < dims[0]; ++i)
-    {
-      int pixelID = i + j * dims[0];
-      float xNorm = (((float)i) / dims[0]);
-      float yNorm = ((float)j) / dims[1];
-      textureCoordinates->InsertTuple2(pixelID, xNorm, yNorm);
-    }
-  } */
+  unsigned int *dims = textureImage->GetDimensions(); 
+  for (unsigned int i = 0; i < dims[0]; ++i)
+      {
+        int pixelID = i + dims[0];
+        float xNorm = (((float)i) / dims[0]);
+        textureCoordinates->InsertTuple1(pixelID, xNorm);
+      }
+    
+  
   // Generate MITK surface
+  // TODO make color palette visable -> green to red /good to bad
   mitk::Surface::Pointer surfaceToPutTextureOn = mitk::Surface::New();
-  surfaceToPutTextureOn->SetVtkPolyData(static_cast<vtkPolyData *>(tuber->GetOutput()));
+  surfaceToPutTextureOn->SetVtkPolyData(tuber->GetOutput());
   surfaceToPutTextureOn->GetVtkPolyData()->GetPointData()->SetTCoords(textureCoordinates);
+  // surfaceToPutTextureOn->SetProperty("Surface.Texture", textureProperty);
+  surfaceToPutTextureOn->SetProperty("back color",
+                                     mitk::ColorProperty::New(reinterpret_cast<const float *>(tubeColorProp->GetColor())));
+  surfaceToPutTextureOn->SetProperty("material.ambientCoefficient", mitk::FloatProperty::New(tubeColorProp->GetAmbient())); // set to yellow 1.0f, 1.0f, 0.0f
+  surfaceToPutTextureOn->SetProperty("material.diffuseCoefficient",
+                           mitk::FloatProperty::New(tubeColorProp->GetDiffuse())); // material.diffuseCoefficient
+  surfaceToPutTextureOn->SetProperty("material.specularCoefficient",
+                                     mitk::FloatProperty::New(tubeColorProp->GetSpecular()));
+  surfaceToPutTextureOn->SetProperty("material.specularPower",
+                                     mitk::FloatProperty::New(tubeColorProp->GetSpecularPower())); 
   // Generate a node
   mitk::DataNode::Pointer surfaceNode = mitk::DataNode::New();
   surfaceNode->SetData(surfaceToPutTextureOn);
   surfaceNode->SetProperty("pointsize", mitk::IntProperty::New(5));
   surfaceNode->SetProperty("color mode", mitk::BoolProperty::New(true));
-  // TODO make color palette visable -> green to red /good to bad
-  // surfaceNode->SetProperty("color", mitk::ColorProperty::New(1.0f, 1.0f, 0.0f)); // set to yellow
+  surfaceNode->SetProperty("scalar visibility", mitk::BoolProperty::New(true));
   surfaceNode->SetName("Surface Node (Tube)");
-  // Make a Property and add to the node
-  //mitk::SmartPointerProperty::Pointer textureProperty = mitk::SmartPointerProperty::New(imageDatanode);
-  mitk::ColorProperty::Pointer colorProperty = dynamic_cast<mitk::ColorProperty *>(tubeTexture->GetInput()); 
-  surfaceNode->SetProperty("color", colorProperty);
-  //surfaceNode->SetProperty("Surface.Texture", textureProperty);
-
-  // surfaceNode->SetProperty("color", colorProperty);
-  // remove the image from the data storage in order to not disturb the world geometry
+  surfaceNode->Update();
   //(only the surface geometry should be used for rendering)
   renderer->GetDataStorage()->Remove(renderer->GetDataStorage()->GetNamedNode("ImageDatanode"));
   // execute combined Update for Tube Mapper
@@ -1764,10 +1703,8 @@ void SplineVisualisationPlugin::CommonTubeRenderFunction(mitk::BaseRenderer::Poi
   // execute combined Update for Tube Tip Mapper 
   mitk::SurfaceVtkMapper3D::Pointer TipSurfaceVtkMapper = mitk::SurfaceVtkMapper3D::New();
   TubeSurfaceVTKmapper->SetDataNode(surfaceNode);
+  TubeSurfaceVTKmapper->SetDefaultProperties(surfaceNode);
   TubeSurfaceVTKmapper->SetObjectName("3d Tube Visualisation");
-  //TubeSurfaceVTKmapper->ApplyColorAndOpacityProperties(renderer, openGLActor);
-  //TubeSurfaceVTKmapper->ApplyShaderProperties(renderer);
-  // TubeSurfaceVTKmapper->ApplyAllProperties(renderer, openGLActor); 
   surfaceNode->SetMapper(mitk::BaseRenderer::StandardMapperSlot::Standard3D, TubeSurfaceVTKmapper);
   // add all datanodes to the standalone datastorage
   if (!(m_reExecuteTube))
@@ -1836,14 +1773,11 @@ void SplineVisualisationPlugin::CommonTubeRenderFunction(mitk::BaseRenderer::Poi
     renderWindowInteractor->SetRenderWindow(renderWindow);
     renderWindowInteractor2->SetRenderWindow(renderWindow2);
     vtkrenderer->AddActor(tubeActor);
-    vtkrenderer2->AddActor(openGLActor);
+    vtkrenderer->AddActor(scalarBar);
+    vtkrenderer2->AddActor(splatActor);
+    vtkrenderer2->AddActor(scalarBar);
     vtkrenderer->SetBackground(colors->GetColor3d("SlateGray").GetData());
     vtkrenderer2->SetBackground(colors->GetColor3d("SlateGray").GetData());
-    // Correct the vtkwindow positioning of the textPointInfo
-    int *winSize = renderWindow->GetSize();
-    double size[2] = {0};
-    textPointInfo->GetSize(vtkrenderer, size);
-    textPointInfo->SetPosition(winSize[0] - size[0] - 30, winSize[1] - size[1] - 10);
     // Render the scene
     renderWindowInteractor->Initialize();
     renderWindowInteractor2->Initialize();

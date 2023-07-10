@@ -25,7 +25,7 @@
      <item>
       <widget class="QTabWidget" name="AllQTabsWidget">
        <property name="currentIndex">
-        <number>2</number>
+        <number>1</number>
        </property>
        <widget class="QWidget" name="threeDsplineInstrumentTracking">
         <property name="enabled">
@@ -581,6 +581,13 @@
              </widget>
             </item>
            </layout>
+          </item>
+          <item>
+           <widget class="QCheckBox" name="m_checkboxAllPointsSpline">
+            <property name="text">
+             <string>Show the whole endoscope travel path</string>
+            </property>
+           </widget>
           </item>
           <item>
            <widget class="QLabel" name="m_TrackingControlLabel">
@@ -1659,7 +1666,7 @@ Mode</string>
           </rect>
          </property>
         </widget>
-        <widget class="QPushButton" name="pushButton_3">
+        <widget class="QPushButton" name="m_removeLocalROIButton">
          <property name="geometry">
           <rect>
            <x>680</x>
@@ -1669,10 +1676,10 @@ Mode</string>
           </rect>
          </property>
          <property name="text">
-          <string>PushButton</string>
+          <string>Remove</string>
          </property>
         </widget>
-        <widget class="QPushButton" name="m_addlocalcontextButton">
+        <widget class="QPushButton" name="m_addLocalContextButton">
          <property name="geometry">
           <rect>
            <x>580</x>

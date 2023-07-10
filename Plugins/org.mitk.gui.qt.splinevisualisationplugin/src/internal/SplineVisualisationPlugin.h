@@ -172,6 +172,8 @@ public:
    */
   ~SplineVisualisationPlugin();
 
+  mitk::Surface::Pointer getUpdateSurfaceTubeData();
+
   void InitialiseTimerSlot();
 
   void StoreUISettings();
@@ -188,7 +190,7 @@ public:
 
   void CombinedSplineMapperUpdate(mitk::DataNode::Pointer Referencepointsdatanode, bool spline);
 
-  void Combined3DTubeMapperUpdate(mitk::DataNode::Pointer datanode);
+  void Combined3DTubeMapperUpdate(mitk::DataNode::Pointer datanode); 
 
   void CombinedSplineRenderFunction(mitk::PointSet::Pointer combinedPointset);
 

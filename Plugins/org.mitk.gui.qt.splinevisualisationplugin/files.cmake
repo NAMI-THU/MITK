@@ -8,6 +8,7 @@ set(INTERNAL_CPP_FILES
   mitkSplineDataObjectVisualizationFilter.cpp
   mitkSplineVisualisationEvaluationUtil.cpp
   QmitkMITKIGTTrackingToolboxViewWorker.cpp
+  mitkSplineVisualisationPluginTestSuite.cpp
 )
 
 set(UI_FILES
@@ -21,6 +22,10 @@ set(MOC_H_FILES
   src/internal/QmitkMITKIGTTrackingToolboxViewWorker.h
   src/internal/mitkSplineVisualisationEvaluationUtil.h
   src/internal/ui_QmitkMITKIGTTrackingToolboxViewControls.h
+)
+
+set(MODULE_TESTS
+  mitkSplineVisualisationPluginTestSuite.cpp
 )
 
 # list of resource files which can be used by the plug-in
