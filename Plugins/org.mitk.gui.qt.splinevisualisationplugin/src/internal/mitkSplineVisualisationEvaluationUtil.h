@@ -23,7 +23,6 @@ found in the LICENSE file.
 #include <mitkSurfaceVtkMapper3D.h>
 
 // VTK imports
-#include <vtkNamedColors.h>
 #include <vtkParametricSpline.h>
 #include <vtkTestUtilities.h>
 #include <vtkTupleInterpolator.h>
@@ -39,7 +38,7 @@ class SplineVisualisationPlugin;
  * \ingroup IGT //MITKIGT_EXPORT
 
  */
-class SplineVisualisationEvaluationUtil : public mitk::NavigationDataToNavigationDataFilter
+class SplineVisualisationEvaluationUtil
 {
 public:
 	
@@ -80,7 +79,8 @@ public:
 
   double GetMinimumOfMap(std::map<double, double> inputMap);
 
-  mitk::PointSet::Pointer GenerateAdditionalAnchorpoints(mitk::PointSet::Pointer Anchorpoints);
+  mitk::PointSet::Pointer GenerateAdditionalAnchorpoints(mitk::PointSet::Pointer Anchorpoints, int anchorpointsToGen);
+
 
   vtkPoints *ConvertMITKIntoVTKPointset(mitk::PointSet::Pointer pointSet);
 
@@ -126,7 +126,7 @@ public:
                                        bool writeToFile,
                                        bool writeAllToFile,
                                        bool printheader);
-  double CalculateAVGVTKPoints(vtkSmartPointer<vtkPoints> inputPoints);
+  double CalculateAVGVTKPoints(mitk::PointSet::Pointer inputPoints, int xyz);
 
   void WriteToErrorDataFile(std::string MSEInputs,
                             std::string RMSEInputs,
@@ -138,10 +138,12 @@ public:
 
   double RoundUp(double value);
 
-  vtkSmartPointer<vtkImageData> convertVTKPolydataToVTKImagedata(vtkSmartPointer<vtkPolyData> polydata,
+ vtkSmartPointer<vtkImageData> convertVTKPolydataToVTKImagedata(vtkSmartPointer<vtkPolyData> polydata,
                                                                  std::vector<int> dimensions,
                                                                  int padding);
   
+  vtkSmartPointer<vtkTupleInterpolator> GetInterpolatedRadiusValuesFromTupleInterpolatorTime(
+    vtkSmartPointer<vtkTupleInterpolator> interpolatedRadius, mitk::PointSet::Pointer refPointSet);
 
 protected:
   // PointSet

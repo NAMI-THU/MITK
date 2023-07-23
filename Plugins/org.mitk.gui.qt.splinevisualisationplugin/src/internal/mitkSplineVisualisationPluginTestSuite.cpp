@@ -168,8 +168,7 @@ public:
       renderingTestHelper.GetDataStorage()->GetNode(mitk::NodePredicateDataType::New("Surface"))->GetData());
 
     m_SplineVisualisationPlugin->CommonTubeRenderFunction(m_SplineVisualisationPlugin->renderer,
-                                                          m_SplineVisualisationPlugin->m_Parametricspline,
-                                                          m_SplineVisualisationPlugin->m_SplineReferencePointSet);
+                                                          m_SplineVisualisationPlugin->m_Parametricspline);
       // Convert vector of strings to argc/argv
       mitk::RenderingTestHelper::ArgcHelperClass arg(m_CommandlineArgs);
     CPPUNIT_ASSERT_MESSAGE(

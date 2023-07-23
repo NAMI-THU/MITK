@@ -74,6 +74,7 @@ public:
   int m_CurrentSensoryIndex;
   int m_SelectionType;
   bool m_appendPointset;
+  int m_Timestep;
   std::vector<mitk::NavigationData::Pointer> m_VecEMBaseData;
 
   mitk::NavigationToolStorage::Pointer m_ToolStorage; // class wide instantiation for the tool storage
@@ -81,12 +82,14 @@ public:
   mitk::TrackingDeviceType::pointer m_TrackingDeviceType; // class wide instantiation for tracking device type
   mitk::Geometry3D::Pointer m_ToolIconVisualization;
   mitk::VirtualTrackingDevice::Pointer Emtracker;
-  mitk::NavigationData::Pointer EmTool0, EmTool1, EmTool2, EmTool3; // // class wide instantiation of all possible tools (currently #4 available)
+  mitk::NavigationData::Pointer EmTool0, EmTool1, EmTool2, EmTool3, EmTool4, EmTool5, EmTool6, EmTool7; // // class wide instantiation of all possible tools (currently #4 available)
   mitk::ScalarType Bounds[6];
   mitk::TrackingDeviceSource::Pointer Emsource;
   mitk::DataInteractor::Pointer DataInteractor;
   mitk::PointSet::Pointer m_SplineReferencePointSet;
   mitk::PointSet::Pointer m_combinedPointSet;
+  mitk::PointSet::Pointer m_lastAnchorPointSet;
+
 
   mitk::DataNode::Pointer OutputDataNode;
   mitk::DataNode::Pointer SplineNode;
@@ -125,7 +128,8 @@ public:
 
   mitk::DataNode::Pointer Convert3DTubeRepresentation(mitk::PointSet::Pointer AnchorPointSet);
 
-  mitk::DataNode::Pointer ConvertKochanekSplineRepresentation(mitk::PointSet::Pointer AnchorPointSet);
+  mitk::DataNode::Pointer ConvertKochanekSplineRepresentation(mitk::PointSet::Pointer AnchorPointSet,
+                                                              bool optimizsation);
 
   mitk::DataNode::Pointer ConvertCardinalSplineRepresentation(mitk::PointSet::Pointer AnchorPointSet);
 
@@ -147,6 +151,7 @@ public:
                           vtkActor *sphereAnchorPointActor,
                           vtkSmartPointer<vtkTextActor> textSource);
 
+  mitk::PointSet::Pointer GettingCombinedPointset(mitk::PointSet::Pointer AnchorPointSet);
 
   mitk::BaseData::Pointer GetRepresentationObject(unsigned int idx) const;
 

@@ -85,9 +85,10 @@ class SplineVisualisationPlugin : public QmitkAbstractView,
 
 public:
 
-  /** @brief This timer updates the IGT pipline and also the logging filter if logging is activated.*/
+  
   static const char *ID_ARRAY; // Signature unique identifier
   QTimer *m_TrackingRenderTimer;
+  /** @brief This timer updates the IGT pipline and also the logging filter if logging is activated.*/
   QTimer *m_TrackingLoggingTimer;
   QTimer *m_TimeoutTimer;
   QTimer *m_PointSetTimer;
@@ -188,7 +189,7 @@ public:
 
   void StopTrackingMechanism();
 
-  void CombinedSplineMapperUpdate(mitk::DataNode::Pointer Referencepointsdatanode, bool spline);
+  void CombinedSplineMapperUpdate(mitk::DataNode::Pointer Referencepointsdatanode);
 
   void Combined3DTubeMapperUpdate(mitk::DataNode::Pointer datanode); 
 
@@ -221,8 +222,8 @@ public:
   /*
    * \brief for spline Generation
    */
-  void RenderWindowPartActivated(mitk::IRenderWindowPart *renderWindowPart);
-  void RenderWindowPartDeactivated(mitk::IRenderWindowPart *renderWindowPart);
+  void RenderWindowPartActivated(mitk::IRenderWindowPart *renderWindowPart) override;
+  void RenderWindowPartDeactivated(mitk::IRenderWindowPart *renderWindowPart) override;
 
   void CommonBsplineRenderFunction(mitk::BaseRenderer::Pointer renderer, 
                                   vtkParametricSpline* spline);
@@ -230,8 +231,7 @@ public:
   void CommonSplineRenderFunction(mitk::BaseRenderer *renderer);
 
   void CommonTubeRenderFunction(mitk::BaseRenderer::Pointer renderer,
-                                vtkParametricSpline *spline,
-                                mitk::PointSet::Pointer splinePointset);
+                                vtkParametricSpline *spline);
 
   QString SetPointSetText();
 

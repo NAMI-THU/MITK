@@ -98,6 +98,16 @@ See LICENSE.txt or http://www.mitk.org for details.
 #include <opencv2/core.hpp>
 #include <vtkPiecewiseFunction.h>
 #include <vtkUnstructuredGrid.h>
+#include <vtkPointLocator.h>
+#include <vtkShepardKernel.h>
+#include <vtkGaussianKernel.h>
+#include <vtkVoronoiKernel.h>
+#include <vtkLinearKernel.h>
+#include <vtkPointInterpolator.h>
+#include <windows.h>
+#include <vtkMath.h>
+#include "vtkBoxMuellerRandomSequence.h"
+
 
 std::vector<double> SplineVisualisationEvaluationUtil::TimeStamp_Tool0(82);
 std::vector<double> SplineVisualisationEvaluationUtil::Valid_Tool0(82);
@@ -126,7 +136,15 @@ std::vector<double> SplineVisualisationEvaluationUtil::QX_Tool2(82);
 std::vector<double> SplineVisualisationEvaluationUtil::QY_Tool2(82);
 std::vector<double> SplineVisualisationEvaluationUtil::QZ_Tool2(82);
 std::vector<double> SplineVisualisationEvaluationUtil::QR_Tool2(82);
-
+std::vector<double> SplineVisualisationEvaluationUtil::TimeStamp_Tool3(82);
+std::vector<double> SplineVisualisationEvaluationUtil::Valid_Tool3(82);
+std::vector<double> SplineVisualisationEvaluationUtil::X_Tool3(82);
+std::vector<double> SplineVisualisationEvaluationUtil::Y_Tool3(82);
+std::vector<double> SplineVisualisationEvaluationUtil::Z_Tool3(82);
+std::vector<double> SplineVisualisationEvaluationUtil::QX_Tool3(82);
+std::vector<double> SplineVisualisationEvaluationUtil::QY_Tool3(82);
+std::vector<double> SplineVisualisationEvaluationUtil::QZ_Tool3(82);
+std::vector<double> SplineVisualisationEvaluationUtil::QR_Tool3(82);
 
 #define vtkSPtr vtkSmartPointer
 #define vtkSPtrNew(Var, Type) vtkSPtr<Type> Var = vtkSPtr<Type>::New();
@@ -317,7 +335,7 @@ mitk::PointSet::Pointer SplineVisualisationEvaluationUtil::KdTreeLocator(mitk::P
   vtkNew<vtkPolyData> polyGTData;
   polyGTData->SetPoints(ConvertMITKIntoVTKPointset(groundtruth));
 
-  vtkNew<vtkKdTreePointLocator> locatorGT;
+  vtkNew<vtkKdTreePointLocator> locatorGT; 
   locatorGT->SetDataSet(polyGTData);
 
   double x[3];
@@ -433,8 +451,17 @@ void SplineVisualisationEvaluationUtil::CalculateParametricErrorMeasure(mitk::Po
   }
 }
 
-double SplineVisualisationEvaluationUtil::CalculateAVGVTKPoints(vtkSmartPointer<vtkPoints> inputPoints) {
-  return 0.0;
+double SplineVisualisationEvaluationUtil::CalculateAVGVTKPoints(mitk::PointSet::Pointer inputPoints, int xyz)
+{
+  double result =0;
+  for (auto iter = inputPoints->Begin(); iter != inputPoints->End(); ++iter)
+  {
+    result += iter->Value()[xyz];
+  }
+
+  result = result / inputPoints->GetSize();
+
+  return result;
   }
 
 /**
@@ -447,14 +474,17 @@ double SplineVisualisationEvaluationUtil::CalculateDirectionalDerivativeDeviatio
                                             mitk::PointSet::Pointer measuredvalues)
 {
   // f(x,y,z) is not known
-  /*vtkNew<vtkPoints> mVPartialDu, mVPartialDv, mVPartialDw;
-  vtkNew<vtkPoints> gTPartialDu, gTPartialDv, gTPartialDw;
-  vtkSmartPointer<vtkParametricFunction> groundTruthFunction;
-  vtkSmartPointer<vtkParametricFunction> measuredValuesFunction;
-  groundTruthFunction->SetDerivativesAvailable(true);
+  mitk::PointSet::Pointer mVPartialDu, mVPartialDv, mVPartialDw;
+  mitk::PointSet::Pointer gTPartialDu, gTPartialDv, gTPartialDw;
+  vtkNew<vtkParametricSpline> groundTruthFunction;
+  groundTruthFunction->SetPoints(ConvertMITKIntoVTKPointset(groundtruth));
+  vtkNew<vtkParametricSpline> measuredValuesFunction ;
+  measuredValuesFunction->SetPoints(ConvertMITKIntoVTKPointset(measuredvalues));
+  /* groundTruthFunction->SetDerivativesAvailable(true);
   groundTruthFunction->SetMaximumU(groundtruth.GetPointer()->End().Value()[0]);
   groundTruthFunction->SetMaximumV(groundtruth.GetPointer()->End().Value()[1]);
   groundTruthFunction->SetMaximumW(groundtruth.GetPointer()->End().Value()[2]);
+  */
   double uvw[3];
   double Pt[3];
   double Duvw[9];
@@ -465,7 +495,14 @@ double SplineVisualisationEvaluationUtil::CalculateDirectionalDerivativeDeviatio
   for (auto iterMV = measuredvalues.GetPointer()->Begin(); iterMV != measuredvalues.GetPointer()->End(); ++iterMV)
   {
     mitk::Point3D first = iterMV.Value();
-    ++iterMV;
+    if (iterMV != groundtruth.GetPointer()->End())
+    {
+      ++iterMV;
+    }
+    else
+    {
+      break;
+    }
     mitk::Point3D second = iterMV.Value();
     uvw[0] = first[0] - second[0];
     uvw[1] = first[1] - second[1];
@@ -473,51 +510,68 @@ double SplineVisualisationEvaluationUtil::CalculateDirectionalDerivativeDeviatio
     measuredValuesFunction->Evaluate(uvw, Pt, Duvw);
     // mitk::Vector3D resultVec = (first[0] - second[0], first[1] - second[1], first[2] - second[2]);
     // getting partial derivatives 
-    mVPartialDu-> InsertNextPoint(Duvw[0], Duvw[1], Duvw[2]);
-    mVPartialDv->InsertNextPoint(Duvw[3], Duvw[4], Duvw[5]);
-    mVPartialDw->InsertNextPoint(Duvw[6], Duvw[7], Duvw[8]);
+    mVPartialDu->InsertPoint(Duvw[0], Duvw[1], Duvw[2]);
+    mVPartialDv->InsertPoint(Duvw[3], Duvw[4], Duvw[5]);
+    mVPartialDw->InsertPoint(Duvw[6], Duvw[7], Duvw[8]);
   }
   // first do the mean of each x,y,z, of the groundtruth
   for (auto iterGT = groundtruth.GetPointer()->Begin(); iterGT != groundtruth.GetPointer()->End(); ++iterGT)
   {
     mitk::Point3D first = iterGT.Value();
-    ++iterGT;
+    if (iterGT != groundtruth.GetPointer()->End())
+    {
+      ++iterGT;
+    }
+    else
+    {
+      break;
+    }
     mitk::Point3D second = iterGT.Value();
     uvw[0] = first[0] - second[0];
     uvw[1] = first[1] - second[1];
     uvw[2] = first[2] - second[2];
     groundTruthFunction->Evaluate(uvw, Pt, Duvw);
     // getting partial derivatives 
-    gTPartialDu->InsertNextPoint(Duvw[0], Duvw[1], Duvw[2]);
-    gTPartialDv->InsertNextPoint(Duvw[3], Duvw[4], Duvw[5]);
-    gTPartialDw->InsertNextPoint(Duvw[6], Duvw[7], Duvw[8]);
+    gTPartialDu->InsertPoint(Duvw[0], Duvw[1], Duvw[2]);
+    gTPartialDv->InsertPoint(Duvw[3], Duvw[4], Duvw[5]);
+    gTPartialDw->InsertPoint(Duvw[6], Duvw[7], Duvw[8]);
   }
 
  
   MITK_INFO << "The AVG GT partial derivatives : "
-            << "u:" << RoundUp(CalculateAVGVTKPoints(gTPartialDu))
-            << " v:" << RoundUp(CalculateAVGVTKPoints(gTPartialDv))
-            << " w:" << RoundUp(CalculateAVGVTKPoints(gTPartialDw)) << std::endl;
+            << "u:" << RoundUp(CalculateAVGVTKPoints(gTPartialDu,0))
+            << " v:" << RoundUp(CalculateAVGVTKPoints(gTPartialDv,1))
+            << " w:" << RoundUp(CalculateAVGVTKPoints(gTPartialDw,2)) << std::endl;
   MITK_INFO << "The AVG MV partial derivatives : "
-            << "u:" << RoundUp(CalculateAVGVTKPoints(mVPartialDu))
-            << " v:" << RoundUp(CalculateAVGVTKPoints(mVPartialDv))
-            << " w:" << RoundUp(CalculateAVGVTKPoints(mVPartialDw)) << std::endl;
+            << "u:" << RoundUp(CalculateAVGVTKPoints(mVPartialDu,0))
+            << " v:" << RoundUp(CalculateAVGVTKPoints(mVPartialDv,1))
+            << " w:" << RoundUp(CalculateAVGVTKPoints(mVPartialDw,2)) << std::endl;
 
+  // (Du_mV - Du_gT)/ DU_gt
   MITK_INFO << "The Directional Derivative Deviation Error for the polynomial Interpolant : " << "u:"
-            << abs(RoundUp(CalculateAVGVTKPoints(mVPartialDu))) -
-                 abs(RoundUp(CalculateAVGVTKPoints(gTPartialDu))) / abs(RoundUp(CalculateAVGVTKPoints(gTPartialDu)))
-            << " v:"
-            << abs(RoundUp(CalculateAVGVTKPoints(mVPartialDu))) -
-                 abs(RoundUp(CalculateAVGVTKPoints(gTPartialDu))) / abs(RoundUp(CalculateAVGVTKPoints(gTPartialDu)))
-            << " w:"
-            << abs(RoundUp(CalculateAVGVTKPoints(mVPartialDu))) -
-                 abs(RoundUp(CalculateAVGVTKPoints(gTPartialDu))) / abs(RoundUp(CalculateAVGVTKPoints(gTPartialDu)))
+            << abs(RoundUp(CalculateAVGVTKPoints(mVPartialDu,0))) -
+                 abs(RoundUp(CalculateAVGVTKPoints(gTPartialDu,0))) / abs(RoundUp(CalculateAVGVTKPoints(gTPartialDu,0)))
+            << " v:"   // (Dv_mV - Dv_gT)/ Dv_gt
+            << abs(RoundUp(CalculateAVGVTKPoints(mVPartialDu,1))) -
+                 abs(RoundUp(CalculateAVGVTKPoints(gTPartialDu,1))) / abs(RoundUp(CalculateAVGVTKPoints(gTPartialDu,1)))
+            << " w:"   // (Dw_mV - Dw_gT)/ Dw_gt
+            << abs(RoundUp(CalculateAVGVTKPoints(mVPartialDu,2))) -
+                 abs(RoundUp(CalculateAVGVTKPoints(gTPartialDu,2))) / abs(RoundUp(CalculateAVGVTKPoints(gTPartialDu,2)))
             << std::endl;
 
+  // calculate length of directional derivitive 
 
-            */
+  double lengthDirecitonDerivitive =
+    std::sqrt(std::pow(abs(RoundUp(CalculateAVGVTKPoints(mVPartialDu, 0))) -
+              abs(RoundUp(CalculateAVGVTKPoints(gTPartialDu, 0))) /
+                abs(RoundUp(CalculateAVGVTKPoints(gTPartialDu, 0))),2) +
+              std::pow(abs(RoundUp(CalculateAVGVTKPoints(mVPartialDu, 1))) -
+      abs(RoundUp(CalculateAVGVTKPoints(gTPartialDu, 1))) / abs(RoundUp(CalculateAVGVTKPoints(gTPartialDu, 1))),2) +
+      std::pow(abs(RoundUp(CalculateAVGVTKPoints(mVPartialDu, 2))) -
+      abs(RoundUp(CalculateAVGVTKPoints(gTPartialDu, 2))) / abs(RoundUp(CalculateAVGVTKPoints(gTPartialDu, 2))), 2));
 
-  return 0.0;
+  MITK_INFO << "Directional derivitive length " << lengthDirecitonDerivitive << std::endl;
+  return lengthDirecitonDerivitive ;
 }
 
 
@@ -578,11 +632,12 @@ void SplineVisualisationEvaluationUtil::SetCSVPointset(mitk::PointSet::Pointer i
 
 QString SplineVisualisationEvaluationUtil::SearchForLogfiles()
 {
-  const QString dir_path = "../../../../mitk/Plugins/org.mitk.gui.qt.splinevisualisationplugin/resources/";
-  std::ifstream ifs("../../../../mitk/Plugins/org.mitk.gui.qt.splinevisualisationplugin/resources/");
+
+  std::ifstream ifs(MITK_ROOT);
   QString logfilePath = QFileDialog::getOpenFileName(m_SplineVisualisationPlugin->GetMControls().AllQTabsWidget,
                                                      m_SplineVisualisationPlugin->tr("Open File"),
-                                                     dir_path,
+                                                     MITK_ROOT
+                                                    ,
                                                      m_SplineVisualisationPlugin->tr("Text Files (*.csv *.xml *.txt)"));
   MITK_INFO << logfilePath << "\n" << std::endl;
   return logfilePath;
@@ -613,7 +668,7 @@ void SplineVisualisationEvaluationUtil::ReadCSVPoints()
   // iterate through the entire file and select each tool value
   while (std::getline(file, subString, *delimiter))
   {
-    MITK_INFO << "Test:"
+    MITK_INFO << "current Line:"
               << " k : " << k << " sum: " << sum << " Line: " << subString << std::endl;
     if (k == TimeStamp_Tool0.size())
     {
@@ -787,10 +842,71 @@ void SplineVisualisationEvaluationUtil::ReadCSVPoints()
         pos = subString.find("\n");
         this->QR_Tool2[k] = stold(subString);
         MITK_INFO << "QR_Tool2 " << sum << ":" << subString << std::endl;
+        if (countOfEntries == 27)
+        {
+          sum = 0;
+          k++;
+        }
+        else
+        {
+          sum++;
+        }
+        break;
+      case 27:
+        pos = subString.find("\n");
+        this->TimeStamp_Tool3[k] = stold(subString);
+        MITK_INFO << "TimeStamp_Tool3 " << sum << ":" << subString << std::endl;
+        sum++;
+        break;
+      case 28:
+        pos = subString.find("\n");
+        this->Valid_Tool3[k] = stold(subString);
+        MITK_INFO << "Valid_Tool3 " << sum << ":" << subString << std::endl;
+        sum++;
+        break;
+      case 29:
+        pos = subString.find("\n");
+        this->X_Tool3[k] = stold(subString);
+        MITK_INFO << "X_Tool3 " << sum << ":" << subString << std::endl;
+        sum++;
+        break;
+      case 30:
+        pos = subString.find("\n");
+        this->Y_Tool3[k] = stold(subString);
+        MITK_INFO << "Y_Tool3 " << sum << ":" << subString << std::endl;
+        sum++;
+        break;
+      case 31:
+        pos = subString.find("\n");
+        this->Z_Tool3[k] = stold(subString);
+        MITK_INFO << "Z_Tool3 " << sum << ":" << subString << std::endl;
+        sum++;
+        break;
+      case 32:
+        pos = subString.find("\n");
+        this->QX_Tool3[k] = stold(subString);
+        MITK_INFO << "QX_Tool3 " << sum << ":" << subString << std::endl;
+        sum++;
+        break;
+      case 33:
+        pos = subString.find("\n");
+        this->QY_Tool3[k] = stold(subString);
+        MITK_INFO << "QY_Tool3 " << sum << ":" << subString << std::endl;
+        sum++;
+        break;
+      case 34:
+        pos = subString.find("\n");
+        this->QZ_Tool3[k] = stold(subString);
+        MITK_INFO << "QZ_Tool3 " << sum << ":" << subString << std::endl;
+        sum++;
+        break;
+      case 35:
+        pos = subString.find("\n");
+        this->QR_Tool3[k] = stold(subString);
+        MITK_INFO << "QR_Tool3 " << sum << ":" << subString << std::endl;
         sum = 0; // sum=1;
         k++;
         break;
-
       default:
         MITK_INFO << "Error: Something went wrong!" << std::endl;
     }
@@ -894,13 +1010,13 @@ mitk::PointSet::Pointer SplineVisualisationEvaluationUtil::GetKochanekOptimisati
 
   m_SplineVisualisationPlugin->SetGroundTruthInPointSetListWidget();
   // best in class bais, continuity, tension calc
-  //TODO make Pivot Search for best results , fastest search time
+  //TODO make Bidirectional search for best results , fastest search time
   auto iter = kochVec.begin();
-  for (double i = 0.0; i <= 1.0; i = i + 0.1)
+  for (double i = -0.3; i <= 0.3; i = i + 0.1)
   {
-    for (double j = 0.0; j <= 1.0; j = j + 0.1)
+    for (double j = -1.0; j <= 1.0; j = j + 0.1)
     {
-      for (double k = 0.0; k <= 1.0; k = k + 0.1)
+      for (double k = -1.0; k <= 1.0; k = k + 0.1)
       {
         iter->GetPointer()->SetDefaultBias(i);
         iter->GetPointer()->SetDefaultContinuity(j);
@@ -980,7 +1096,9 @@ mitk::SurfaceVtkMapper3D::Pointer SplineVisualisationEvaluationUtil::ClearTubeVt
 
 
 vtkSmartPointer<vtkImageData> SplineVisualisationEvaluationUtil::convertVTKPolydataToVTKImagedata(
-  vtkSmartPointer<vtkPolyData> polydata, std::vector<int> dimensions, int padding = 1)
+  vtkSmartPointer<vtkPolyData> polydata,
+  std::vector<int> dimensions,
+  int padding = 1)
 {
   double xmin = polydata->GetBounds()[0];
   double xmax = polydata->GetBounds()[1];
@@ -1020,9 +1138,8 @@ vtkSmartPointer<vtkImageData> SplineVisualisationEvaluationUtil::convertVTKPolyd
   image->AllocateScalars(VTK_UNSIGNED_CHAR, 1);
   const int inval = 255;
   const int outval = 0;
-  //TODO fix heap corruption problem
+
   for (int i = 0; i != image->GetNumberOfPoints(); ++i){
-    // MITK_INFO << "i: " << i << std::endl;
     image->GetPointData()->GetScalars()->SetTuple1(i, inval);
   }
 
@@ -1116,16 +1233,38 @@ vtkSmartPointer<vtkTupleInterpolator>
       {
         rad = 4.5;
       }
-      else if (0.01 < abs(xDiffrence) && abs(xDiffrence) < 5 || 0.01 < abs(yDiffrence) && abs(yDiffrence) < 5 ||
-          0.01 < abs(zDiffrence) && abs(zDiffrence) < 5)
+      else if (0.01 < abs(xDiffrence) && abs(xDiffrence) < 2.5 || 0.01 < abs(yDiffrence) && abs(yDiffrence) < 2.5 ||
+               0.01 < abs(zDiffrence) && abs(zDiffrence) < 2.5)
       {
         rad = 5.0;
+      }
+      else if (0.01 < abs(xDiffrence) && abs(xDiffrence) < 2.5 || 0.01 < abs(yDiffrence) && abs(yDiffrence) < 2.5 ||
+          0.01 < abs(zDiffrence) && abs(zDiffrence) < 2.5)
+      {
+        rad = 5.5;
       }
       if (m_Debug)
       {
         MITK_INFO << "index: " << iter.Index() << " selected rad: " << rad << std::endl;
       }
       interpolatedRadius->AddTuple(iter.Index(), &rad);
+  }
+  return interpolatedRadius;
+}
+
+vtkSmartPointer<vtkTupleInterpolator>
+  SplineVisualisationEvaluationUtil::GetInterpolatedRadiusValuesFromTupleInterpolatorTime(
+    vtkSmartPointer<vtkTupleInterpolator> interpolatedRadius, mitk::PointSet::Pointer refPointSet)
+{
+  double rad = 5;
+  for (auto iter = refPointSet->Begin(); iter != refPointSet->End(); ++iter)
+  {
+    rad = rad - 0.15;
+    if (m_Debug)
+    {
+      MITK_INFO << "index: " << iter.Index() << " selected rad: " << rad << std::endl;
+    }
+    interpolatedRadius->AddTuple(iter.Index(), &rad);
   }
   return interpolatedRadius;
 }
@@ -1174,63 +1313,60 @@ double SplineVisualisationEvaluationUtil::GetMinimumOfMap(std::map<double, doubl
   return minIter == inputMap.end() ? -1 : minIter->first;
 }
 
-// see for Reference @ https://www.mail-archive.com/mitk-users@lists.sourceforge.net/msg06119.html
-double SplineVisualisationEvaluationUtil::GetconvertedPixelSizeInMM(mitk::BaseRenderer *renderer, const mitk::Point3D &pos)
+
+
+
+
+mitk::PointSet::Pointer SplineVisualisationEvaluationUtil::GenerateAdditionalAnchorpoints(
+  mitk::PointSet::Pointer Anchorpoints, int anchorpointsToGen)
 {
-  renderer->GetVtkRenderer()->SetWorldPoint(pos[0], pos[1], pos[2], 1.0);
-  renderer->GetVtkRenderer()->WorldToDisplay();
-  double displayp[3];
-  renderer->GetVtkRenderer()->GetDisplayPoint(displayp);
-  displayp[0] += 1;
-  renderer->GetVtkRenderer()->SetDisplayPoint(displayp);
-  renderer->GetVtkRenderer()->DisplayToWorld();
-  mitk::Point3D pos2;
-  mitk::vtk2itk(renderer->GetVtkRenderer()->GetWorldPoint(), pos2);
-
-  return pos.EuclideanDistanceTo(pos2);
-}
-
-
-mitk::PointSet::Pointer SplineVisualisationEvaluationUtil::GenerateAdditionalAnchorpoints(mitk::PointSet::Pointer Anchorpoints)
-{
-  int i = 1;
+  int i = 0;
+  vtkSmartPointer<vtkBoxMuellerRandomSequence> randomSequence = vtkSmartPointer<vtkBoxMuellerRandomSequence>::New();
   mitk::PointSet::Pointer tempAnchorPoints = mitk::PointSet::New();
   mitk::BaseGeometry::Pointer baseGeometry = Anchorpoints->GetGeometry();
   mitk::Vector3D vectorSpacing = baseGeometry->GetSpacing();
-  mitk::Point3D lastPoint;
-  do
-  {
-    for (auto iter = Anchorpoints->Begin(); iter != Anchorpoints->End(); iter++)
+  mitk::Point3D prevPoint;
+  mitk::Point3D currentPoint;
+  mitk::Point3D genPoint;
+  auto iter = Anchorpoints->Begin();
+  do {
+    currentPoint = iter.Value();
+    MITK_INFO << "Anchor Point (selected) values @ " << i << " : "
+              << " x: " << iter.Value()[0] << " y: " << iter.Value()[1] << " z: " << iter.Value()[2] << std::endl;
+    tempAnchorPoints->InsertPoint(i, currentPoint, 0);
+    double randNum = exp(randomSequence.New()->GetScaledValue(0.0, 0.1));
+    randomSequence->Next();
+    if (iter != Anchorpoints->End())
     {
-      if (i != m_SplineVisualisationPlugin->GetMControls().totalAnchorpointsSpinBox->value())
-      {
-        if (i % 2 == 0)
-        {
-          lastPoint = iter.Value();
-          MITK_INFO << "Anchor Point (selected) values @ " << i << " : "
-                    << " x: " << iter.Value()[0] << " y: " << iter.Value()[1] << " z: " << iter.Value()[2] << std::endl;
-          tempAnchorPoints->InsertPoint(i, iter.Value(), 0);
-          i++;
-        }
-        else
-        {
-          FillVector3D(vectorSpacing, iter.Value()[0], iter.Value()[1], iter.Value()[2]);
-          mitk::Point3D tempPointSpacing = vectorSpacing.GetDataPointer();
-          double x = tempPointSpacing[0];
-          double y = tempPointSpacing[1];
-          double z = tempPointSpacing[2];
-          lastPoint[0] = lastPoint[0] + tempPointSpacing[0];
-          lastPoint[1] = lastPoint[1] + tempPointSpacing[1];
-          lastPoint[2] = lastPoint[2] + tempPointSpacing[2];
-          MITK_INFO << "Anchor Point (generated) values @ " << i << " : "
-                    << " x: " << x << " y: " << y << " z: " << z << std::endl;
-          tempAnchorPoints->InsertPoint(i, lastPoint, 0);
-          tempAnchorPoints->InsertPoint(i + 1, (x, y, z), 0);
-          i++;
-        }
-      }
+      ++iter;
+    } 
+    if (i == anchorpointsToGen - 1 || iter == Anchorpoints->End())
+    {
+      i = anchorpointsToGen - 1;
+      // add random Box Mueller Gaussian distribution sequence 
+      genPoint[0] = (currentPoint[0] + randNum); 
+      genPoint[1] = (currentPoint[1] + randNum);
+      genPoint[2] = (currentPoint[2] + randNum);
+      tempAnchorPoints->InsertPoint(i, genPoint, 0);
+      MITK_INFO << "Anchor Point (generated) values @ " << i << " : "
+                << " x: " << genPoint[0] << " y: " << genPoint[1] << " z: " << genPoint[2] << std::endl;
+      break;
     }
-  } while (i < m_SplineVisualisationPlugin->GetMControls().totalAnchorpointsSpinBox->value());
+    
+    FillVector3D(vectorSpacing, iter.Value()[0], iter.Value()[1], iter.Value()[2]);
+    genPoint[0] = (currentPoint[0] + vectorSpacing[0]) / 2;
+    genPoint[1] = (currentPoint[1] + vectorSpacing[1]) / 2;
+    genPoint[2] = (currentPoint[2] + vectorSpacing[2]) / 2;
+    i++;
+   
+    tempAnchorPoints->InsertPoint(i, genPoint, 0);
+    MITK_INFO << "Anchor Point (generated) values @ " << i << " : "
+              << " x: " << genPoint[0] << " y: " << genPoint[1] << " z: " << genPoint[2] << std::endl;
+    i++;
+        
+  }
+  while (i < anchorpointsToGen);
+
   return tempAnchorPoints;
 }
 
@@ -1273,8 +1409,12 @@ void SplineVisualisationEvaluationUtil::WriteToErrorDataFile(std::string MSEInpu
                                                             std::string EuclidInputs,
                                                             std::string JitterInputs, bool printheader)
 {
+  
+
   std::ofstream outputfile;
-  string dir_path = "../../../../mitk/Plugins/org.mitk.gui.qt.splinevisualisationplugin/resources/All Error Values (Combined Evaluation).csv";
+  std::filesystem::path p = std::filesystem::current_path();
+  auto dir_path = p.generic_string() + "/" + string("All Error Values (Combined Evaluation).csv");
+               
 
   outputfile.open(dir_path, std::ios_base::app); 
   if (printheader)
@@ -1336,9 +1476,9 @@ void SplineVisualisationEvaluationUtil::WriteToCSVFile(mitk::PointSet::Pointer i
     msgWarning.exec();
     return;
   }
+  std::filesystem::path p = std::filesystem::current_path();
+  string dir_path = p.generic_string() + "/" + csvPointsText.toStdString() + ".csv";
 
-  string dir_path = "../../../../mitk/Plugins/org.mitk.gui.qt.splinevisualisationplugin/resources/" +
-                    csvPointsText.toStdString() + ".csv";
   outputfile.open(dir_path);
   for (auto iter = input.GetPointer()->Begin(); iter != input.GetPointer()->End(); iter++)
   {
@@ -1352,7 +1492,7 @@ void SplineVisualisationEvaluationUtil::WriteToCSVFile(mitk::PointSet::Pointer i
     outputfile << "\n";
   }
   outputfile.close();
-  MITK_INFO << "Done writing to CSV File" << std::endl;
+  MITK_INFO << "Done writing to CSV File to: " << dir_path << std::endl;
 }
 
 

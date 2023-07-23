@@ -25,7 +25,7 @@
      <item>
       <widget class="QTabWidget" name="AllQTabsWidget">
        <property name="currentIndex">
-        <number>1</number>
+        <number>2</number>
        </property>
        <widget class="QWidget" name="threeDsplineInstrumentTracking">
         <property name="enabled">
@@ -1189,7 +1189,7 @@ Mode</string>
          <property name="geometry">
           <rect>
            <x>120</x>
-           <y>750</y>
+           <y>780</y>
            <width>591</width>
            <height>31</height>
           </rect>
@@ -1209,6 +1209,45 @@ Mode</string>
          </property>
          <property name="text">
           <string>Show only current Anchorpoints</string>
+         </property>
+        </widget>
+        <widget class="QLabel" name="NumberOfReferencePointsLabelRT_Comb">
+         <property name="geometry">
+          <rect>
+           <x>525</x>
+           <y>728</y>
+           <width>116</width>
+           <height>45</height>
+          </rect>
+         </property>
+         <property name="text">
+          <string>Count of Ref Points : 40</string>
+         </property>
+         <property name="alignment">
+          <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
+         </property>
+        </widget>
+        <widget class="QLabel" name="RefPointslabel">
+         <property name="geometry">
+          <rect>
+           <x>296</x>
+           <y>728</y>
+           <width>148</width>
+           <height>45</height>
+          </rect>
+         </property>
+         <property name="text">
+          <string>Reference Point Distance [mm]</string>
+         </property>
+        </widget>
+        <widget class="QComboBox" name="m_PSRTReferenceSplineComboBox_Combined">
+         <property name="geometry">
+          <rect>
+           <x>450</x>
+           <y>740</y>
+           <width>69</width>
+           <height>20</height>
+          </rect>
          </property>
         </widget>
        </widget>

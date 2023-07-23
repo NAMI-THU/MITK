@@ -27,6 +27,7 @@ found in the LICENSE file.
 #include <mitkTrackingTool.h>
 #include <mitkVirtualTrackingDevice.h>
 #include <vector>
+#include <boost/range/combine.hpp>
 #include <internal/SplineVisualisationPlugin.h>
 #include <internal/mitkSplineDataObjectVisualizationFilter.h>
 
@@ -89,7 +90,7 @@ found in the LICENSE file.
 #define vtkSPtrNew(Var, Type) vtkSPtr<Type> Var = vtkSPtr<Type>::New();
 
 SplineDataObjectVisualizationFilter::SplineDataObjectVisualizationFilter(
-  mitk::NavigationToolStorage::Pointer m_toolStorage, mitk::StandaloneDataStorage::Pointer dataStorage)
+mitk::NavigationToolStorage::Pointer m_toolStorage, mitk::StandaloneDataStorage::Pointer dataStorage)
   : NavigationDataToNavigationDataFilter(), m_RepresentationVectorMap(),
     m_TrackingLoggingTimer(), 
     m_RotationMode(mitk::NavigationDataObjectVisualizationFilter::RotationStandard)
@@ -137,10 +138,21 @@ void SplineDataObjectVisualizationFilter::InitialiseInputTrackingData(int curren
   m_SelectionType = selectiontype;
   m_SplineReferencePointSet = mitk::PointSet::New();
   m_combinedPointSet = mitk::PointSet::New();
+  m_lastAnchorPointSet = mitk::PointSet::New();
   OutputDataNode = mitk::DataNode::New();
   Emtracker = mitk::VirtualTrackingDevice::New();
   Emsource = mitk::TrackingDeviceSource::New();
   m_Debug = debug;
+  m_Timestep = 0;
+
+  if (m_Debug)
+  {
+    this->m_SplineVisualisationEvalUtil->SetDebug(true);
+  }
+  else
+  {
+    this->m_SplineVisualisationEvalUtil->SetDebug(false);
+  }
 }
 
 mitk::DataNode::Pointer SplineDataObjectVisualizationFilter::InputTrackingData(
@@ -185,7 +197,8 @@ mitk::DataNode::Pointer SplineDataObjectVisualizationFilter::InputTrackingData(
 
       if (m_CurrentSensoryIndex >= 4)
       {
-        Emtracker->AddTool(navidatasourceselection->GetSelectedNavigationDataSource()->GetOutput(3)->GetName());
+        Emtracker->GetToolByName(
+          navidatasourceselection->GetSelectedNavigationDataSource()->GetOutput(3)->GetName()); // or AddTool
         EmTool3 = navidatasourceselection->GetSelectedNavigationDataSource()->GetOutput(3);
         EmTool3->SetName(navidatasourceselection->GetSelectedNavigationDataSource()->GetOutput(3)->GetName());
         if (m_Debug)
@@ -193,6 +206,57 @@ mitk::DataNode::Pointer SplineDataObjectVisualizationFilter::InputTrackingData(
           MITK_INFO << "Position EMtool 3: " << EmTool3->GetPosition() << std::endl;
         } 
         m_VecEMBaseData.push_back(EmTool3);
+
+         if (m_CurrentSensoryIndex >= 5)
+        {
+           Emtracker->GetToolByName(
+             navidatasourceselection->GetSelectedNavigationDataSource()->GetOutput(4)->GetName());
+          EmTool4 = navidatasourceselection->GetSelectedNavigationDataSource()->GetOutput(4);
+          EmTool4->SetName(navidatasourceselection->GetSelectedNavigationDataSource()->GetOutput(4)->GetName());
+          if (m_Debug)
+          {
+            MITK_INFO << "Position EMtool 4: " << EmTool4->GetPosition() << std::endl;
+          }
+          m_VecEMBaseData.push_back(EmTool3);
+
+           if (m_CurrentSensoryIndex >= 6)
+          {
+             Emtracker->GetToolByName(
+               navidatasourceselection->GetSelectedNavigationDataSource()->GetOutput(5)->GetName());
+            EmTool5 = navidatasourceselection->GetSelectedNavigationDataSource()->GetOutput(5);
+            EmTool5->SetName(navidatasourceselection->GetSelectedNavigationDataSource()->GetOutput(5)->GetName());
+            if (m_Debug)
+            {
+              MITK_INFO << "Position EMtool 5: " << EmTool5->GetPosition() << std::endl;
+            }
+            m_VecEMBaseData.push_back(EmTool3);
+            if (m_CurrentSensoryIndex >= 7)
+            {
+              Emtracker->GetToolByName(
+                navidatasourceselection->GetSelectedNavigationDataSource()->GetOutput(6)->GetName());
+              EmTool6 = navidatasourceselection->GetSelectedNavigationDataSource()->GetOutput(6);
+              EmTool6->SetName(navidatasourceselection->GetSelectedNavigationDataSource()->GetOutput(6)->GetName());
+              if (m_Debug)
+              {
+                MITK_INFO << "Position EMtool 6: " << EmTool6->GetPosition() << std::endl;
+              }
+              m_VecEMBaseData.push_back(EmTool3);
+
+              if (m_CurrentSensoryIndex >= 8)
+              {
+                Emtracker->GetToolByName(
+                  navidatasourceselection->GetSelectedNavigationDataSource()->GetOutput(7)->GetName());
+                EmTool7 = navidatasourceselection->GetSelectedNavigationDataSource()->GetOutput(7);
+                EmTool7->SetName(navidatasourceselection->GetSelectedNavigationDataSource()->GetOutput(7)->GetName());
+                if (m_Debug)
+                {
+                  MITK_INFO << "Position EMtool 7: " << EmTool3->GetPosition() << std::endl;
+                }
+                m_VecEMBaseData.push_back(EmTool3);
+              }
+            }
+          }
+        }
       }
     }
   }
@@ -213,8 +277,6 @@ mitk::DataNode::Pointer SplineDataObjectVisualizationFilter::InputTrackingData(
 
 mitk::DataNode::Pointer SplineDataObjectVisualizationFilter::GetSplineDataNode(std::vector<mitk::NavigationData::Pointer> vecEMToolData)
 {
-  unsigned int i = 0;
-  bool overwrite = false;
   mitk::DataNode::Pointer outputDataNode = mitk::DataNode::New();
   mitk::PointSet::Pointer splinePointSet = mitk::PointSet::New();
 
@@ -224,13 +286,11 @@ mitk::DataNode::Pointer SplineDataObjectVisualizationFilter::GetSplineDataNode(s
     {
       MITK_INFO << "Vtk Spline Pointset :"
                   << "IGT Timestap = " << sToolData->GetIGTTimeStamp() << std::endl
-                  << "Position = " <<sToolData->GetPosition() << std::endl;   
+                << "MITK Timestap = " << sToolData->GetTimeStamp() << std::endl
+      << "Position = " <<sToolData->GetPosition() << std::endl;   
     } 
     // make pointset and aquire 3d Point
-    int timestep = sToolData->GetTimeStamp();
-    mitk::Point3D sPoint = sToolData->GetPosition();
-    splinePointSet->InsertPoint(sPoint);
-    i++;
+    splinePointSet->InsertPoint(sToolData->GetPosition());
   }
 
   switch (m_SelectionType)
@@ -245,7 +305,7 @@ mitk::DataNode::Pointer SplineDataObjectVisualizationFilter::GetSplineDataNode(s
       outputDataNode = ConvertSCurveRepresentation(splinePointSet);
       break;
     case 3:
-      outputDataNode = ConvertKochanekSplineRepresentation(splinePointSet);
+      outputDataNode = ConvertKochanekSplineRepresentation(splinePointSet, false);
       break;
     case 4:
       outputDataNode = ConvertCardinalSplineRepresentation(splinePointSet);
@@ -253,6 +313,9 @@ mitk::DataNode::Pointer SplineDataObjectVisualizationFilter::GetSplineDataNode(s
     case 5:
       outputDataNode = ConvertBSplineRepresentation(splinePointSet);
       break;
+    case 6:
+      outputDataNode = ConvertKochanekSplineRepresentation(splinePointSet, true);
+
     default:
       outputDataNode = ConvertParametricSplineRepresentation(splinePointSet);
       break;
@@ -264,27 +327,21 @@ mitk::DataNode::Pointer SplineDataObjectVisualizationFilter::GetSplineDataNode(s
 
 mitk::DataNode::Pointer  SplineDataObjectVisualizationFilter::ConvertParametricSplineRepresentation(mitk::PointSet::Pointer AnchorPointSet)
  {
-  if (m_appendPointset){
+  m_combinedPointSet = GettingCombinedPointset(AnchorPointSet);
 
-    int n = m_combinedPointSet.GetPointer()->GetSize();
-    for (auto iter = AnchorPointSet->Begin(); iter != AnchorPointSet->End(); iter++)
-    {
-      m_combinedPointSet.GetPointer()->SetPoint(iter.Index() + n, iter.Value());
-    }
-    AnchorPointSet = m_combinedPointSet;
-  }
   vtkNew<vtkNamedColors> colors;
   vtkSPtrNew(textSource, vtkTextActor);
   // the spline Range with absolute values
   vtkNew<vtkParametricSpline> parametricspline;
-  parametricspline->SetPoints(m_SplineVisualisationEvalUtil->ConvertMITKIntoVTKPointset(AnchorPointSet));
+  parametricspline->SetPoints(m_SplineVisualisationEvalUtil->ConvertMITKIntoVTKPointset(m_combinedPointSet));
   vtkNew<vtkSplineWidget> splinewidget;
   splinewidget->SetParametricSpline(parametricspline);
   // create a loop to evaluate the parametric coordinate u from [0,1] u[0] , u[1], u[2],
   // Using void Evaluate(double u[3], double Pt[3], double Du[9]) override
   m_SplineReferencePointSet = 
-      m_SplineVisualisationEvalUtil->GenerateSplinePoints(parametricspline, AnchorPointSet, m_CurrentRefDoubleSelection);
-  TempString = m_SplineVisualisationEvalUtil->VtkQStringTextBlock(AnchorPointSet, m_SplineReferencePointSet);
+      m_SplineVisualisationEvalUtil->GenerateSplinePoints(
+    parametricspline, m_combinedPointSet, m_CurrentRefDoubleSelection);
+  TempString = m_SplineVisualisationEvalUtil->VtkQStringTextBlock(m_combinedPointSet, m_SplineReferencePointSet);
   textSource->SetInput(TempString.toLocal8Bit().data());
   textSource->GetTextProperty()->SetFontSize(18);
   textSource->GetTextProperty()->SetJustificationToLeft();
@@ -311,8 +368,8 @@ mitk::DataNode::Pointer  SplineDataObjectVisualizationFilter::ConvertParametricS
   splineFuncActor->GetProperty()->SetColor(1.0, 0.0, 0.0);
   splineFuncActor->GetMapper()->SetInputConnection(functionSource->GetOutputPort());
   vtkNew<vtkPolyLine> polyLine;
-  polyLine->GetPointIds()->SetNumberOfIds(AnchorPointSet.GetPointer()->GetSize());
-  for (unsigned int i = 0; i < AnchorPointSet.GetPointer()->GetSize(); i++)
+  polyLine->GetPointIds()->SetNumberOfIds(m_combinedPointSet.GetPointer()->GetSize());
+  for (unsigned int i = 0; i < m_combinedPointSet.GetPointer()->GetSize(); i++)
   {
     polyLine->GetPointIds()->SetId(i, i);
   }
@@ -322,7 +379,7 @@ mitk::DataNode::Pointer  SplineDataObjectVisualizationFilter::ConvertParametricS
   cells->InsertNextCell(polyLine);
   // Create a polydata to store everything in and update
   vtkNew<vtkPolyData> polyData;
-  polyData->SetPoints(m_SplineVisualisationEvalUtil->ConvertMITKIntoVTKPointset(AnchorPointSet));
+  polyData->SetPoints(m_SplineVisualisationEvalUtil->ConvertMITKIntoVTKPointset(m_combinedPointSet));
   polyData->SetLines(cells);
   polyData->UpdatePointGhostArrayCache();
   vtkNew<vtkGlyph3DMapper> pointMapper;
@@ -347,7 +404,7 @@ mitk::DataNode::Pointer  SplineDataObjectVisualizationFilter::ConvertParametricS
   Referencepointsdatanode->SetData(m_SplineReferencePointSet);
   Referencepointsdatanode->SetProperty("name", mitk::StringProperty::New("Spline Function"));
   Referencepointsdatanode->SetProperty("pointsize", mitk::FloatProperty::New(4.5));
-  Referencepointsdatanode->SetProperty("line width", mitk::IntProperty::New(3));
+  Referencepointsdatanode->SetProperty("line width", mitk::IntProperty::New(5));
   Referencepointsdatanode->SetColor(1.0, 1.0, 0.0);
   Referencepointsdatanode->SetVisibility(true);
 
@@ -362,6 +419,8 @@ mitk::DataNode::Pointer  SplineDataObjectVisualizationFilter::ConvertParametricS
 
  mitk::DataNode::Pointer SplineDataObjectVisualizationFilter::ConvertBSplineRepresentation(mitk::PointSet::Pointer AnchorPointSet)
  {
+   m_combinedPointSet = GettingCombinedPointset(AnchorPointSet);
+
   //TODO apply vtkImageBSplineInterpolator or vtkBSplineTransform 
   vtkNew<vtkNamedColors> colors;
   vtkSPtrNew(textSource, vtkTextActor);
@@ -499,6 +558,8 @@ mitk::DataNode::Pointer  SplineDataObjectVisualizationFilter::ConvertParametricS
 
  mitk::DataNode::Pointer SplineDataObjectVisualizationFilter::ConvertSCurveRepresentation(mitk::PointSet::Pointer AnchorPointSet)
  {
+   m_combinedPointSet = GettingCombinedPointset(AnchorPointSet);
+
    vtkNew<vtkNamedColors> colors;
    vtkSPtrNew(textSource, vtkTextActor);
 
@@ -511,7 +572,7 @@ mitk::DataNode::Pointer  SplineDataObjectVisualizationFilter::ConvertParametricS
    parametricspline->SetXSpline(xSpline);
    parametricspline->SetYSpline(ySpline);
    parametricspline->SetZSpline(zSpline);
-   vtkPoints *tempPoints = m_SplineVisualisationEvalUtil->ConvertMITKIntoVTKPointset(AnchorPointSet);
+   vtkPoints *tempPoints = m_SplineVisualisationEvalUtil->ConvertMITKIntoVTKPointset(m_combinedPointSet);
    parametricspline->SetPoints(tempPoints);
 
    vtkNew<vtkParametricFunctionSource> functionSource;
@@ -522,7 +583,7 @@ mitk::DataNode::Pointer  SplineDataObjectVisualizationFilter::ConvertParametricS
    functionSource->Update();
 
    m_SplineReferencePointSet = m_SplineVisualisationEvalUtil->GenerateSplinePoints(
-     parametricspline, AnchorPointSet, m_CurrentRefDoubleSelection);
+     parametricspline, m_combinedPointSet, m_CurrentRefDoubleSelection);
 
    vtkNew<vtkCellArray> lines;
    auto polyData = vtkSmartPointer<vtkPolyData>::New();
@@ -536,7 +597,7 @@ mitk::DataNode::Pointer  SplineDataObjectVisualizationFilter::ConvertParametricS
    polyData->UpdatePointGhostArrayCache();
    // create a loop to evaluate the parametric coordinate u from [0,1] @ u[0], u[1], u[2],
    // Using void Evaluate(double u[3], double Pt[3], double Du[9]) override
-   TempString = m_SplineVisualisationEvalUtil->VtkQStringTextBlock(AnchorPointSet, m_SplineReferencePointSet);
+   TempString = m_SplineVisualisationEvalUtil->VtkQStringTextBlock(m_combinedPointSet, m_SplineReferencePointSet);
    textSource->SetInput(TempString.toLocal8Bit().data());
    textSource->GetTextProperty()->SetFontSize(18);
    textSource->GetTextProperty()->SetJustificationToLeft();
@@ -566,8 +627,8 @@ mitk::DataNode::Pointer  SplineDataObjectVisualizationFilter::ConvertParametricS
    splineFuncActor->GetMapper()->SetInputConnection(splineFilter->GetOutputPort());
 
    vtkNew<vtkPolyLine> polyLine;
-   polyLine->GetPointIds()->SetNumberOfIds(AnchorPointSet.GetPointer()->GetSize());
-   for (unsigned int i = 0; i < AnchorPointSet.GetPointer()->GetSize(); i++)
+   polyLine->GetPointIds()->SetNumberOfIds(m_combinedPointSet.GetPointer()->GetSize());
+   for (unsigned int i = 0; i < m_combinedPointSet.GetPointer()->GetSize(); i++)
    {
      polyLine->GetPointIds()->SetId(i, i);
    }
@@ -610,6 +671,8 @@ mitk::DataNode::Pointer  SplineDataObjectVisualizationFilter::ConvertParametricS
 
  mitk::DataNode::Pointer SplineDataObjectVisualizationFilter::ConvertCardinalSplineRepresentation(mitk::PointSet::Pointer AnchorPointSet)
 {
+   m_combinedPointSet = GettingCombinedPointset(AnchorPointSet);
+
    vtkNew<vtkNamedColors> colors;
    vtkSPtrNew(textSource, vtkTextActor);
 
@@ -622,7 +685,7 @@ mitk::DataNode::Pointer  SplineDataObjectVisualizationFilter::ConvertParametricS
    parametricspline->SetXSpline(xSpline);
    parametricspline->SetYSpline(ySpline);
    parametricspline->SetZSpline(zSpline);
-   vtkPoints *tempPoints = m_SplineVisualisationEvalUtil->ConvertMITKIntoVTKPointset(AnchorPointSet);
+   vtkPoints *tempPoints = m_SplineVisualisationEvalUtil->ConvertMITKIntoVTKPointset(m_combinedPointSet);
    parametricspline->SetPoints(tempPoints);
 
    vtkNew<vtkParametricFunctionSource> functionSource;
@@ -633,7 +696,7 @@ mitk::DataNode::Pointer  SplineDataObjectVisualizationFilter::ConvertParametricS
    functionSource->Update();
 
    m_SplineReferencePointSet = m_SplineVisualisationEvalUtil->GenerateSplinePoints(
-     parametricspline, AnchorPointSet, m_CurrentRefDoubleSelection);
+     parametricspline, m_combinedPointSet, m_CurrentRefDoubleSelection);
 
    vtkNew<vtkCellArray> lines;
    auto polyData = vtkSmartPointer<vtkPolyData>::New();
@@ -647,7 +710,7 @@ mitk::DataNode::Pointer  SplineDataObjectVisualizationFilter::ConvertParametricS
    polyData->UpdatePointGhostArrayCache();
    // create a loop to evaluate the parametric coordinate u from [0,1] @ u[0], u[1], u[2],
    // Using void Evaluate(double u[3], double Pt[3], double Du[9]) override
-   TempString = m_SplineVisualisationEvalUtil->VtkQStringTextBlock(AnchorPointSet, m_SplineReferencePointSet);
+   TempString = m_SplineVisualisationEvalUtil->VtkQStringTextBlock(m_combinedPointSet, m_SplineReferencePointSet);
    textSource->SetInput(TempString.toLocal8Bit().data());
    textSource->GetTextProperty()->SetFontSize(18);
    textSource->GetTextProperty()->SetJustificationToLeft();
@@ -677,8 +740,8 @@ mitk::DataNode::Pointer  SplineDataObjectVisualizationFilter::ConvertParametricS
    splineFuncActor->GetMapper()->SetInputConnection(splineFilter->GetOutputPort());
 
    vtkNew<vtkPolyLine> polyLine;
-   polyLine->GetPointIds()->SetNumberOfIds(AnchorPointSet.GetPointer()->GetSize());
-   for (unsigned int i = 0; i < AnchorPointSet.GetPointer()->GetSize(); i++)
+   polyLine->GetPointIds()->SetNumberOfIds(m_combinedPointSet.GetPointer()->GetSize());
+   for (unsigned int i = 0; i < m_combinedPointSet.GetPointer()->GetSize(); i++)
    {
      polyLine->GetPointIds()->SetId(i, i);
    }
@@ -719,8 +782,9 @@ mitk::DataNode::Pointer  SplineDataObjectVisualizationFilter::ConvertParametricS
  }
 
 
-mitk::DataNode::Pointer SplineDataObjectVisualizationFilter::ConvertKochanekSplineRepresentation(mitk::PointSet::Pointer AnchorPointSet)
+mitk::DataNode::Pointer SplineDataObjectVisualizationFilter::ConvertKochanekSplineRepresentation(mitk::PointSet::Pointer AnchorPointSet, bool optimizsation)
  {
+  m_combinedPointSet = GettingCombinedPointset(AnchorPointSet);
 
   vtkNew<vtkNamedColors> colors;
   vtkSPtrNew(textSource, vtkTextActor);
@@ -739,7 +803,7 @@ mitk::DataNode::Pointer SplineDataObjectVisualizationFilter::ConvertKochanekSpli
   parametricspline->SetXSpline(xSpline);
   parametricspline->SetYSpline(ySpline);
   parametricspline->SetZSpline(zSpline);
-  parametricspline->SetPoints(m_SplineVisualisationEvalUtil->ConvertMITKIntoVTKPointset(AnchorPointSet));
+  parametricspline->SetPoints(m_SplineVisualisationEvalUtil->ConvertMITKIntoVTKPointset(m_combinedPointSet));
 
   vtkNew<vtkParametricFunctionSource> functionSource;
   functionSource->SetParametricFunction(parametricspline);
@@ -757,8 +821,16 @@ mitk::DataNode::Pointer SplineDataObjectVisualizationFilter::ConvertKochanekSpli
 
   // create a  loop to evaluate the kochanek coordinate u from [0,1] u[0] , u[1], u[2],
   // Using void Evaluate(double t) override;
-  m_SplineReferencePointSet = m_SplineVisualisationEvalUtil->GenerateSplinePoints(
-    parametricspline, AnchorPointSet, m_CurrentRefDoubleSelection);
+  if (optimizsation)
+  {
+    m_SplineReferencePointSet = m_SplineVisualisationEvalUtil->GetKochanekOptimisations( parametricspline, m_combinedPointSet, m_CurrentRefDoubleSelection);
+  }
+  else
+  {
+    m_SplineReferencePointSet = m_SplineVisualisationEvalUtil->GenerateSplinePoints(
+      parametricspline, m_combinedPointSet, m_CurrentRefDoubleSelection);
+  }
+
 
   textSource->SetInput(TempString.toLocal8Bit().data());
   textSource->GetTextProperty()->SetFontSize(18);
@@ -785,7 +857,7 @@ mitk::DataNode::Pointer SplineDataObjectVisualizationFilter::ConvertKochanekSpli
   splineFuncActor->GetMapper()->SetInputConnection(functionSource->GetOutputPort());
   // Create a polydata to store everything in and update
   vtkNew<vtkPolyData> polyData;
-  polyData->SetPoints(m_SplineVisualisationEvalUtil->ConvertMITKIntoVTKPointset(AnchorPointSet));
+  polyData->SetPoints(m_SplineVisualisationEvalUtil->ConvertMITKIntoVTKPointset(m_combinedPointSet));
   polyData->UpdatePointGhostArrayCache();
   vtkNew<vtkGlyph3DMapper> pointMapper;
   pointMapper->SetInputData(polyData);
@@ -821,14 +893,17 @@ mitk::DataNode::Pointer SplineDataObjectVisualizationFilter::ConvertKochanekSpli
   return convertedDataNode;
   }
 
+
+
  mitk::DataNode::Pointer SplineDataObjectVisualizationFilter::Convert3DTubeRepresentation(mitk::PointSet::Pointer AnchorPointSet)
   {
+   m_combinedPointSet = GettingCombinedPointset(AnchorPointSet);
    vtkNew<vtkNamedColors> colors;
   vtkNew<vtkParametricSpline> parametricspline;
-  parametricspline->SetPoints(m_SplineVisualisationEvalUtil->ConvertMITKIntoVTKPointset(AnchorPointSet));
+   parametricspline->SetPoints(m_SplineVisualisationEvalUtil->ConvertMITKIntoVTKPointset(m_combinedPointSet));
   // get evaluated points
   m_SplineReferencePointSet = m_SplineVisualisationEvalUtil->GenerateSplinePoints(
-      parametricspline, AnchorPointSet, m_CurrentRefDoubleSelection);
+     parametricspline, m_combinedPointSet, m_CurrentRefDoubleSelection);
  
    vtkNew<vtkParametricFunctionSource> functionSource;
   functionSource->SetParametricFunction(parametricspline);
@@ -850,9 +925,10 @@ mitk::DataNode::Pointer SplineDataObjectVisualizationFilter::ConvertKochanekSpli
    auto tMin = interpolatedRadius->GetMinimumT();
    auto tMax = interpolatedRadius->GetMaximumT();
    double fixedRadius = .1;
+   double t;
    for (int index = 0; index <= n; index++)
    {
-     double t = (tMax - tMin) / (n - 1) * index + tMin;
+     t = (tMax - tMin) / (n - 1) * index + tMin;
      interpolatedRadius->InterpolateTuple(t, &fixedRadius);
      tubeRadius->SetTuple1(index, fixedRadius);
    }
@@ -898,10 +974,12 @@ mitk::DataNode::Pointer SplineDataObjectVisualizationFilter::ConvertKochanekSpli
    // generate texture coordinates assuming that surface and texture can be mapped 1 to 1
    int sizeTexImg = sizeof(textureImage->GetDimensions()) / sizeof(textureImage->GetDimensions()[0]);
    std::vector<int> dims(textureImage->GetDimensions(), textureImage->GetDimensions() + sizeTexImg);
+   int pixelID;
+   float xNorm; 
      for (unsigned int i = 0; i < dims[0]; ++i)
      {
-       int pixelID = i + dims[0];
-       float xNorm = (((float)i) / dims[0]);
+       pixelID = i + dims[0];
+       xNorm = (((float)i) / dims[0]);
        textureCoordinates->InsertTuple1(pixelID, xNorm);
      }
    
@@ -943,6 +1021,40 @@ mitk::DataNode::Pointer SplineDataObjectVisualizationFilter::ConvertKochanekSpli
   
 
   return surfaceNode;
+  }
+
+  mitk::PointSet::Pointer SplineDataObjectVisualizationFilter::GettingCombinedPointset(
+    mitk::PointSet::Pointer AnchorPointSet)
+  {
+    if (m_appendPointset)
+    {
+      auto iterlast = m_lastAnchorPointSet.GetPointer()->Begin();
+      int startlastAnchorpointsize = m_lastAnchorPointSet->GetSize();
+
+      //123123
+      for (int i = 0; i != startlastAnchorpointsize;++i)
+      {
+        if (iterlast != m_lastAnchorPointSet.GetPointer()->End())
+        {
+          m_lastAnchorPointSet.GetPointer()->SetPoint(i + startlastAnchorpointsize, iterlast.Value());
+          iterlast++;
+        }
+      }
+      //123456
+       for (auto iter = AnchorPointSet.GetPointer()->Begin(); iter != AnchorPointSet.GetPointer()->End(); ++iter)
+      {
+        m_lastAnchorPointSet.GetPointer()->SetPoint(iter.Index(), iter.Value());
+      }
+
+ 
+      return m_lastAnchorPointSet;
+    }
+    else
+    {
+      m_lastAnchorPointSet->Clear();
+     return AnchorPointSet;
+      
+    }
   }
 
  void SplineDataObjectVisualizationFilter::ExecuteVtkRendering(vtkSmartPointer<vtkNamedColors> colors,
@@ -1020,10 +1132,11 @@ void SplineDataObjectVisualizationFilter::FreezeUnFreezeStandartView(bool freeze
   {
     m_Worker->GetTrackingDeviceSource()->Freeze();
     Emsource->Disconnect();
-    EmTool0.GetPointer()->SetHasOrientation(false);
+    EmTool0.GetPointer()->Delete();
     EmTool0.GetPointer()->SetDataValid(false);
     if (currentSensoryIndex >= 2)
     {
+    // EmTool1.GetPointer()->Delete();
       EmTool1.GetPointer()->SetHasOrientation(false);
       EmTool1.GetPointer()->SetDataValid(false);
     }
