@@ -1214,8 +1214,8 @@ Mode</string>
         <widget class="QLabel" name="NumberOfReferencePointsLabelRT_Comb">
          <property name="geometry">
           <rect>
-           <x>525</x>
-           <y>728</y>
+           <x>570</x>
+           <y>730</y>
            <width>116</width>
            <height>45</height>
           </rect>
@@ -1230,8 +1230,8 @@ Mode</string>
         <widget class="QLabel" name="RefPointslabel">
          <property name="geometry">
           <rect>
-           <x>296</x>
-           <y>728</y>
+           <x>120</x>
+           <y>730</y>
            <width>148</width>
            <height>45</height>
           </rect>
@@ -1243,7 +1243,7 @@ Mode</string>
         <widget class="QComboBox" name="m_PSRTReferenceSplineComboBox_Combined">
          <property name="geometry">
           <rect>
-           <x>450</x>
+           <x>370</x>
            <y>740</y>
            <width>69</width>
            <height>20</height>

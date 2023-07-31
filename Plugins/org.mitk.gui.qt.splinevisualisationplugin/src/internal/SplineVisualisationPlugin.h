@@ -38,7 +38,6 @@ See LICENSE.txt or http://www.mitk.org for details.
 // inheriting class...
 #include "mitkGL.h"
 #include <DataManagement/mitkTrackingDeviceTypeCollection.h>
-#include <internal/QmitkMITKIGTTrackingToolboxViewWorker.h>
 #include <internal/mitkSplineDataObjectVisualizationFilter.h>
 #include <mitkCameraVisualization.h>
 #include <mitkDataNode.h>
@@ -53,7 +52,8 @@ See LICENSE.txt or http://www.mitk.org for details.
 #include <mitkVtkAnnotation3D.h>
 #include "QmitkStdMultiWidget.h"
 #include <mitkSurfaceVtkMapper3D.h>
-
+#include <..\..\..\..\mitk\Plugins\org.mitk.gui.qt.igttracking\src\internal\QmitkMITKIGTTrackingToolboxViewWorker.h>
+#include <internal\QmitkMITKIGTTrackingToolboxViewWorker.h>
 // VTK imports
 #include <vtkParametricSpline.h>
 #include <vtkPolyData.h>
@@ -120,32 +120,32 @@ public:
   mitk::PointSet::Pointer m_CombinedPointset; // combined from input of all EM Sensors
   int m_CounterofDN; // Datanode Counter for combined Measurments
   int m_StepCounter; // for UpdateCombinedMethod counts the currently selected Points
-  mitk::PointSet::Pointer m_CombinedTempPointset;
-  static const std::string VIEW_ID;
-  QmitkAbstractView::Pointer Qmitkabtractview;
+  mitk::PointSet::Pointer m_CombinedTempPointset; // 
+  static const std::string VIEW_ID; // for m_controls to identify in mitk modules
+  QmitkAbstractView::Pointer Qmitkabtractview; // abstract view qmitk object 
   static mitk::VirtualTrackingDevice::Pointer Tracker;
   Ui::SplineVisualisationPluginControls m_Controls; // Plug-In UI Controls
   QmitkStdMultiWidget *MultiWidget;
 
-  vtkSmartPointer<vtkFloatArray> m_SplineWeights;
+  vtkSmartPointer<vtkFloatArray> m_SplineWeights; 
   vtkSmartPointer<vtkPolyData> m_SplinePolyData;
   vtkSmartPointer<vtkUnsignedCharArray> m_SplineColors;
   vtkSmartPointer<vtkDataSet> m_SplineIdDataSet;
 
   QThread *m_WorkerThread;
-  SplineDataObjectVisualizationFilter *m_SplineDataObjectVisualisationfilter;
-  SplineVisualisationEvaluationUtil *m_SplineVisualisationEvaluationUtil;
+  SplineDataObjectVisualizationFilter *m_SplineDataObjectVisualisationfilter; // inheriting Filter object class for the updating mechanism based on the NavigationDataToNavigationDataFilter Class
+  SplineVisualisationEvaluationUtil *m_SplineVisualisationEvaluationUtil; // Utiloity class for various supporting methods in spline object instancing 
 
   mitk::NavigationDataObjectVisualizationFilter::Pointer m_ToolVisualizationFilter; //> holds the IGT Tracker Tool data
 
-  mitk::NavigationToolStorage::Pointer m_ToolStorage;
-  mitk::TrackingDeviceData m_TrackingDeviceData;
-  mitk::DataNode::Pointer m_TrackingVolumeNode;
-  mitk::BaseRenderer::Pointer renderer;
+  mitk::NavigationToolStorage::Pointer m_ToolStorage; // Navigation tool storage
+  mitk::TrackingDeviceData m_TrackingDeviceData; // 
+  mitk::DataNode::Pointer m_TrackingVolumeNode; //current selected tracking volumn node 
+  mitk::BaseRenderer::Pointer renderer; 
   mitk::IRenderWindowPart *iRenderWindowPart;
-  QmitkNavigationDataSourceSelectionWidget *m_NaviDataSourceSelection;
+  QmitkNavigationDataSourceSelectionWidget *m_NaviDataSourceSelection; // object for a selectable NavigationDataSource 
 
-  static vtkParametricSpline ParametricSpline;
+  static vtkParametricSpline ParametricSpline; // class 
   static mitk::TrackingDeviceSource Source;
   static mitk::NavigationData FixedNavigationData;
   mitk::CameraVisualization::Pointer m_VirtualView;  ///< filter to update
@@ -155,7 +155,7 @@ public:
   mitk::NavigationData::Pointer m_NavigationData; ///< navigation data
   mitk::NavigationData::Pointer m_NavigationDataLastUpdate; ///< this is the position of the tracker from the last call of update(); it is used to
                                 ///< check the difference and decide if the visualization must be updated
-  vtkSmartPointer<vtkParametricSpline> m_Parametricspline;
+  vtkSmartPointer<vtkParametricSpline> m_Parametricspline; // 
   mitk::DataNode::Pointer m_SplineReferencePointsDataNode;
   mitk::SplineVtkMapper3D::Pointer m_SplineVtkMapper;
   mitk::SurfaceVtkMapper3D::Pointer m_TubeSurfaceVTKmapper;
@@ -172,83 +172,196 @@ public:
    *   \brief Deconstructor
    */
   ~SplineVisualisationPlugin();
-
-  mitk::Surface::Pointer getUpdateSurfaceTubeData();
-
+  /**
+   * \brief 
+   * \return 
+   */
+  /**
+   * \brief initialise the timer slot for combined and real time spline evaluation
+   */
   void InitialiseTimerSlot();
-
+  /**
+   * \brief store the ui settings for later updates 
+   */
   void StoreUISettings();
-
+  /**
+   * \brief load ui setting during start up
+   */
   void LoadUISettings();
-
+  /**
+   * \brief Craeats the Controlls for the plugin
+   * \param parent Plugin QWidget for UI execution 
+   */
   virtual void CreateQtPartControl(QWidget *parent);
-
+  /**
+   * \brief gets the currently selected Pointset datanode form the QmitkPointsetSelectionWidget 
+   * \param currentDatanode Datanode 
+   * \return  
+   */
   mitk::PointSet::Pointer getPointsetQmitkWidget(mitk::DataNode::Pointer currentDatanode);
-
+  /**
+   * \brief set focus on the lastly executed current tab
+   */
   virtual void SetFocus() override;
 
   void StopTrackingMechanism();
-
-  void CombinedSplineMapperUpdate(mitk::DataNode::Pointer Referencepointsdatanode);
-
-  void Combined3DTubeMapperUpdate(mitk::DataNode::Pointer datanode); 
-
+  /**
+   * \brief update mmethod for the combined spline mapper for all refernce points 
+   * \param splinePointsDatanode (evaluated spline points)
+   */
+  void CombinedSplineMapperUpdate(mitk::DataNode::Pointer splinePointsDatanode);
+  /**
+   * \brief combined tube mapper update for the surface node 
+   * \param datanode surface datanode 
+   */
+  void Combined3DTubeMapperUpdate(mitk::DataNode::Pointer datanode);
+  /**
+   * \brief combined spline render Update function
+   * \param combinedPointset 
+   */
   void CombinedSplineRenderFunction(mitk::PointSet::Pointer combinedPointset);
-
+  /**
+   * \brief On Selection Changed 
+   * \param source 
+   * \param nodes 
+   */
   virtual void OnSelectionChanged(berry::IWorkbenchPart::Pointer source,
                                   const QList<mitk::DataNode::Pointer> &nodes) override;
-
+  /**
+   * \brief Setting  current datanode  with the QmitkSingleNodeSelectionWidget 
+   * \param nodes 
+   */
   void OnCurrentSelectionChanged(QmitkSingleNodeSelectionWidget::NodeList nodes);
-
+  /**
+   * \brief changes for changing the tracking device volumn
+   * \param qstr 
+   */
   void OnTrackingVolumeChanged(QString qstr);
-
-  void PrepareRTEMSensorTracking(mitk::BaseRenderer *renderer, QWidget *parent);
-
+  /**
+   * \brief Initialization Real Time EM Sensor Tracking
+   * \param renderer 
+   * \param parent 
+   */
+  void InitalRTEMSensorTracking(mitk::BaseRenderer *renderer, QWidget *parent);
+  /**
+   * \brief Resetting the global standard view  and set all nodes "includeInBoundingBox" to false
+   */
   void GlobalReinit();
-
+  /**
+   * \brief Set GroundTruthPoints in PointSetListWidget  
+   */
   void SetGroundTruthInPointSetListWidget();
-
+  /**
+   * \brief m_Controls Getter
+   * \return 
+   */
   Ui::SplineVisualisationPluginControls GetMControls();
-
+  /**
+   * \brief 
+   * \return 
+   */
   mitk::PointSet::Pointer GetCurrentPointsetInListWidget();
   /*
    * \brief CSV Loading Functions
    */
-
   void StartReadingCSVFile();
-
+  /**
+   * \brief stop reading the pointset
+   */
   void StopReadPointSet();
 
-  /*
-   * \brief for spline Generation
+  /**
+   * \brief Activating the RenderWindow Part 
+   * \param renderWindowPart 
    */
   void RenderWindowPartActivated(mitk::IRenderWindowPart *renderWindowPart) override;
+  /**
+   * \brief Deactivates the IRenderWindow Part
+   * \param renderWindowPart 
+   */
   void RenderWindowPartDeactivated(mitk::IRenderWindowPart *renderWindowPart) override;
-
+  /**
+   * \brief Renders the B Spline Transformation (for 3d Tube ) 
+   * \param renderer 
+   * \param spline 
+   */
   void CommonBsplineRenderFunction(mitk::BaseRenderer::Pointer renderer, 
-                                  vtkParametricSpline* spline);
-
+                                   vtkParametricSpline* spline);
+  /**
+   * \brief Common Spline (for parametric, (optimised) kochanek , cardinal and scurve ) render function
+   * \param renderer 
+   */
   void CommonSplineRenderFunction(mitk::BaseRenderer *renderer);
-
+  /**
+   * \brief Common Tube (for 3DTube and BSplineTransformation ) render function
+   * \param renderer 
+   * \param spline vtkObject for surface reconstruction with BSplineTransformation
+   */
   void CommonTubeRenderFunction(mitk::BaseRenderer::Pointer renderer,
                                 vtkParametricSpline *spline);
-
+  /**
+   * \brief Support: set the Pointest text UI window  
+   * \return 
+   */
   QString SetPointSetText();
-
+  /**
+   * \brief stops the render timer 
+   */
   void StopTimer();
-  void SpOnFreezeUnfreezeDisplay(QWidget *parent, mitk::StandaloneDataStorage *dataStorage);
-
+  /**
+   * \brief Spline Plugin On Freeze Unfreeze Display Function
+   * \param parent 
+   * \param dataStorage 
+   */
+  void SplinePluginOnFreezeUnfreezeDisplay(QWidget *parent, mitk::StandaloneDataStorage *dataStorage);
+  /**
+   * \brief Getter for Standalone class data storage
+   * \return 
+   */
   mitk::DataStorage::Pointer GetPluginDataStorage();
-
+  /**
+   * \brief Setter Plugin StandaloneDataStorage 
+   * \param m_DataStorage 
+   */
   void SetPluginDataStorage(mitk::StandaloneDataStorage::Pointer m_DataStorage);
+  /**
+   * \brief Setter for spline point generation distance 
+   * \param currentIndex 
+   */
   void SetReferenceDistanceEvaluationStep(int currentIndex);
+  /**
+   * \brief 
+   * \return surface node
+   */
+  mitk::Surface::Pointer getUpdateSurfaceTubeData();
 
 public slots:
+  /**
+   * \brief Update the timer slot for real time evaluation
+   */
   void UpdateTimerSlot();
+  /**
+   * \brief setter anchor point selection
+   * \param checked 
+   */
   void SetAnchorPointSelection(bool checked);
+  /**
+   * \brief setter spline point selection
+   * \param checked 
+   */
   void SetReferencePointSetDistance(bool checked);
+  /**
+   * \brief setter EM Tracking sensor display
+   * \param checked 
+   */
   void SetEMTrackingSensorDisplaying(bool checked);
+  /**
+   * \brief Processing Recordings
+   */
   void StartProcessingRecordings();
+  /**
+   * \brief Update timer slot for combined recordings 
+   */
   void UpdateCombinedTimerSlot();
 
  protected:

@@ -25,11 +25,9 @@ See LICENSE.txt or http://www.mitk.org for details.
 #include <map>
 #include <tchar.h>
 #include <vector>
-#include <boost/range/combine.hpp>
 // Qt
 #include <QFileDialog>
 #include <QMessageBox>
-#include <QSettings>
 #include <QWidget.h>
 #include <qthread.h>
 
@@ -50,11 +48,9 @@ See LICENSE.txt or http://www.mitk.org for details.
 // standard imports
 #include <algorithm>
 #include <chrono>
-#include <ctkServiceEvent.h>
 #include <dirent_win32.h>
 #include <fstream>
 #include <iostream>
-#include <list>
 #include <new.h>
 #include <sstream>
 #include <string>
@@ -62,7 +58,6 @@ See LICENSE.txt or http://www.mitk.org for details.
 
 // MITK imports
 #include "mitkTubeGraph.h"
-#include <../../../org.mitk.gui.qt.igttracking/src/internal/QmitkMITKIGTTrackingToolboxView.h>
 #include <QInputDialog>
 #include <QmitkAbstractView.h>
 #include <QmitkSliceNavigationListener.h>
@@ -70,7 +65,6 @@ See LICENSE.txt or http://www.mitk.org for details.
 #include <mitkClippingProperty.h>
 #include <mitkDataNode.h>
 #include <mitkGradientBackground.h>
-#include <mitkIRenderWindowPart.h>
 #include <mitkLog.h>
 #include <mitkStandaloneDataStorage.h>
 #include <mitkVtkMapper.h>
@@ -78,7 +72,6 @@ See LICENSE.txt or http://www.mitk.org for details.
 
 //  VTK imports
 #include <mitkSurfaceVtkMapper3D.h>
-#include <vtkCamera.h>
 #include <vtkDataReader.h>
 #include <vtkImageStencil.h>
 #include <vtkKdTreePointLocator.h>
@@ -86,7 +79,6 @@ See LICENSE.txt or http://www.mitk.org for details.
 #include <vtkNew.h>
 #include <vtkOpenGLPolyDataMapper.h>
 #include <vtkOpenGLRenderWindow.h>
-#include <vtkParametricFunctionSource.h>
 #include <vtkParametricSpline.h>
 #include <vtkPointData.h>
 #include <vtkPolyData.h>
@@ -99,21 +91,20 @@ See LICENSE.txt or http://www.mitk.org for details.
 #include <vtkPiecewiseFunction.h>
 #include <vtkUnstructuredGrid.h>
 #include <vtkPointLocator.h>
-#include <vtkShepardKernel.h>
-#include <vtkGaussianKernel.h>
-#include <vtkVoronoiKernel.h>
-#include <vtkLinearKernel.h>
 #include <vtkPointInterpolator.h>
 #include <windows.h>
-#include <vtkMath.h>
 #include "vtkBoxMuellerRandomSequence.h"
 
+
+ 
 
 std::vector<double> SplineVisualisationEvaluationUtil::TimeStamp_Tool0(82);
 std::vector<double> SplineVisualisationEvaluationUtil::Valid_Tool0(82);
 std::vector<double> SplineVisualisationEvaluationUtil::X_Tool0(82);
 std::vector<double> SplineVisualisationEvaluationUtil::Y_Tool0(82);
 std::vector<double> SplineVisualisationEvaluationUtil::Z_Tool0(82);
+mitk::PointSet::Pointer XYZ_Tool0 = mitk::PointSet::New();
+mitk::Point3D temp_Point_Tool0;
 std::vector<double> SplineVisualisationEvaluationUtil::QX_Tool0(82);
 std::vector<double> SplineVisualisationEvaluationUtil::QY_Tool0(82);
 std::vector<double> SplineVisualisationEvaluationUtil::QZ_Tool0(82);
@@ -237,15 +228,8 @@ std::vector<double> SplineVisualisationEvaluationUtil::CalculateAVGStandartDevia
   double stdDeviationMVY = sqrt(pow(std::accumulate(vecMeanYMV.begin(), vecMeanYMV.end(), 0.0), 2) / vecMeanYMV.size());
   double stdDeviationMVZ = sqrt(pow(std::accumulate(vecMeanZMV.begin(), vecMeanZMV.end(), 0.0), 2) / vecMeanZMV.size());
 
-  // calculate the variance with GT values
-  //auto varianceFunc = [&meanXGT, &sizeOfArray](double accumulator, const double &val)
-  //{ return accumulator + ((val - meanXGT) * (val - meanXGT) / (sizeOfArray - 1)); };//
-  //stdDeviationGTX = std::accumulate(iterGT.Value().begin(), iterGT.Value().end(), 0.0, varianceFunc);
-  // Calculate the mean of xyz MV Valuesmean = std::accumulate(iterMV.Value().begin(), iterMV.Value().end(), 0.0) / 3;
+ 
   // calculate the variance with
-  // stdDeviationResult.push_back((curStdDeviationMV / curStdDeviationGT )*100);
-  //(std::accumulate(stdDeviationResult.begin(), stdDeviationResult.end(), 0.0)) / stdDeviationResult.size();
-
   double stdDeviationResultGT = sqrt(pow(stdDeviationGTX, 2) + pow(stdDeviationGTY, 2) + pow(stdDeviationGTZ, 2));
   double stdDeviationResultMV = sqrt(pow(stdDeviationMVX, 2) + pow(stdDeviationMVY, 2) + pow(stdDeviationMVZ, 2));
 
@@ -407,7 +391,7 @@ void SplineVisualisationEvaluationUtil::CalculateParametricErrorMeasure(mitk::Po
             << " ; " << RoundUp(mse[2]) << " mm" << std::endl;
   tempString << RoundUp(mse[0]) 
              << " ; " << RoundUp(mse[1]) 
-             << " ; " << RoundUp(mse[2]) << std::endl;
+             << " ; " << RoundUp(mse[2]);
   std::string MSEInputs = tempString.str();
   tempString.str(std::string());
 
@@ -434,7 +418,7 @@ void SplineVisualisationEvaluationUtil::CalculateParametricErrorMeasure(mitk::Po
             << " and for the measured Pointset: " << RoundUp(standartError.at(1))
             << " therfor, a difference (percentage) " << abs(((RoundUp(standartError.at(1)) / RoundUp(standartError.at(0)))*100)-100)
             << "%" << std::endl;
-  std::string VarianceInputs = std::to_string(RoundUp(standartError.at(1)));
+  std::string VarianceInputs = std::to_string(abs(((RoundUp(standartError.at(1)) / RoundUp(standartError.at(0)))*100)-100));
   tempString.str(std::string());
 
    MITK_INFO
@@ -451,17 +435,15 @@ void SplineVisualisationEvaluationUtil::CalculateParametricErrorMeasure(mitk::Po
   }
 }
 
-double SplineVisualisationEvaluationUtil::CalculateAVGVTKPoints(mitk::PointSet::Pointer inputPoints, int xyz)
+double SplineVisualisationEvaluationUtil::CalculateAVGVTKPoints(vtkSmartPointer<vtkPoints> inputPoints, int xyz)
 {
   double result =0;
-  for (auto iter = inputPoints->Begin(); iter != inputPoints->End(); ++iter)
+  for (auto iter = 0; iter != inputPoints.GetPointer()->GetNumberOfPoints(); ++iter)
   {
-    result += iter->Value()[xyz];
+    result += inputPoints.GetPointer()->GetPoint(iter)[xyz];
   }
 
-  result = result / inputPoints->GetSize();
-
-  return result;
+  return result / inputPoints.GetPointer()->GetNumberOfPoints();
   }
 
 /**
@@ -470,110 +452,124 @@ double SplineVisualisationEvaluationUtil::CalculateAVGVTKPoints(mitk::PointSet::
  * \param measuredvalues 
  * \return 
  */
-double SplineVisualisationEvaluationUtil::CalculateDirectionalDerivativeDeviation(mitk::PointSet::Pointer groundtruth,
-                                            mitk::PointSet::Pointer measuredvalues)
-{
-  // f(x,y,z) is not known
-  mitk::PointSet::Pointer mVPartialDu, mVPartialDv, mVPartialDw;
-  mitk::PointSet::Pointer gTPartialDu, gTPartialDv, gTPartialDw;
-  vtkNew<vtkParametricSpline> groundTruthFunction;
-  groundTruthFunction->SetPoints(ConvertMITKIntoVTKPointset(groundtruth));
-  vtkNew<vtkParametricSpline> measuredValuesFunction ;
-  measuredValuesFunction->SetPoints(ConvertMITKIntoVTKPointset(measuredvalues));
-  /* groundTruthFunction->SetDerivativesAvailable(true);
-  groundTruthFunction->SetMaximumU(groundtruth.GetPointer()->End().Value()[0]);
-  groundTruthFunction->SetMaximumV(groundtruth.GetPointer()->End().Value()[1]);
-  groundTruthFunction->SetMaximumW(groundtruth.GetPointer()->End().Value()[2]);
-  */
-  double uvw[3];
-  double Pt[3];
-  double Duvw[9];
-  std::fill_n(Pt, 3, 0.0);
-  std::fill_n(uvw, 3, 0.0);
-  std::fill_n(Duvw, 9, 0.0);
-  // first do the mean of each x,y,z, of the groundtruth
-  for (auto iterMV = measuredvalues.GetPointer()->Begin(); iterMV != measuredvalues.GetPointer()->End(); ++iterMV)
+  double SplineVisualisationEvaluationUtil::CalculateDirectionalDerivativeDeviation(
+    mitk::PointSet::Pointer groundtruth, mitk::PointSet::Pointer measuredvalues)
   {
-    mitk::Point3D first = iterMV.Value();
-    if (iterMV != groundtruth.GetPointer()->End())
+    // f(x,y,z) is not known
+    // TODO:VTK wont allow Paramters set to DerivativesReturn=1 for the New function also no
+    // SetDerivativesAvailable is possible anymore, a own 
+    /* vtkSmartPointer<vtkPoints> mVPartialDu, mVPartialDv, mVPartialDw;
+    vtkSmartPointer<vtkPoints> gTPartialDu, gTPartialDv, gTPartialDw;
+    vtkSmartPointer<vtkParametricSpline> groundTruthFunction = vtkSmartPointer<vtkParametricSpline>::New();
+    groundTruthFunction->SetPoints(ConvertMITKIntoVTKPointset(groundtruth));
+    groundTruthFunction->SetDerivativesAvailable(true);
+    groundTruthFunction->DerivativesAvailableOn();
+    vtkSmartPointer<vtkParametricSpline> measuredValuesFunction = vtkSmartPointer<vtkParametricSpline>::New();
+    measuredValuesFunction->SetPoints(ConvertMITKIntoVTKPointset(measuredvalues));
+    measuredValuesFunction->SetDerivativesAvailable(true);
+    measuredValuesFunction->DerivativesAvailableOn();
+    double uvw[3];
+    double Pt[3];
+    double Duvw[9];
+    std::fill_n(Pt, 3, 0.0);
+    std::fill_n(uvw, 3, 0.0);
+    std::fill_n(Duvw, 9, 0.0);
+    // first do the mean of each x,y,z, of the groundtruth
+    auto iterMV = measuredvalues.GetPointer()->Begin();
+    int mvSize = measuredvalues.GetPointer()->GetPointSetSeriesSize();
+    int i = 0;
+    do
     {
-      ++iterMV;
-    }
-    else
+      mitk::Point3D first = iterMV.Value();
+      if (iterMV != measuredvalues.GetPointer()->End())
+      {
+        ++iterMV;
+      }
+      else
+      {
+        i = mvSize;
+        break;
+      }
+      mitk::Point3D second = iterMV.Value();
+      uvw[0] = first[0] - second[0];
+      uvw[1] = first[1] - second[1];
+      uvw[2] = first[2] - second[2];
+      measuredValuesFunction->Evaluate(uvw, Pt, Duvw);
+      // getting partial derivatives
+      mVPartialDu->InsertNextPoint(Duvw[0], Duvw[1], Duvw[2]);
+      mVPartialDv->InsertNextPoint(Duvw[3], Duvw[4], Duvw[5]);
+      mVPartialDw->InsertNextPoint(Duvw[6], Duvw[7], Duvw[8]);
+    }while (i != mvSize);
+
+    i = 0;
+    auto iterGT = groundtruth.GetPointer()->Begin();
+    int gtSize = groundtruth.GetPointer()->GetPointSetSeriesSize();
+    std::fill_n(Pt, 3, 0.0);
+    std::fill_n(uvw, 3, 0.0);
+    std::fill_n(Duvw, 9, 0.0);
+    // first do the mean of each x,y,z, of the groundtruth
+    do
     {
-      break;
-    }
-    mitk::Point3D second = iterMV.Value();
-    uvw[0] = first[0] - second[0];
-    uvw[1] = first[1] - second[1];
-    uvw[2] = first[2] - second[2];
-    measuredValuesFunction->Evaluate(uvw, Pt, Duvw);
-    // mitk::Vector3D resultVec = (first[0] - second[0], first[1] - second[1], first[2] - second[2]);
-    // getting partial derivatives 
-    mVPartialDu->InsertPoint(Duvw[0], Duvw[1], Duvw[2]);
-    mVPartialDv->InsertPoint(Duvw[3], Duvw[4], Duvw[5]);
-    mVPartialDw->InsertPoint(Duvw[6], Duvw[7], Duvw[8]);
+      mitk::Point3D first = iterGT.Value();
+      if (iterGT != groundtruth.GetPointer()->End())
+      {
+        ++iterGT;
+      }
+      else
+      {
+        break;
+      }
+      mitk::Point3D second = iterGT.Value();
+      uvw[0] = first[0] - second[0];
+      uvw[1] = first[1] - second[1];
+      uvw[2] = first[2] - second[2];
+      groundTruthFunction->Evaluate(uvw, Pt, Duvw);
+      // getting partial derivatives
+      gTPartialDu->InsertNextPoint(Duvw[0], Duvw[1], Duvw[2]);
+      gTPartialDv->InsertNextPoint(Duvw[3], Duvw[4], Duvw[5]);
+      gTPartialDw->InsertNextPoint(Duvw[6], Duvw[7], Duvw[8]);
+    } while (i != gtSize);
+
+    MITK_INFO << "The AVG GT partial derivatives : "
+              << "u:" << RoundUp(CalculateAVGVTKPoints(gTPartialDu,0))
+              << " v:" << RoundUp(CalculateAVGVTKPoints(gTPartialDv,1))
+              << " w:" << RoundUp(CalculateAVGVTKPoints(gTPartialDw,2)) << std::endl;
+    MITK_INFO << "The AVG MV partial derivatives : "
+              << "u:" << RoundUp(CalculateAVGVTKPoints(mVPartialDu,0))
+              << " v:" << RoundUp(CalculateAVGVTKPoints(mVPartialDv,1))
+              << " w:" << RoundUp(CalculateAVGVTKPoints(mVPartialDw,2)) << std::endl;
+
+    // (Du_mV - Du_gT)/ DU_gt
+    MITK_INFO << "The Directional Derivative Deviation Error for the polynomial Interpolant : " << "u:"
+              << abs(RoundUp(CalculateAVGVTKPoints(mVPartialDu,0))) -
+                   abs(RoundUp(CalculateAVGVTKPoints(gTPartialDu,0))) /
+  abs(RoundUp(CalculateAVGVTKPoints(gTPartialDu,0)))
+              << " v:"   // (Dv_mV - Dv_gT)/ Dv_gt
+              << abs(RoundUp(CalculateAVGVTKPoints(mVPartialDu,1))) -
+                   abs(RoundUp(CalculateAVGVTKPoints(gTPartialDu,1))) /
+  abs(RoundUp(CalculateAVGVTKPoints(gTPartialDu,1)))
+              << " w:"   // (Dw_mV - Dw_gT)/ Dw_gt
+              << abs(RoundUp(CalculateAVGVTKPoints(mVPartialDu,2))) -
+                   abs(RoundUp(CalculateAVGVTKPoints(gTPartialDu,2))) /
+  abs(RoundUp(CalculateAVGVTKPoints(gTPartialDu,2)))
+              << std::endl;
+
+    // calculate length of directional derivitive
+
+    double lengthDirecitonDerivitive =
+      std::sqrt(std::pow(abs(RoundUp(CalculateAVGVTKPoints(mVPartialDu, 0))) -
+                abs(RoundUp(CalculateAVGVTKPoints(gTPartialDu, 0))) /
+                  abs(RoundUp(CalculateAVGVTKPoints(gTPartialDu, 0))),2) +
+                std::pow(abs(RoundUp(CalculateAVGVTKPoints(mVPartialDu, 1))) -
+        abs(RoundUp(CalculateAVGVTKPoints(gTPartialDu, 1))) / abs(RoundUp(CalculateAVGVTKPoints(gTPartialDu, 1))),2) +
+        std::pow(abs(RoundUp(CalculateAVGVTKPoints(mVPartialDu, 2))) -
+        abs(RoundUp(CalculateAVGVTKPoints(gTPartialDu, 2))) / abs(RoundUp(CalculateAVGVTKPoints(gTPartialDu, 2))), 2));
+
+    MITK_INFO << "Directional derivitive length " << lengthDirecitonDerivitive << std::endl;
+  }*/
+    return 0.0;
+
   }
-  // first do the mean of each x,y,z, of the groundtruth
-  for (auto iterGT = groundtruth.GetPointer()->Begin(); iterGT != groundtruth.GetPointer()->End(); ++iterGT)
-  {
-    mitk::Point3D first = iterGT.Value();
-    if (iterGT != groundtruth.GetPointer()->End())
-    {
-      ++iterGT;
-    }
-    else
-    {
-      break;
-    }
-    mitk::Point3D second = iterGT.Value();
-    uvw[0] = first[0] - second[0];
-    uvw[1] = first[1] - second[1];
-    uvw[2] = first[2] - second[2];
-    groundTruthFunction->Evaluate(uvw, Pt, Duvw);
-    // getting partial derivatives 
-    gTPartialDu->InsertPoint(Duvw[0], Duvw[1], Duvw[2]);
-    gTPartialDv->InsertPoint(Duvw[3], Duvw[4], Duvw[5]);
-    gTPartialDw->InsertPoint(Duvw[6], Duvw[7], Duvw[8]);
-  }
-
- 
-  MITK_INFO << "The AVG GT partial derivatives : "
-            << "u:" << RoundUp(CalculateAVGVTKPoints(gTPartialDu,0))
-            << " v:" << RoundUp(CalculateAVGVTKPoints(gTPartialDv,1))
-            << " w:" << RoundUp(CalculateAVGVTKPoints(gTPartialDw,2)) << std::endl;
-  MITK_INFO << "The AVG MV partial derivatives : "
-            << "u:" << RoundUp(CalculateAVGVTKPoints(mVPartialDu,0))
-            << " v:" << RoundUp(CalculateAVGVTKPoints(mVPartialDv,1))
-            << " w:" << RoundUp(CalculateAVGVTKPoints(mVPartialDw,2)) << std::endl;
-
-  // (Du_mV - Du_gT)/ DU_gt
-  MITK_INFO << "The Directional Derivative Deviation Error for the polynomial Interpolant : " << "u:"
-            << abs(RoundUp(CalculateAVGVTKPoints(mVPartialDu,0))) -
-                 abs(RoundUp(CalculateAVGVTKPoints(gTPartialDu,0))) / abs(RoundUp(CalculateAVGVTKPoints(gTPartialDu,0)))
-            << " v:"   // (Dv_mV - Dv_gT)/ Dv_gt
-            << abs(RoundUp(CalculateAVGVTKPoints(mVPartialDu,1))) -
-                 abs(RoundUp(CalculateAVGVTKPoints(gTPartialDu,1))) / abs(RoundUp(CalculateAVGVTKPoints(gTPartialDu,1)))
-            << " w:"   // (Dw_mV - Dw_gT)/ Dw_gt
-            << abs(RoundUp(CalculateAVGVTKPoints(mVPartialDu,2))) -
-                 abs(RoundUp(CalculateAVGVTKPoints(gTPartialDu,2))) / abs(RoundUp(CalculateAVGVTKPoints(gTPartialDu,2)))
-            << std::endl;
-
-  // calculate length of directional derivitive 
-
-  double lengthDirecitonDerivitive =
-    std::sqrt(std::pow(abs(RoundUp(CalculateAVGVTKPoints(mVPartialDu, 0))) -
-              abs(RoundUp(CalculateAVGVTKPoints(gTPartialDu, 0))) /
-                abs(RoundUp(CalculateAVGVTKPoints(gTPartialDu, 0))),2) +
-              std::pow(abs(RoundUp(CalculateAVGVTKPoints(mVPartialDu, 1))) -
-      abs(RoundUp(CalculateAVGVTKPoints(gTPartialDu, 1))) / abs(RoundUp(CalculateAVGVTKPoints(gTPartialDu, 1))),2) +
-      std::pow(abs(RoundUp(CalculateAVGVTKPoints(mVPartialDu, 2))) -
-      abs(RoundUp(CalculateAVGVTKPoints(gTPartialDu, 2))) / abs(RoundUp(CalculateAVGVTKPoints(gTPartialDu, 2))), 2));
-
-  MITK_INFO << "Directional derivitive length " << lengthDirecitonDerivitive << std::endl;
-  return lengthDirecitonDerivitive ;
-}
-
 
 mitk::DataNode::Pointer SplineVisualisationEvaluationUtil::StartReadPointSet()
 {
@@ -690,18 +686,21 @@ void SplineVisualisationEvaluationUtil::ReadCSVPoints()
 
       case 2:
         this->X_Tool0[k] = stold(subString);
+        temp_Point_Tool0[0] = stold(subString);
         MITK_INFO << "X_Tool0 " << sum << ": " << subString << std::endl;
         sum++;
         break;
 
       case 3:
         this->Y_Tool0[k] = stold(subString);
+        temp_Point_Tool0[1] = stold(subString);
         MITK_INFO << "Y_Tool0 " << sum << ":" << subString << std::endl;
         sum++;
         break;
 
       case 4:
         this->Z_Tool0[k] = stold(subString);
+        temp_Point_Tool0[2] = stold(subString);
         MITK_INFO << "Z_Tool0 " << sum << ":" << subString << std::endl;
         sum++;
         break;
@@ -1407,7 +1406,7 @@ QString SplineVisualisationEvaluationUtil::VtkQStringTextBlock(mitk::PointSet::P
 void SplineVisualisationEvaluationUtil::WriteToErrorDataFile(std::string MSEInputs,
                                                             std::string RMSEInputs,
                                                             std::string EuclidInputs,
-                                                            std::string JitterInputs, bool printheader)
+                                                            std::string VarianceInputs, bool printheader)
 {
   
 
@@ -1433,14 +1432,14 @@ void SplineVisualisationEvaluationUtil::WriteToErrorDataFile(std::string MSEInpu
                << ";"
                << "Euclidian Distance(AVG)"
                << ";"
-               << "Jitter(AVG)" << std::endl;
+               << "StandardDeviation(AVG)" << std::endl;
   }
   std::replace(MSEInputs.begin(), MSEInputs.end(), '.', ',');
   std::replace(RMSEInputs.begin(), RMSEInputs.end(), '.', ',');
   std::replace(EuclidInputs.begin(), EuclidInputs.end(), '.', ',');
-  std::replace(JitterInputs.begin(), JitterInputs.end(), '.', ',');
+  std::replace(VarianceInputs.begin(), VarianceInputs.end(), '.', ',');
 
-  outputfile << MSEInputs << ";" << RMSEInputs << ";" << EuclidInputs << ";" << JitterInputs << std::endl;
+  outputfile << MSEInputs << ";" << RMSEInputs << ";" << EuclidInputs << ";" << VarianceInputs << std::endl;
   outputfile.close();
 
 }
@@ -1454,7 +1453,7 @@ void SplineVisualisationEvaluationUtil::WriteToCSVFile(mitk::PointSet::Pointer i
   std::string outputname;
   if (input->GetObjectName() == "")
   {
-    outputname = "CSV Reference Points";
+    outputname = "CSV Reference Points"; // Spline Points 
   }
   else
   {

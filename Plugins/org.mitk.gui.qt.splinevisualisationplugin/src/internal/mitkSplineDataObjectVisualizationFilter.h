@@ -16,26 +16,24 @@ found in the LICENSE file.
 
 #include "mitkNavigationDataToNavigationDataFilter.h"
 #include "mitkNavigationDataObjectVisualizationFilter.h"
-#include <internal/SplineVisualisationPlugin.h>
 #include <internal/mitkSplineVisualisationEvaluationUtil.h>
 #include "mitkNavigationData.h"
 #include "mitkBaseData.h"
 #include <mitkGeometry3D.h>
 
-#include <QWidget>
 
 #include <mitkVirtualTrackingDevice.h>
 #include <mitkTrackingDeviceSource.h>
 #include <mitkDataNode.h>
-#include <mitkRenderWindow.h>
 #include <vtkNamedColors.h>
 
 #include <mitkNavigationToolStorage.h>
 #include <mitkBaseRenderer.h>
 #include <mitkStandaloneDataStorage.h>
-#include "../../../org.mitk.gui.qt.igttracking/src/internal/QmitkMITKIGTTrackingToolboxView.h"
 #include <mitkSplineVtkMapper3D.h>
-
+#include <..\..\..\..\mitk\Plugins\org.mitk.gui.qt.igttracking\src\internal\QmitkMITKIGTTrackingToolboxView.h>
+#include <..\..\..\..\mitk\Plugins\org.mitk.gui.qt.igttracking\src\internal\QmitkMITKIGTTrackingToolboxViewWorker.h>
+#include <internal\QmitkMITKIGTTrackingToolboxViewWorker.h>
 
 class SplineVisualisationPlugin;
 class SplineVisualisationEvaluationUtil;

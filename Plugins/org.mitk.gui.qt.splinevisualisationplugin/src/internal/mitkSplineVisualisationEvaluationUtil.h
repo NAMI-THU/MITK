@@ -13,7 +13,6 @@ found in the LICENSE file.
 #ifndef MITKSPLINEVISUALISATIONEVALUATIONUTIL_H_HEADER_INCLUDED_
 #define MITKSPLINEVISUALISATIONEVALUATIONUTIL_H_HEADER_INCLUDED_
 
-#include "mitkNavigationDataToNavigationDataFilter.h"
 #include <itksys/SystemTools.hxx>
 #include <mitkDataNode.h>
 #include <mitkRenderWindow.h>
@@ -43,45 +42,106 @@ class SplineVisualisationEvaluationUtil
 public:
 	
   mitk::PointSet::Pointer m_SplineReferencePointSet; // all selected evaluated reference Points on the calculated spline
-  SplineVisualisationPlugin *m_SplineVisualisationPlugin;
-  mitk::StandaloneDataStorage::Pointer m_DataStorage;
+  SplineVisualisationPlugin *m_SplineVisualisationPlugin; // SplineVisualisationPlugin Object
+  mitk::StandaloneDataStorage::Pointer m_DataStorage; // 
   mitk::PointSet::Pointer m_CSVPointset;
   bool m_Debug;
-
+  /**
+   * \brief Constructor
+   */
   SplineVisualisationEvaluationUtil();
+  /**
+   * \brief Destructor
+   */
   ~SplineVisualisationEvaluationUtil();
-
+  /**
+   * \brief setting debug mode
+   * \param setting : boolean 
+   */
   void SetDebug(bool setting);
-
+  /**
+   * \brief Calculates the average standard deviation for the closest pointset each point perpendicular to the spline points
+   * \param groundtruth (em sensor points)
+   * \param measuredvalues (spline points)
+   * \return vector of double values of the aggregated data
+   */
   std::vector<double> CalculateAVGStandartDeviation(mitk::PointSet::Pointer groundtruth,
-                                                               mitk::PointSet::Pointer measuredvalues);
-
+                                                    mitk::PointSet::Pointer measuredvalues);
+  /**
+   * \brief Calculates the euclidain distance values of the closest groundtruth pointset  to the spline pointset
+   * \param groundtruth (em sensor points)
+   * \param measuredvalues (spline points)
+   * \return the double value of the euclidiean distance function. 
+   */
   double CalculateEuclideanDistance(mitk::PointSet::Pointer groundtruth, mitk::PointSet::Pointer measuredvalues);
-
+  /**
+   * \brief Calculates the mean square error of the closest groundtruth pointset  to the spline pointset
+   * \param groundtruth (em sensor points)
+   * \param measuredvalues  (spline points)
+   * \return returns the MSE for each axis
+   */
   mitk::Point3D CalculateMSE(mitk::PointSet::Pointer groundtruth, mitk::PointSet::Pointer measuredvalues);
-
+  /**
+   * \brief Calculates the Root mean sqare error based on the average mean sqare error values for each axis
+   * \param AVGMSE from the CalculateMSE method
+   * \return the RMSE for each axis
+   */
   mitk::Point3D CalculateRMSE(mitk::Point3D AVGMSE);
-
+  /**
+   * \brief Uses the vtkDKTreeLocator for locating the closest groundtruth (em sensor) point perpendicular to the measured spline point 
+    * \param groundtruth (em sensor points)
+   * \param measuredvalues  (spline points)
+   * \param writeToFile 
+   * \param windowInput distinction of input file for writing to csv
+   * \return the pointset
+   */
   mitk::PointSet::Pointer KdTreeLocator(mitk::PointSet::Pointer groundtruth,
                                         mitk::PointSet::Pointer measuredvalues,
                                         bool writeToFile,
                                         std::string windowInput);
-
+  /**
+   * \brief  clears the vtk rendering of viewports, which are objects that controll the rendering process for objects. Additionally, *cleaing the rendering removes geometry, lights, camera view. The coordinate transformation between world coordinates, view coordinates will be reset
+   * \param renderer 
+   */
   void InitClearProps(
     mitk::BaseRenderer *renderer);
-
+  /**
+   * \brief Resets the vtkViewports and splinevtkmapper3d data node for updating the spline once visualised on the screen 
+   * \param renderer 
+   * \param splineVtkMapper , includes the datanode for the spline points 
+   * \return  the updated reset-ed spline datanode
+   */
   mitk::SplineVtkMapper3D::Pointer ClearSplineVtkMapperProps(
     mitk::BaseRenderer *renderer,
     mitk::SplineVtkMapper3D::Pointer splineVtkMapper);
-
+  /**
+   * \brief Resets the vtkViewports and surfacevtkmapper for reseting data node once the surface has been visualised on the screen
+   * \param renderer
+   * \param surfaceVtkMapper , includes the datanode for the surface points
+   * \return the updated reset-ed surface datanode
+   *
+   */
   mitk::SurfaceVtkMapper3D::Pointer ClearTubeVtkMapperProps(mitk::BaseRenderer *renderer,
                                                             mitk::SurfaceVtkMapper3D::Pointer tubeVtkMapper);
-
+  /**
+   * \brief Support method for the optimsied kochanek spline method
+   * \param inputMap std::map with the index of the calculation and either the  bais, tension or continuity values 
+   * \return the minimum value of the map
+   */
   double GetMinimumOfMap(std::map<double, double> inputMap);
-
+  /**
+   * \brief Generate additional spline points feature
+   * \param Anchorpoints 
+   * \param anchorpointsToGen 
+   * \return spline pointset
+   */
   mitk::PointSet::Pointer GenerateAdditionalAnchorpoints(mitk::PointSet::Pointer Anchorpoints, int anchorpointsToGen);
 
-
+  /**
+   * \brief 
+   * \param pointSet 
+   * \return 
+   */
   vtkPoints *ConvertMITKIntoVTKPointset(mitk::PointSet::Pointer pointSet);
 
   QString VtkQStringTextBlock(mitk::PointSet::Pointer Anchorpoints, mitk::PointSet::Pointer ReferenceSplinepoints);
@@ -126,7 +186,8 @@ public:
                                        bool writeToFile,
                                        bool writeAllToFile,
                                        bool printheader);
-  double CalculateAVGVTKPoints(mitk::PointSet::Pointer inputPoints, int xyz);
+  double CalculateAVGVTKPoints(vtkSmartPointer<vtkPoints> inputPoints, int xyz);
+  
 
   void WriteToErrorDataFile(std::string MSEInputs,
                             std::string RMSEInputs,

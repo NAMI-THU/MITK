@@ -33,7 +33,6 @@ See LICENSE.txt or http://www.mitk.org for details.
 #include <QMessageBox>
 #include <QPushButton>
 #include <QSettings>
-#include <QTimer>
 #include <QWidget.h>
 #include <qthread.h>
 
@@ -50,7 +49,6 @@ See LICENSE.txt or http://www.mitk.org for details.
 #include <mitkNavigationData.h>
 #include <mitkNavigationDataObjectVisualizationFilter.h>
 #include <mitkRenderingManager.h>
-#include <mitkTrackingDeviceSource.h>
 
 // standard imports
 #include <chrono>
@@ -63,6 +61,7 @@ See LICENSE.txt or http://www.mitk.org for details.
 
 // MITK imports
 #include "QmitkStdMultiWidget.h"
+#include "mitkLookupTableProperty.h"
 #include "mitkTubeGraph.h"
 #include <QInputDialog>
 #include <QmitkAbstractView.h>
@@ -85,18 +84,18 @@ See LICENSE.txt or http://www.mitk.org for details.
 #include <mitkNodePredicateProperty.h>
 #include <mitkRenderWindowBase.h>
 #include <mitkStandaloneDataStorage.h>
+#include <mitkSurfaceVtkMapper3D.h>
 #include <mitkTrackingVolumeGenerator.h>
 #include <mitkTubeGraphObjectFactory.h>
 #include <mitkTubeGraphVtkMapper3D.h>
 #include <mitkVtkMapper.h>
 #include <mitkVtkPropRenderer.h>
-#include <../../../org.mitk.gui.qt.igttracking/src/internal/QmitkMITKIGTTrackingToolboxView.h>
-#include <internal/QmitkMITKIGTTrackingToolboxViewWorker.h>
-#include "mitkLookupTableProperty.h"
-#include "mitkSmartPointerProperty.h"
-#include <mitkSurfaceVtkMapper3D.h>
+#include <..\..\..\..\mitk\Plugins\org.mitk.gui.qt.igttracking\src\internal\QmitkMITKIGTTrackingToolboxView.h>
+#include <internal\QmitkMITKIGTTrackingToolboxViewWorker.h>
 
 //  VTK imports
+#include "vtkPoints.h"
+#include "vtkRenderWindow.h"
 #include <vtkBSplineTransform.h>
 #include <vtkCamera.h>
 #include <vtkCardinalSpline.h>
@@ -113,6 +112,7 @@ See LICENSE.txt or http://www.mitk.org for details.
 #include <vtkGraphAlgorithm.h>
 #include <vtkImageBSplineCoefficients.h>
 #include <vtkKochanekSpline.h>
+#include <vtkLookupTable.h>
 #include <vtkMaskPoints.h>
 #include <vtkNamedColors.h>
 #include <vtkNew.h>
@@ -126,23 +126,19 @@ See LICENSE.txt or http://www.mitk.org for details.
 #include <vtkRenderWindowInteractor.h>
 #include <vtkRenderer.h>
 #include <vtkSCurveSpline.h>
+#include <vtkScalarBarActor.h>
 #include <vtkSmartPointer.h>
 #include <vtkSphereSource.h>
 #include <vtkSplineRepresentation.h>
 #include <vtkSplineWidget2.h>
 #include <vtkTextActor.h>
 #include <vtkTextProperty.h>
+#include <vtkTexture.h>
 #include <vtkThinPlateSplineTransform.h>
 #include <vtkTransformPolyDataFilter.h>
 #include <vtkTransformToGrid.h>
 #include <vtkTubeFilter.h>
 #include <vtkTupleInterpolator.h>
-#include "vtkImageGridSource.h"
-#include <vtkLookupTable.h>
-#include "vtkPoints.h"
-#include "vtkRenderWindow.h"
-#include <vtkTexture.h>
-#include <vtkScalarBarActor.h>
 
 
 #define USE_SHADER_PROPERTIES 1
@@ -326,7 +322,7 @@ void SplineVisualisationPlugin::CreateQtPartControl(QWidget *parent)
   m_Controls.checkBoxEnableTipEMTracking->setChecked(false);
   m_Controls.EmtrackingSensorLayout->setEnabled(false);
   m_Controls.NumEMTrackSensorCombobox->setEnabled(false);
-  // Reference Point Distance static
+  // enable seperate tip visualisation 
   connect(
     m_Controls.checkBoxEnableTipEMTracking, SIGNAL(clicked(bool)), this, SLOT(SetEMTrackingSensorDisplaying(bool)));
 
@@ -410,6 +406,9 @@ void SplineVisualisationPlugin::CreateQtPartControl(QWidget *parent)
   // RT Combobox
   m_Controls.m_PSRTReferenceSplineComboBox->addItems(stringsReferencePointSteps);
   m_Controls.m_PSRTReferenceSplineComboBox->setCurrentIndex(2);
+  // Comb Combobox
+  m_Controls.m_PSRTReferenceSplineComboBox_Combined->addItems(stringsReferencePointSteps);
+  m_Controls.m_PSRTReferenceSplineComboBox_Combined->setCurrentIndex(2);
 
   us::ModuleContext *context = us::GetModuleContext();
   m_Controls.selectedPointSetWidget->SetDataStorage(this->GetDataStorage());
@@ -486,7 +485,7 @@ void SplineVisualisationPlugin::CreateQtPartControl(QWidget *parent)
   connect(m_Controls.m_SpFreezeUnfreezeTrackingButton,
           &QPushButton::clicked,
           this,
-          [this, parent]() { SpOnFreezeUnfreezeDisplay(parent, m_DataStorage); });
+          [this, parent]() { SplinePluginOnFreezeUnfreezeDisplay(parent, m_DataStorage); });
 
   connect(m_Controls.SavePointsetasCSV,
           &QPushButton::clicked,
@@ -501,7 +500,7 @@ void SplineVisualisationPlugin::CreateQtPartControl(QWidget *parent)
           this,
           [this]()
           {
-            PrepareRTEMSensorTracking(this->renderer, m_Controls.m_SplineTrackingDeviceSelectionWidget);
+            InitalRTEMSensorTracking(this->renderer, m_Controls.m_SplineTrackingDeviceSelectionWidget);
             if (m_Initialise)
             {
               InitialiseTimerSlot();
@@ -842,13 +841,17 @@ void SplineVisualisationPlugin::SetReferenceDistanceEvaluationStep(int currentIn
   // double step = .025; // changes the paramteric coordinate step for the evaluation distance between points
   // .1 = 10 | .05 = 20 | .025 = 40 | .005 = 200  | .0025 = 400
   string currentRefStringSelection;
-  if (m_Controls.m_PSReferenceSplineComboBox->isEnabled())
+  if (m_Controls.m_PSReferenceSplineComboBox->isVisible())
   {
     currentRefStringSelection = m_Controls.m_PSReferenceSplineComboBox->currentText().toStdString();
   }
-  else
+  else if (m_Controls.m_PSRTReferenceSplineComboBox->isVisible())
   {
     currentRefStringSelection = m_Controls.m_PSRTReferenceSplineComboBox->currentText().toStdString();
+  }
+  else if (m_Controls.m_PSRTReferenceSplineComboBox_Combined->isVisible())
+  {
+    currentRefStringSelection = m_Controls.m_PSRTReferenceSplineComboBox_Combined->currentText().toStdString();
   }
   m_CurrentRefDoubleSelection = std::stod(currentRefStringSelection);
 
@@ -861,26 +864,34 @@ void SplineVisualisationPlugin::SetReferenceDistanceEvaluationStep(int currentIn
   {
     m_Controls.NumberOfReferencePointsLabel->setText("Count of Ref Points : 10");
     m_Controls.NumberOfReferencePointsLabelRT->setText("Count of Ref Points : 10");
+    m_Controls.NumberOfReferencePointsLabelRT_Comb->setText("Count of Ref Points : 10");
   }
   else if (m_CurrentRefDoubleSelection == .05)
   {
     m_Controls.NumberOfReferencePointsLabel->setText("Count of Ref Points : 20");
     m_Controls.NumberOfReferencePointsLabelRT->setText("Count of Ref Points : 20");
+    m_Controls.NumberOfReferencePointsLabelRT_Comb->setText("Count of Ref Points : 20");
+
   }
   else if (m_CurrentRefDoubleSelection == .025)
   {
     m_Controls.NumberOfReferencePointsLabel->setText("Count of Ref Points : 40");
     m_Controls.NumberOfReferencePointsLabelRT->setText("Count of Ref Points : 40");
+    m_Controls.NumberOfReferencePointsLabelRT_Comb->setText("Count of Ref Points : 40");
+
   }
   else if (m_CurrentRefDoubleSelection == .005)
   {
     m_Controls.NumberOfReferencePointsLabel->setText("Count of Ref Points : 200");
     m_Controls.NumberOfReferencePointsLabelRT->setText("Count of Ref Points : 200");
+    m_Controls.NumberOfReferencePointsLabelRT_Comb->setText("Count of Ref Points : 200");
+
   }
   else if (m_CurrentRefDoubleSelection == .0025)
   {
     m_Controls.NumberOfReferencePointsLabel->setText("Count of Ref Points : 400");
     m_Controls.NumberOfReferencePointsLabelRT->setText("Count of Ref Points : 400");
+    m_Controls.NumberOfReferencePointsLabelRT_Comb->setText("Count of Ref Points : 400");
 
   }
 }
@@ -890,7 +901,7 @@ void SplineVisualisationPlugin::OnCurrentSelectionChanged(QmitkSingleNodeSelecti
   m_Controls.pointSplineSetListWidget->SetPointSetNode(m_Controls.selectedPointSetWidget->GetSelectedNode());
 }
 
-void SplineVisualisationPlugin::SpOnFreezeUnfreezeDisplay(QWidget *parent, mitk::StandaloneDataStorage *m_DataStorage)
+void SplineVisualisationPlugin::SplinePluginOnFreezeUnfreezeDisplay(QWidget *parent, mitk::StandaloneDataStorage *m_DataStorage)
 {
   m_SplineDataObjectVisualisationfilter = new SplineDataObjectVisualizationFilter(this->m_ToolStorage, m_DataStorage);
 
@@ -981,7 +992,7 @@ void SplineVisualisationPlugin::StopReadPointSet()
 }
 
 
-void SplineVisualisationPlugin::PrepareRTEMSensorTracking(mitk::BaseRenderer *renderer, QWidget *parent)
+void SplineVisualisationPlugin::InitalRTEMSensorTracking(mitk::BaseRenderer *renderer, QWidget *parent)
 {
   if (m_Controls.ToogleSplinesButtonIGTRTT->text() == "Activate Visualisation")
   {
@@ -1075,9 +1086,8 @@ void SplineVisualisationPlugin::PrepareRTEMSensorTracking(mitk::BaseRenderer *re
   m_Controls.m_TrackingControlLabel->setText("Status: connected");
   qDebug() << "Start Update QTimer...";
 
-  // refresh view and status widget
-  //this->GlobalReinit();
-  renderer->SetKeepDisplayedRegion(true);
+  // keep view and status widget
+    renderer->SetKeepDisplayedRegion(true);
 }
 void SplineVisualisationPlugin::StopTrackingMechanism()
 {
@@ -1109,7 +1119,7 @@ void SplineVisualisationPlugin::InitialiseTimerSlot()
   renderer->SetKeepDisplayedRegion(true);
   // set reference distance evaluation step
  
-  if (m_Controls.IGTMeasurementRT->isVisible())
+  if (m_Controls.AllQTabsWidget->currentIndex() == 1)
   {
     SetReferenceDistanceEvaluationStep(m_Controls.m_PSRTReferenceSplineComboBox->currentIndex());
     m_SplineDataObjectVisualisationfilter = new SplineDataObjectVisualizationFilter(this->m_ToolStorage, m_DataStorage);
@@ -1117,11 +1127,11 @@ void SplineVisualisationPlugin::InitialiseTimerSlot()
     m_NaviDataSourceSelection = m_Controls.m_SplineTrackingDeviceSelectionWidget;
     m_Selectiontype = m_Controls.m_TrackingPointerSelectionBox->currentIndex();
   }
-  if (m_Controls.Logging->isVisible())
+  if (m_Controls.AllQTabsWidget->currentIndex() == 2)
   {
+    SetReferenceDistanceEvaluationStep(m_Controls.m_PSRTReferenceSplineComboBox_Combined->currentIndex());
     m_Selectiontype = m_Controls.m_CombinedTrackingPointerSelectionBox->currentIndex();
     m_StepCounter = 0;
-
   }
 
   mitk::PointSet::Pointer realtimePointset = mitk::PointSet::New();
@@ -1218,6 +1228,23 @@ void SplineVisualisationPlugin::InitialiseTimerSlot()
     bSplineDataNode->SetColor(0.0, 1.0, 1.0);
     bSplineDataNode->SetVisibility(true, this->renderer, "visable");
     this->m_DataStorage->Add(bSplineDataNode);
+  }
+  if (m_Selectiontype == 6)
+  {
+    // set the spline class
+    vtkNew<vtkKochanekSpline> xSpline;
+    vtkNew<vtkKochanekSpline> ySpline;
+    vtkNew<vtkKochanekSpline> zSpline;
+    m_Parametricspline->SetXSpline(xSpline);
+    m_Parametricspline->SetYSpline(ySpline);
+    m_Parametricspline->SetZSpline(zSpline);
+    mitk::DataNode::Pointer kochanekDataNode = mitk::DataNode::New();
+    kochanekDataNode->SetName("optimized Kochanek Datanode");
+    kochanekDataNode->SetData(realtimePointset);
+    kochanekDataNode->SetProperty("pointsize", mitk::FloatProperty::New(3));
+    kochanekDataNode->SetProperty("line width", mitk::IntProperty::New(3));
+    kochanekDataNode->SetVisibility(true, this->renderer, "visable");
+    this->m_DataStorage->Add(kochanekDataNode);
   }
   if (m_Controls.IGTMeasurementRT->isVisible())
   {
@@ -1344,10 +1371,15 @@ void SplineVisualisationPlugin::UpdateCombinedTimerSlot() {
     }
     else
     {
-      if (i % 3 == 0)
+      if (i % m_CounterofDN == 0 && m_CombinedPointset.GetPointer()->GetPoint(i)[0] != 0.0 &&
+          m_CombinedPointset.GetPointer()->GetPoint(i)[1] != 0.0 &&
+          m_CombinedPointset.GetPointer()->GetPoint(i)[2] != 0.0)
       {
-        m_CombinedTempPointset->InsertPoint(i, m_CombinedPointset.GetPointer()->GetPoint(i));
+       // TODO get a triangle with vectors, two sides of the triangle get prepedicular bisectors ,
+       // compute intersection of lines for center (Planeintersectionvisitor)
+        m_CombinedTempPointset->InsertPoint(i, m_CombinedPointset.GetPointer()->GetPoint(i)); 
       }
+      
     }
     if (m_Debug)
       {
@@ -1418,6 +1450,17 @@ void SplineVisualisationPlugin::UpdateCombinedTimerSlot() {
     {
       this->m_DataStorage->GetNamedNode("BSpline Datanode")->SetData(m_SplineReturnDataNote->GetData());
       CombinedSplineMapperUpdate(this->m_DataStorage->GetNamedNode("BSpline Datanode"));
+    }
+    if (m_Selectiontype == 6)
+    {
+      m_Parametricspline.GetPointer()->SetPoints(
+        m_SplineVisualisationEvaluationUtil->ConvertMITKIntoVTKPointset(m_CombinedTempPointset));
+      m_SplineReferencePointSet = m_SplineVisualisationEvaluationUtil->GenerateSplinePoints(
+        m_Parametricspline, m_CombinedTempPointset, m_CurrentRefDoubleSelection);
+      this->m_DataStorage->GetNamedNode("optimized Kochanek Datanode")->SetData(m_SplineReferencePointSet);
+      CombinedSplineMapperUpdate(this->m_DataStorage->GetNamedNode("optimized Kochanek Datanode"));
+      m_SplineVisualisationEvaluationUtil->CalculateParametricErrorMeasure(
+        m_CombinedTempPointset, m_SplineReferencePointSet, "", false, true, m_Printheader);
     }
   
   m_reExecuteSpline = true;
@@ -1520,14 +1563,14 @@ void SplineVisualisationPlugin::Combined3DTubeMapperUpdate(mitk::DataNode::Point
   mitk::RenderingManager::GetInstance()->SetDataStorage(this->m_DataStorage);
 }
 
-void SplineVisualisationPlugin::CombinedSplineMapperUpdate(mitk::DataNode::Pointer Referencepointsdatanode)
+void SplineVisualisationPlugin::CombinedSplineMapperUpdate(mitk::DataNode::Pointer splinePointsDatanode)
 {
-  // get the standard baserenderer the 3D partof the QmitkRenderWindow
+  // get the standard baserenderer the 3D part of the QmitkRenderWindow
   renderer->mitk::BaseRenderer::GetInstance(GetRenderWindowPart()->GetQmitkRenderWindow("3d")->GetRenderWindow());
   renderer->SetKeepDisplayedRegion(true);
-
-  m_SplineVtkMapper->SetDataNode(Referencepointsdatanode);
-  Referencepointsdatanode->SetMapper(mitk::BaseRenderer::StandardMapperSlot::Standard3D, m_SplineVtkMapper);
+  // set the datanode to the mapper 
+  m_SplineVtkMapper->SetDataNode(splinePointsDatanode);
+  splinePointsDatanode->SetMapper(mitk::BaseRenderer::StandardMapperSlot::Standard3D, m_SplineVtkMapper);
   m_SplineVtkMapper->UpdateSpline();
     
     // add all dataNodes to the standalone datastorage
@@ -1542,12 +1585,14 @@ void SplineVisualisationPlugin::CombinedSplineMapperUpdate(mitk::DataNode::Point
     }
     else
     {
+      // remove and add datanode again for update to occure
       this->GetDataStorage()->Remove(this->GetDataStorage()->GetNamedNode(m_SplineVtkMapper->GetDataNode()->GetName()));
       this->GetDataStorage()->Add(m_SplineVtkMapper->GetDataNode());
       
     }
-   
+      // set the current standalone datastorage to the plugin Baserenderer
       renderer->SetDataStorage(this->m_DataStorage);
+      // set the mapper id to identify standart mapper slot, where the update should occure
       renderer->SetMapperID(mitk::BaseRenderer::StandardMapperSlot::Standard3D);
       // add standalone datastorage to the RenderingManager
       mitk::RenderingManager::GetInstance()->SetDataStorage(this->m_DataStorage);
@@ -2232,7 +2277,7 @@ void SplineVisualisationPlugin::CommonSplineRenderFunction(mitk::BaseRenderer *r
   {
     // parametric spline class
     parametricspline->SetPoints(m_SplineVisualisationEvaluationUtil->ConvertMITKIntoVTKPointset(splinePointSet));
-    // An interactor
+    // set the  interactor
     splineRepresentation->SetParametricSpline(parametricspline);
     splineWidget->SetRepresentation(splineRepresentation);
     splineWidget->SetInteractor(renderWindowInteractor);
@@ -2294,13 +2339,6 @@ void SplineVisualisationPlugin::CommonSplineRenderFunction(mitk::BaseRenderer *r
   vtkNew<vtkPolyDataMapper> polydatamapper;
   polydatamapper->SetInputConnection(functionSource->GetOutputPort());
   polydatamapper->SetInputData(polyData);
-  // Setup Anchor Point sphere
-  vtkNew<vtkSphereSource> sphereAnchorPoint;
-  sphereAnchorPoint->SetPhiResolution(21);
-  sphereAnchorPoint->SetThetaResolution(21);
-  sphereAnchorPoint->SetRadius(2.0);
-  sphereAnchorPoint->GetInput();
-  sphereAnchorPoint->SetInputConnection(functionSource->GetOutputPort());
   vtkNew<vtkGlyph3DMapper> pointMapper;
   pointMapper->SetInputData(polyData);
   pointMapper->SetInputConnection(functionSource->GetOutputPort());
@@ -2497,16 +2535,11 @@ void SplineVisualisationPlugin::CommonSplineRenderFunction(mitk::BaseRenderer *r
     msgError.setWindowTitle("Error");
     msgError.exec();
   }
-  // remove everything from Standalone datastorage for next execution
-  //for (int i = 0; i < this->m_DataStorage->GetAll()->Size(); i++)
-  //{
-  //  this->m_DataStorage->Remove(this->m_DataStorage->GetAll()->GetElement(i));
-  //}
   mitk::RenderingManager::GetInstance()->RequestUpdateAll();
 }
 
 /*
- * @brief taken form @QmitkPointSetInteractionView Plug-in
+ * @brief taken and modified form @QmitkPointSetInteractionView Plug-in
  *
  * @ param IRenderwindow Part controls for interaction with the individual views and adds them to the Navigation
  * Controller
@@ -2528,7 +2561,7 @@ void SplineVisualisationPlugin::RenderWindowPartActivated(mitk::IRenderWindowPar
 }
 
 /*
- * @brief taken form @QmitkPointSetInteractionView Plug-in
+ * @brief taken and modified form @QmitkPointSetInteractionView Plug-in
  *
  * @ param IRenderwindow Part controls for interaction with the individual views and removes them to the Navigation
  * Controller
@@ -2541,8 +2574,16 @@ void SplineVisualisationPlugin::RenderWindowPartDeactivated(mitk::IRenderWindowP
     m_SplineVisualisationEvaluationUtil->InitClearProps(this->renderer);
     mitk::RenderingManager::GetInstance()->RemoveRenderWindow(this->renderer->GetRenderWindow());
     mitk::RenderingManager::GetInstance()->RequestUpdateAll();
-
-    m_Controls.pointSplineSetListWidget->RemoveSliceNavigationController(
+    if (m_SplineVtkMapper != nullptr)
+    {
+     m_SplineVisualisationEvaluationUtil->ClearSplineVtkMapperProps(
+      renderer, m_SplineVtkMapper);
+    }
+    if (m_TubeSurfaceVTKmapper != nullptr)
+    {
+      m_SplineVisualisationEvaluationUtil->ClearTubeVtkMapperProps(renderer, m_TubeSurfaceVTKmapper);
+    }
+      m_Controls.pointSplineSetListWidget->RemoveSliceNavigationController(
       renderWindowPart->GetQmitkRenderWindow("axial")->GetSliceNavigationController());
     m_Controls.pointSplineSetListWidget->RemoveSliceNavigationController(
       renderWindowPart->GetQmitkRenderWindow("sagittal")->GetSliceNavigationController());
