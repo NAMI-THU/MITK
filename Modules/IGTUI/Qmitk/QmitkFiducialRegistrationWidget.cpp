@@ -379,6 +379,8 @@ void QmitkFiducialRegistrationWidget::Register()
   mitk::AffineTransform3D::Pointer mitkTransform = mitk::AffineTransform3D::New();
   mitkTransform->SetMatrix(rotationDouble);
   mitkTransform->SetOffset(translationDouble);
+  MITK_INFO << "Matrix: " << rotationDouble << std::endl;
+  MITK_INFO << "Translation: " << translationDouble << std::endl;
   //#############################################################################################
 
   //############### object is transformed ##########################
