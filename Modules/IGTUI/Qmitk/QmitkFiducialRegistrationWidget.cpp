@@ -11,6 +11,7 @@ found in the LICENSE file.
 ============================================================================*/
 
 #include "QmitkFiducialRegistrationWidget.h"
+#include <qfiledialog.h>
 
 #include <vtkTransform.h>
 #include <vtkTransformPolyDataFilter.h>
@@ -62,6 +63,8 @@ void QmitkFiducialRegistrationWidget::CreateQtPartControl(QWidget *parent)
 
     this->CreateConnections();
   }
+  // set home directory as default path for logfile
+  m_Controls->m_FileName->setText(QDir::toNativeSeparators(QDir::homePath()) + QDir::separator() + "matrixoutput.csv");
 }
 
 
@@ -73,6 +76,7 @@ void QmitkFiducialRegistrationWidget::CreateConnections()
   connect( (QObject*)(m_Controls->m_RegisterFiducialsBtn), SIGNAL(clicked()), this, SIGNAL(PerformFiducialRegistration()) );
   connect((QObject*)(m_Controls->m_RegisterFiducialsBtn), SIGNAL(clicked()), this, SLOT(Register()));
   connect( (QObject*)(m_Controls->m_UseICPRegistration), SIGNAL(toggled(bool)), this, SIGNAL(FindFiducialCorrespondences(bool)) );
+  connect((QObject *)(m_Controls->m_defineFile), SIGNAL(clicked()), this, SLOT(ChooseFileName()));
 
   //unselects the edit button of the other widget if one is selected
   connect( (QObject*)(m_Controls->m_RegistrationImagePoints), SIGNAL(EditPointSets(bool)), this, SLOT(DisableEditButtonRegistrationTrackingPoints(bool)));
@@ -308,6 +312,24 @@ bool QmitkFiducialRegistrationWidget::CheckRegistrationInitialization()
       m_TrackerFiducialsNode.IsNull()
       ) {MITK_WARN << "Registration not correctly initialized"; return false;}
   else {return true;}
+}
+
+void QmitkFiducialRegistrationWidget::ChooseFileName() {
+  QDir currentPath = QFileInfo(m_Controls->m_FileName->text()).dir();
+
+  // if no path was selected (QDir would select current working dir then) or the
+  // selected path does not exist -> use home directory
+  if (currentPath == QDir() || !currentPath.exists())
+  {
+    currentPath = QDir(QDir::homePath());
+  }
+
+  QString filename =
+    QFileDialog::getSaveFileName(nullptr, tr("Choose Logging File"), currentPath.absolutePath(), "*.csv");
+  if (filename == "")
+    return;
+  this->m_Controls->m_FileName->setText(filename);
+
 }
 
 void QmitkFiducialRegistrationWidget::Register()

@@ -305,7 +305,7 @@
           </widget>
          </item>
          <item>
-          <widget class="QPushButton" name="pushButton">
+          <widget class="QPushButton" name="m_defineFile">
            <property name="text">
             <string>Define File</string>
            </property>

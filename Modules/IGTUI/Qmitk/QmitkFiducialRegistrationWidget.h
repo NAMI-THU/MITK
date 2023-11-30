@@ -110,6 +110,7 @@ public:
     void DisableEditButtonRegistrationTrackingPoints(bool);///< Disables the edit button of the widget RegistrationTrackingPoints if the activated variable is true.
     void AddTrackerPoint();
     void Register();
+    void ChooseFileName(); ///< Opens a file dialog to choose a file name for the matrix output
 
 protected:
 
