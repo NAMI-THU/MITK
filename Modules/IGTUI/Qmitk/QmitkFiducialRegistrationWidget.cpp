@@ -379,8 +379,19 @@ void QmitkFiducialRegistrationWidget::Register()
   mitk::AffineTransform3D::Pointer mitkTransform = mitk::AffineTransform3D::New();
   mitkTransform->SetMatrix(rotationDouble);
   mitkTransform->SetOffset(translationDouble);
+  MITK_INFO << "Image to Tracker Registration:" << std::endl;
   MITK_INFO << "Matrix: " << rotationDouble << std::endl;
   MITK_INFO << "Translation: " << translationDouble << std::endl;
+  //write transformation to CSV file
+  //if (m_Controls->m_writeToCSVFile.isChecked()){
+  //std::string filename = m_Controls->m_FileName
+  std::ostream *out = new std::ofstream("C:/temp/matrixoutput.csv");
+  *out << rotationDouble[0][0] << ";" << rotationDouble[0][1] << ";" << rotationDouble[0][2] << ";" << translationDouble[0] << "\n";
+  *out << rotationDouble[1][0] << ";" << rotationDouble[1][1] << ";" << rotationDouble[1][2] << ";" << translationDouble[1] << "\n";
+  *out << rotationDouble[2][0] << ";" << rotationDouble[2][1] << ";" << rotationDouble[2][2] << ";" << translationDouble[2] << "\n";
+  *out << "0.0;0.0;0.0;1.0\n";
+  delete out;
+  //}
   //#############################################################################################
 
   //############### object is transformed ##########################
