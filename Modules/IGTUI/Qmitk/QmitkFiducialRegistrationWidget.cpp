@@ -401,6 +401,10 @@ void QmitkFiducialRegistrationWidget::Register()
   mitk::AffineTransform3D::Pointer mitkTransform = mitk::AffineTransform3D::New();
   mitkTransform->SetMatrix(rotationDouble);
   mitkTransform->SetOffset(translationDouble);
+  mitk::AffineTransform3D::Pointer inverse;
+  //mitkTransform->GetInverse(inverse);
+  //rotationDouble = inverse->GetMatrix();
+  //translationDouble = inverse->GetTranslation();
   MITK_INFO << "Image to Tracker Registration (FRE " << FRE << " mm):" << std::endl;
   MITK_INFO << "Matrix: " << rotationDouble << std::endl;
   MITK_INFO << "Translation: " << translationDouble << std::endl;
