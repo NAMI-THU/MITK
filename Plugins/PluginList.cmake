@@ -7,4 +7,5 @@ set(MITK_PLUGINS
   org.mitk.gui.qt.ultrasound:ON
   org.mitk.gui.qt.igt.app.ultrasoundtrackingnavigation:OFF
   org.mitk.gui.qt.igt.app.hummelprotocolmeasurements:OFF
+  org.mitk.gui.qt.endoscopevisualization:ON
 )
