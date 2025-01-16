@@ -184,7 +184,7 @@ bool mitk::PolhemusInterface::Disconnect()
     this->StopTracking();
   }
 
-  returnValue = m_pdiDev->Disconnect();
+  returnValue = m_pdiDev->ResetTracker();
   MITK_INFO << "Disconnect: " << m_pdiDev->GetLastResultStr();
   return returnValue;
 }

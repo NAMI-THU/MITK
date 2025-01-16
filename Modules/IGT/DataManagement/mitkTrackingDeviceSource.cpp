@@ -136,7 +136,9 @@ void mitk::TrackingDeviceSource::CreateOutputs(){
 void mitk::TrackingDeviceSource::Connect()
 {
   if (m_TrackingDevice.IsNull())
+  {
     throw std::invalid_argument("mitk::TrackingDeviceSource: No tracking device set");
+  }
   if (this->IsConnected())
     return;
   try

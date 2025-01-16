@@ -1,14 +1,18 @@
-/*============================================================================
+/*===================================================================
 
 The Medical Imaging Interaction Toolkit (MITK)
 
-Copyright (c) German Cancer Research Center (DKFZ)
+Copyright (c) German Cancer Research Center,
+Division of Medical and Biological Informatics.
 All rights reserved.
 
-Use of this source code is governed by a 3-clause BSD license that can be
-found in the LICENSE file.
+This software is distributed WITHOUT ANY WARRANTY; without
+even the implied warranty of MERCHANTABILITY or FITNESS FOR
+A PARTICULAR PURPOSE.
 
-============================================================================*/
+See LICENSE.txt or http://www.mitk.org for details.
+
+===================================================================*/
 
 // Testing
 #include "mitkTestFixture.h"

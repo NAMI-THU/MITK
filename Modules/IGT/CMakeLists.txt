@@ -21,7 +21,10 @@ if(MITK_USE_POLHEMUS_TRACKER)
   set(ADDITIONAL_LIBS ${ADDITIONAL_LIBS} ${MITK_POLHEMUS_TRACKER_LIB})
 endif()
 
-mitk_create_module(
+if(MITK_USE_POLHEMUS_VIPER_TRACKER)
+  set(ADDITIONAL_INCLUDE_DIRS ${ADDITIONAL_INCLUDE_DIRS} ${MITK_POLHEMUS_VIPER_INCLUDE_DIR})
+  set(ADDITIONAL_LIBS ${ADDITIONAL_LIBS} ${MITK_POLHEMUS_VIPER_LIB})
+endif(MITK_USE_POLHEMUS_VIPER_TRACKER)mitk_create_module(
   INCLUDE_DIRS
     PUBLIC Algorithms Common DataManagement ExceptionHandling IO Rendering TrackingDevices TestingHelper
     PRIVATE ${ADDITIONAL_INCLUDE_DIRS}
@@ -47,6 +50,8 @@ endif()
 
 if(MODULE_IS_ENABLED)
   configure_file(mitkIGTConfig.h.in ${PROJECT_BINARY_DIR}/mitkIGTConfig.h @ONLY)
+configure_file(${CMAKE_CURRENT_SOURCE_DIR}/MITKIGTHardware.cmake
+               ${PROJECT_BINARY_DIR}/MITKIGTHardware.cmake COPYONLY)
 
   add_subdirectory(autoload/DeviceRegistry)
   add_subdirectory(Tutorial)

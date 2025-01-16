@@ -27,6 +27,9 @@ found in the LICENSE file.
 #ifdef MITK_USE_POLHEMUS_TRACKER
 #include "mitkPolhemusTrackerTypeInformation.h"
 #endif
+#ifdef MITK_USE_POLHEMUS_VIPER_TRACKER
+#include "mitkPolhemusViperTrackerTypeInformation.h"
+#endif
 
 namespace mitk
 {
@@ -53,6 +56,9 @@ namespace mitk
 #endif
 #ifdef MITK_USE_POLHEMUS_TRACKER
     m_DeviceTypeCollection.RegisterTrackingDeviceType(new mitk::PolhemusTrackerTypeInformation());
+#endif
+#ifdef MITK_USE_POLHEMUS_VIPER_TRACKER
+    m_DeviceTypeCollection.RegisterTrackingDeviceType(new mitk::PolhemusViperTrackerTypeInformation());
 #endif
 	m_DeviceTypeCollection.RegisterAsMicroservice();
   }

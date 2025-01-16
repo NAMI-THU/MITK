@@ -286,8 +286,10 @@ if(MITK_TOF_MESASR4000_AVAILABLE AND NOT ${PROJECT_NAME} STREQUAL "MITK")
   mark_as_advanced(MITK_USE_TOF_MESASR4000)
 endif()
 
-if(MITK_USE_IGT)
-  #include("${MITK_DIR}/mitkIGTConfig.cmake")
+set(MITK_USE_POLHEMUS_TRACKER_AVAILABLE @MITK_USE_POLHEMUS_TRACKER@)
+if(MITK_USE_POLHEMUS_TRACKER_AVAILABLE AND NOT ${PROJECT_NAME} STREQUAL "MITK")
+  get_filename_component(MITK_POLHEMUS_TRACKER_LIB_DIR @MITK_POLHEMUS_TRACKER_LIB@ DIRECTORY)
+  set_property(GLOBAL PROPERTY MITK_ADDITIONAL_LIBRARY_SEARCH_PATHS ${MITK_POLHEMUS_TRACKER_LIB_DIR})
 endif()
 
 #-----------------------------------------------------------------------------
@@ -311,4 +313,8 @@ endif()
 # Install rules for ToF libraries loaded at runtime
 if(EXISTS "@MITK_BINARY_DIR@/mitkToFHardwareInstallRules.cmake")
   include("@MITK_BINARY_DIR@/mitkToFHardwareInstallRules.cmake")
+endif()
+
+if(EXISTS "@MITK_BINARY_DIR@/MITKIGTHardware.cmake")
+  include("@MITK_BINARY_DIR@/MITKIGTHardware.cmake")
 endif()

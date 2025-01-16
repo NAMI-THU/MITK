@@ -35,6 +35,12 @@ found in the LICENSE file.
 #include "QmitkPolhemusTrackerWidget.h"
 #endif
 
+// Polhemus Viper tracking device
+#ifdef MITK_USE_POLHEMUS_VIPER_TRACKER
+#include "mitkPolhemusViperTrackerTypeInformation.h"
+#include "QmitkPolhemusViperTrackerWidget.h"
+#endif
+
 namespace mitk
 {
   IGTUIActivator::IGTUIActivator()
@@ -57,6 +63,9 @@ namespace mitk
     m_DeviceWidgetCollection.RegisterTrackingDeviceWidget(mitk::OpenIGTLinkTypeInformation::GetTrackingDeviceName(), new QmitkOpenIGTLinkWidget);
 #ifdef MITK_USE_POLHEMUS_TRACKER
     m_DeviceWidgetCollection.RegisterTrackingDeviceWidget(mitk::PolhemusTrackerTypeInformation::GetTrackingDeviceName(), new QmitkPolhemusTrackerWidget);
+#endif
+#ifdef MITK_USE_POLHEMUS_VIPER_TRACKER
+    m_DeviceWidgetCollection.RegisterTrackingDeviceWidget(mitk::PolhemusViperTrackerTypeInformation::GetTrackingDeviceName(), new QmitkPolhemusViperTrackerWidget);
 #endif
   }
 
