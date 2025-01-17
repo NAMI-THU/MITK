@@ -107,6 +107,12 @@ if(MITK_USE_POLHEMUS_TRACKER)
   set(MOC_H_FILES ${MOC_H_FILES} Qmitk/QmitkPolhemusTrackerWidget.h)
 endif(MITK_USE_POLHEMUS_TRACKER)
 
+if(MITK_USE_POLHEMUS_VIPER_TRACKER)
+  set(CPP_FILES ${CPP_FILES} Qmitk/QmitkPolhemusViperTrackerWidget.cpp)
+  set(UI_FILES ${UI_FILES} Qmitk/QmitkPolhemusViperTrackerWidget.ui)
+  set(MOC_H_FILES ${MOC_H_FILES} Qmitk/QmitkPolhemusViperTrackerWidget.h)
+endif(MITK_USE_POLHEMUS_VIPER_TRACKER)
+
 set(QRC_FILES
   resources/IGTUI.qrc
 )

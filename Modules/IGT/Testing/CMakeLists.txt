@@ -22,6 +22,10 @@ if(MITK_TRACKING_DEVICES_HARDWARE_TESTS_ENABLED)
     mitkAddCustomModuleTest(mitkPolhemusTrackingDeviceHardwareTest  mitkPolhemusTrackingDeviceHardwareTest)
   endif(MITK_POLHEMUS_CONNECTED)
 
+  if(MITK_POLHEMUS_VIPER_CONNECTED)
+    mitkAddCustomModuleTest(mitkPolhemusViperTrackingDeviceHardwareTest  mitkPolhemusViperTrackingDeviceHardwareTest)
+  endif(MITK_POLHEMUS_VIPER_CONNECTED)
+
 endif(MITK_TRACKING_DEVICES_HARDWARE_TESTS_ENABLED)
 
 option(MITK_IGT_READER_WRITER_TESTS_ENABLED "Enable additional reader/writer tests of the IGT module." OFF)

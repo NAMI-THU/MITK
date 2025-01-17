@@ -72,3 +72,11 @@ set(MODULE_CUSTOM_TESTS
   mitkPolhemusToolTest.cpp
 )
 endif(MITK_USE_POLHEMUS_TRACKER)
+
+if(MITK_USE_POLHEMUS_VIPER_TRACKER)
+set(MODULE_CUSTOM_TESTS
+  ${MODULE_CUSTOM_TESTS}
+  mitkPolhemusViperTrackingDeviceHardwareTest.cpp
+  mitkPolhemusViperToolTest.cpp
+)
+endif(MITK_USE_POLHEMUS_VIPER_TRACKER)

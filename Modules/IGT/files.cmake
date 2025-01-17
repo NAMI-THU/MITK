@@ -112,3 +112,12 @@ if(MITK_USE_POLHEMUS_TRACKER)
   TrackingDevices/mitkPolhemusTrackerTypeInformation.cpp
 )
 endif(MITK_USE_POLHEMUS_TRACKER)
+
+if(MITK_USE_POLHEMUS_VIPER_TRACKER)
+  set(CPP_FILES ${CPP_FILES}
+  TrackingDevices/mitkPolhemusViperInterface.cpp
+  TrackingDevices/mitkPolhemusViperTrackingDevice.cpp
+  TrackingDevices/mitkPolhemusViperTool.cpp
+  TrackingDevices/mitkPolhemusViperTrackerTypeInformation.cpp
+)
+endif(MITK_USE_POLHEMUS_VIPER_TRACKER)
