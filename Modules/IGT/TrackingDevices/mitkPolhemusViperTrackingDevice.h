@@ -22,7 +22,7 @@ See LICENSE.txt or http://www.mitk.org for details.
 #include <mitkIGTConfig.h>
 #include <mitkTrackingDevice.h>
 #include <mitkPolhemusViperTool.h>
-#include <itkMultiThreader.h>
+//#include <itkMultiThreader.h>
 
 namespace mitk
 {

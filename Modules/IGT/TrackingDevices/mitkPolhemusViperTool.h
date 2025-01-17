@@ -19,7 +19,7 @@ See LICENSE.txt or http://www.mitk.org for details.
 
 #include <mitkPolhemusViperInterface.h>
 #include <mitkTrackingTool.h>
-#include <itkFastMutexLock.h>
+//#include <itkFastMutexLock.h>
 
 namespace mitk
 {
