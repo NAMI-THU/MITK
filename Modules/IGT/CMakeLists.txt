@@ -54,6 +54,8 @@ if(MODULE_IS_ENABLED)
   configure_file(mitkIGTConfig.h.in ${PROJECT_BINARY_DIR}/mitkIGTConfig.h @ONLY)
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/MITKIGTHardware.cmake
                ${PROJECT_BINARY_DIR}/MITKIGTHardware.cmake COPYONLY)
+configure_file(${CMAKE_CURRENT_SOURCE_DIR}/MITKIGTHardware.cmake
+               ${PROJECT_BINARY_DIR}/MITKIGTHardware.cmake COPYONLY)
 
   add_subdirectory(autoload/DeviceRegistry)
   add_subdirectory(Tutorial)

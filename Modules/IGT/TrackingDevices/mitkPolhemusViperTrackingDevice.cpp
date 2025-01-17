@@ -106,10 +106,10 @@ unsigned int mitk::PolhemusViperTrackingDevice::GetToolCount() const
 
 mitk::TrackingTool* mitk::PolhemusViperTrackingDevice::GetTool(unsigned int toolNumber) const
 {
-  if (toolNumber >= this->GetToolCount())
-    return nullptr;
-  else
-    return this->m_AllTools[toolNumber];
+if (toolNumber >= this->GetToolCount())
+return nullptr;
+else
+return this->m_AllTools[toolNumber];
 }
 
 bool mitk::PolhemusViperTrackingDevice::OpenConnection()
@@ -195,62 +195,36 @@ void mitk::PolhemusViperTrackingDevice::TrackTools()
 
     while ((this->GetState() == Tracking) && (localStopTracking == false))
     {
-      std::vector<mitk::PolhemusViperInterface::trackingData> lastData = this->GetDevice()->GetLastFrame();
+      Sleep(10); // wait to make sure the last frame is processed (Polhemus method vpctx_dev_lastpnof does not seem to be thread-safe)
+      std::vector<mitk::PolhemusViperInterface::trackingData> lastData = this->GetDevice()->GetLastFrame(); // receive currently tracked data from tracking device
+      std::vector<mitk::PolhemusViperTool::Pointer> allTools = this->GetAllTools(); // receive all tools configured for this device
 
-      unsigned int totalNumberOfTools = this->GetDevice()->GetNumberOfTools();
-
-      std::vector<mitk::PolhemusViperTool::Pointer> allTools = this->GetAllTools();
-      for (size_t i = 0; i < lastData.size(); i++)
+      // retrieve tracking data for available tools
+      std::vector<unsigned int> availableTools;
+      for (size_t j = 0; j < lastData.size(); j++)
       {
-        int currentToolID = lastData.at(i).id;
-        mitk::PolhemusViperTool::Pointer currentTool = allTools.at(currentToolID);
-
-        const int distortionLevel = lastData.at(i).distortionLevel;
-
-        if (distortionLevel < 85)
-        {
-          currentTool->SetDataValid(true);
-        }
-        else
-        {
-          currentTool->SetDataValid(false);
-        }
-
-        currentTool->SetDistortionLevel(distortionLevel);
-        currentTool->SetPosition(lastData.at(i).pos);
-        currentTool->SetOrientation(lastData.at(i).rot);
+        unsigned int toolId = lastData.at(j).id;
+        mitk::PolhemusViperTool::Pointer currentTool = allTools.at(toolId);
+        currentTool->SetDataValid(true);
+        currentTool->SetDistortionLevel(lastData.at(j).distortionLevel);
+        currentTool->SetPosition(lastData.at(j).pos);
+        currentTool->SetOrientation(lastData.at(j).rot);
         currentTool->SetIGTTimeStamp(mitk::IGTTimeStamp::GetInstance()->GetElapsed());
+        availableTools.push_back(toolId);
+      }
+      // set validity of tools currently not available to false
+      if (allTools.size() != lastData.size())
+      {
+        for (size_t i = 0; i < allTools.size(); i++)
+        {
+          mitk::PolhemusViperTool::Pointer currentTool = allTools.at(i);
+          if (std::find(availableTools.begin(), availableTools.end(), currentTool->GetToolPort()) == availableTools.end())
+          {
+            currentTool->SetDataValid(false);
+          }
+        }
       }
 
-      // TODO CHECK HOW NUMBER OF PHYSICALLY CONNECTED TOOLS CAN BE DETERMINED; lastData.size() only returns tracked tools
-      //if (lastData.size() != m_AllTools.size())
-      //{
-      //  MITK_DEBUG << "Tool count is corrupt. Hardware gives " << lastData.size() << " tools, MITK expects " << m_AllTools.size() << " tools. Aborting!";
-      //}
-      //else
-      //{
-      //  std::vector<mitk::PolhemusViperTool::Pointer> allTools = this->GetAllTools();
-      //  for (size_t i = 0; i < allTools.size(); i++)
-      //  {
-      //    mitk::PolhemusViperTool::Pointer currentTool = allTools.at(i);
-
-      //    const int distortionLevel = lastData.at(i).distortionLevel;
-
-      //    if (distortionLevel < 85)
-      //    {
-      //      currentTool->SetDataValid(true);
-      //    }
-      //    else
-      //    {
-      //      currentTool->SetDataValid(false);
-      //    }
-
-      //    currentTool->SetDistortionLevel(distortionLevel);
-      //    currentTool->SetPosition(lastData.at(i).pos);
-      //    currentTool->SetOrientation(lastData.at(i).rot);
-      //    currentTool->SetIGTTimeStamp(mitk::IGTTimeStamp::GetInstance()->GetElapsed());
-      //  }
-      //}
       /* Update the local copy of m_StopTracking */
       this->m_StopTrackingMutex->Lock();
       localStopTracking = m_StopTracking;

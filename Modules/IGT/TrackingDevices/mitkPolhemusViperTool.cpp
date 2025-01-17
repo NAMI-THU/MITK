@@ -55,6 +55,14 @@ void mitk::PolhemusViperTool::SetDistortionLevel(const int level)
   {
     m_DistortionLevel = DistortionLevel::UNDEFINED;
   }
+  if (m_DistortionLevel == DistortionLevel::NO_DISTORTION)
+  {
+    this->SetDataValid(true);
+  }
+  else
+  {
+    this->SetDataValid(false);
+  }
 }
 
 mitk::PolhemusViperTool::DistortionLevel mitk::PolhemusViperTool::GetDistortionLevel() const
