@@ -5,7 +5,7 @@
           name="IGT Example: Tracked Ultrasound"
           category="IGT"
           class="QmitkIGTTrackedUSExample"
-          icon="resources/icon_igt_simple_example.svg"/>
+          icon="resources/icon_US_calibration.svg"/>
   </extension>
 
   <extension point="org.blueberry.ui.views">
