@@ -3,6 +3,7 @@ set(SRC_CPP_FILES
 )
 
 set(INTERNAL_CPP_FILES
+  QmitkIGTTrackedUSExample.cpp
   QmitkIGTTrackingLabView.cpp
   QmitkIGTTutorialView.cpp
   OpenIGTLinkExample.cpp
@@ -12,6 +13,7 @@ set(INTERNAL_CPP_FILES
 )
 
 set(UI_FILES
+  src/internal/QmitkIGTTrackedUSExampleControls.ui
   src/internal/QmitkIGTTrackingLabViewControls.ui
   src/internal/QmitkIGTTutorialViewControls.ui
   src/internal/OpenIGTLinkProviderExampleControls.ui
@@ -20,6 +22,7 @@ set(UI_FILES
 )
 
 set(MOC_H_FILES
+  src/internal/QmitkIGTTrackedUSExample.h
   src/internal/QmitkIGTTrackingLabView.h
   src/internal/QmitkIGTTutorialView.h
   src/internal/OpenIGTLinkProviderExample.h
