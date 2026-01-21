@@ -1,6 +1,8 @@
 MITK-IGT
 ========
 
+Notes on this specific branch: An experimental plugin for spline visualization of an endoscope tracked with multiple electromagnetic sensors has been added here. It must be integrated into a MITK build together with the MITK-IGT extension, as described below. This version has been tested on Windows 11 with MITK 2024.12, Cmake 3.27.9, Visual Studio 2022, and Qt 6.6.2.
+
 This project is an extension of [MITK](https://github.com/MITK/MITK) providing image-guided therapy functionality. Until March 2024, the project was managed in a joint repository with MITK, which is still included in the commit history. Since March 2024, it can be integrated as an extension.
 
 How it works
