@@ -16,6 +16,7 @@ found in the LICENSE file.
 #include "OpenIGTLinkProviderExample.h"
 #include "OpenIGTLinkPlugin.h"
 #include "IterativeClosestPointRegistration.h"
+#include "SimpleOpenCVExample.h"
 
 namespace mitk {
 
@@ -27,6 +28,7 @@ void PluginActivator::start(ctkPluginContext* context)
   BERRY_REGISTER_EXTENSION_CLASS(OpenIGTLinkProviderExample, context)
   BERRY_REGISTER_EXTENSION_CLASS(OpenIGTLinkPlugin, context)
   BERRY_REGISTER_EXTENSION_CLASS(IterativeClosestPointRegistration, context)
+  BERRY_REGISTER_EXTENSION_CLASS(SimpleOpenCVExample, context)
 }
 
 void PluginActivator::stop(ctkPluginContext* context)

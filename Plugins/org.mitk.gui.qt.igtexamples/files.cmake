@@ -11,6 +11,7 @@ set(INTERNAL_CPP_FILES
   OpenIGTLinkProviderExample.cpp
   OpenIGTLinkPlugin.cpp
   mitkPluginActivator.cpp
+  SimpleOpenCVExample.cpp
 )
 
 set(UI_FILES
@@ -20,6 +21,7 @@ set(UI_FILES
   src/internal/OpenIGTLinkProviderExampleControls.ui
   src/internal/OpenIGTLinkExampleControls.ui
   src/internal/OpenIGTLinkPluginControls.ui
+  src/internal/SimpleOpenCVExampleControls.ui
 )
 
 set(MOC_H_FILES
@@ -31,6 +33,7 @@ set(MOC_H_FILES
   src/internal/OpenIGTLinkExample.h
   src/internal/mitkPluginActivator.h
   src/internal/OpenIGTLinkPlugin.h
+  src/internal/SimpleOpenCVExample.h
 )
 
 set(CACHED_RESOURCE_FILES
